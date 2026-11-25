@@ -254,10 +254,11 @@ FleetOps is being developed as part of the **DEPI Full Stack .NET Web Developer 
 
 The project team includes:
 
-- **Jana Mohamed Elhenawy** — Project Manager / Team Coordinator
 - **Jana Yasser Elsayed** — Project Manager / Team Coordinator
-- **Asmaa Magdy** — Business Analyst / Requirements Lead
-- **Menna Tarek** — Business Analyst / Requirements Lead
+- **Jana Mohamed Elhenawy** — Full-Stack Developer
+- **Asmaa Magdy** — Back-end Developer
+- **Menna Tarek** — Back-end Developer
+- **Nesma Omar** — Full-stack Developer
 
 Additional responsibilities, including system design, backend development, frontend development, database management, testing, and documentation, will be assigned and finalized by the team.
 
