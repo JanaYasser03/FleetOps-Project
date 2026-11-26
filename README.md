@@ -226,24 +226,3 @@ The project phases may overlap. Dates and internal milestones will be reviewed w
 | Feature freeze and testing | 27 November 2026 | 
 | Implementation package completed | 30 November 2026 |
 | Final presentation and documentation | 10 December 2026 | Pending |
-
-
-## Repository Structure
-
-The repository is expected to evolve as development progresses. The following structure is a proposed starting point:
-
-```text
-FleetOps/
-├── docs/
-│   ├── 01-Project-Planning/
-│   ├── 02-Literature-Review/
-│   ├── 03-Requirements/
-│   ├── 04-System-Analysis-Design/
-│   └── 05-Testing-and-Reports/
-├── src/
-│   ├── FleetOps.Web/
-│   ├── FleetOps.Services/
-│   └── FleetOps.Data/
-├── tests/
-│   └── FleetOps.Tests/
-└── README.md
