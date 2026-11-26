@@ -6,7 +6,7 @@ FleetOps is a proposed web-based fleet and delivery management platform designed
 
 The project aims to simplify fleet operations, improve delivery coordination, and support better vehicle allocation decisions through a transparent, rule-based recommendation engine.
 
-> **Project Status:** Planning & Requirements Phase — Development has not started yet.
+> **Project Status:** Early Development — Initial frontend work has been completed, and the database design (ERD) is being finalized. Backend implementation and system integration are the next major development activities.
 
 ---
 
@@ -25,13 +25,18 @@ The project aims to simplify fleet operations, improve delivery coordination, an
 - [Development Workflow](#development-workflow)
 - [Team](#team)
 - [Project Documentation](#project-documentation)
+- [Key Performance Indicators (KPIs)](#key-performance-indicators-kpis)
+- [Quality, Security & Testing](#quality-security--testing)
+- [Delivery Tracking & Assignment Rules](#delivery-tracking--assignment-rules)
+- [Expense Data & Calculated Totals](#expense-data--calculated-totals)
+- [Notifications: Persistent Records vs. Interface Messages](#notifications-persistent-records-vs-interface-messages)
 - [Future Improvements](#future-improvements)
 
 ---
 
 ## Project Overview
 
-FleetOps aims to provide a centralized platform for managing fleet operations and delivery workflows. It will allow authorized users to maintain operational records, coordinate deliveries, monitor vehicle availability, track maintenance and fuel expenses, and review fleet performance through dashboards and reports.
+FleetOps aims to provide a centralized platform for managing fleet operations and delivery workflows. It will allow authorized users to maintain operational records, coordinate deliveries, monitor vehicle availability, track maintenance activities and individual operating-expense transactions, and review fleet performance through dashboards and reports. Aggregate values such as total expenses per vehicle or monthly fuel costs will be calculated from the underlying records rather than stored as duplicated values.
 
 A key component of the platform will be an intelligent decision-support feature that evaluates vehicle eligibility and ranks suitable vehicles for a delivery based on operational constraints and configurable criteria.
 
@@ -80,7 +85,8 @@ The following features are planned for the initial version of FleetOps.
 - Create and manage delivery records.
 - Capture delivery requirements and scheduling information.
 - Assign eligible vehicles and available drivers.
-- Track delivery progress through defined statuses.
+- Validate that vehicles and drivers are not already assigned to overlapping deliveries.
+- Track delivery progress through defined statuses and driver-submitted updates. The initial version does not provide continuous GPS tracking.
 
 ### 5. Intelligent Vehicle Recommendations
 
@@ -97,9 +103,14 @@ The following features are planned for the initial version of FleetOps.
 
 ### 7. Fuel & Expense Tracking
 
-- Record fuel expenses.
-- Support analysis of fuel costs and operational expenses.
-- Provide cost-related indicators based on available records.
+- Store individual expense transactions associated with a vehicle, such as fuel purchases and other approved operating costs.
+- Record relevant transaction details, including the expense type, amount, date, associated vehicle, and an optional description.
+- For fuel transactions, include fuel quantity and price per liter if the team needs fuel-consumption analysis.
+- Calculate total, monthly, and category-based expenses from the stored transactions using database queries or application logic.
+- Avoid storing calculated totals as ordinary Vehicle attributes, since those values can become outdated when transactions are added, edited, or deleted.
+- Provide cost-related indicators based on the available records.
+
+An Expense record represents an actual transaction. A vehicle's total expenses are derived by aggregating its related Expense records; the total is not stored as a separate transaction or duplicated Vehicle attribute.
 
 ### 8. Dashboard & Analytics
 
@@ -107,10 +118,14 @@ The following features are planned for the initial version of FleetOps.
 - Monitor delivery completion and timeliness.
 - Review vehicle utilization, fuel costs, and maintenance downtime where sufficient data is available.
 
-### 9. Real-Time Notifications
+### 9. In-App Notifications & Website Feedback
 
-- Provide relevant delivery and status update notifications.
-- Use real-time communication where appropriate to keep authorized users informed.
+- Display temporary success, error, and validation messages directly in the website interface. These messages do not require database records.
+- If the requirements include persistent user notifications, store notification records associated with the intended user. Examples include delivery assignments and important delivery-status changes.
+- If persistent notifications are implemented, allow users to view their notification history and distinguish read from unread notifications.
+- Use SignalR where appropriate to push new persistent notifications to connected users in real time.
+
+A Notification entity is only required for notifications that must be saved and retrieved later. Temporary interface messages, such as "Vehicle added successfully," remain UI feedback and do not need a Notification record. The team should confirm whether persistent notification history is part of the initial release.
 
 *These features describe the planned scope and may be refined during requirements analysis.*
 
@@ -125,19 +140,19 @@ The following features are planned for the initial version of FleetOps.
 
 ## Technology Stack
 
-The following technologies are planned for the project. The final architecture and selected libraries will be confirmed during system analysis and design.
+The following technologies are planned for the project. Their exact responsibilities depend on the final application architecture and will be confirmed during system analysis and design.
 
 | Technology | Planned Purpose |
 |---|---|
 | C# | Application and business logic |
 | ASP.NET Core | Backend development |
-| ASP.NET Core MVC | Web application structure |
-| ASP.NET Core Web API | API development and integration |
-| Entity Framework Core | Object-relational mapping and database access |
+| ASP.NET Core MVC | Serving the web application's pages and views |
+| ASP.NET Core Web API | Providing HTTP endpoints for frontend operations and integrations, where needed |
+| Entity Framework Core | Accessing and managing database records through C# objects and queries |
 | SQL Server | Relational database management |
 | ASP.NET Core Identity | Authentication and identity management |
 | JavaScript | Client-side interactions |
-| SignalR | Real-time notifications and updates |
+| SignalR | Pushing real-time updates to connected users when the feature requires it |
 | Microsoft Azure | Potential hosting and cloud deployment |
 | Git & GitHub | Version control and team collaboration |
 
@@ -147,13 +162,15 @@ FleetOps is planned to include a transparent, rule-based recommendation engine t
 
 The proposed workflow is:
 
-1. **Collect requirements:** Identify the delivery's capacity requirements, destination or distance estimate, scheduling needs, and other constraints.
-2. **Apply eligibility checks:** Exclude unavailable vehicles, vehicles with insufficient capacity, and vehicles that cannot be assigned due to maintenance or other mandatory restrictions.
-3. **Evaluate eligible vehicles:** Calculate scores using agreed criteria, such as estimated fuel cost, distance, utilization, and suitability.
-4. **Rank recommendations:** Present eligible vehicles in ranked order with explanations of the main factors influencing their scores.
-5. **Confirm the assignment:** Allow an authorized user to review the recommendation and confirm the final assignment.
+1. **Collect requirements:** Identify the delivery's required capacity, destination or estimated distance, scheduled time window, and any other mandatory constraints.
+2. **Apply eligibility checks:** Exclude vehicles that are unavailable, under maintenance, below the required capacity, or already assigned to another delivery during an overlapping time window.
+3. **Evaluate eligible vehicles:** Compare the remaining vehicles using agreed ranking criteria, such as estimated fuel cost, distance, and vehicle utilization. The team must define which criteria will be used and their relative weights.
+4. **Rank recommendations:** Present eligible vehicles in ranked order and explain the main factors behind each recommendation. If criteria use different units or scales, normalize their values before combining them into a score.
+5. **Confirm the assignment:** Allow an authorized dispatcher to review and confirm the selected vehicle and driver. The system must validate availability again at confirmation time to prevent conflicting assignments.
 
-The initial implementation is intended to use explainable rules rather than a trained machine-learning model. Recommendations will support human decision-making and will not automatically guarantee the globally optimal vehicle.
+Driver assignment is also subject to eligibility checks: the driver must be available and must not already be assigned to another delivery during an overlapping time window.
+
+The initial implementation is intended to use explainable rules rather than a trained machine-learning model. Mandatory eligibility checks determine which vehicles can be considered; ranking criteria then order only the eligible vehicles. The team must define the scoring formula and criteria weights before implementation. Recommendations support human decision-making and do not guarantee a globally optimal vehicle.
 
 **Example:** If a delivery requires a vehicle with a capacity of 1,000 kg, a vehicle rated for only 500 kg must be excluded, even if it has the lowest estimated fuel cost. Mandatory eligibility constraints take priority over scoring.
 
@@ -163,12 +180,13 @@ The initial implementation is intended to use explainable rules rather than a tr
 
 - User authentication and role-based authorization.
 - Vehicle and driver management.
-- Delivery creation, assignment, and tracking.
+- Delivery creation, assignment, and status-based tracking without continuous GPS tracking.
+- Validation of vehicle and driver availability, including prevention of overlapping assignments.
 - Maintenance record management.
-- Fuel-expense tracking.
+- Individual fuel and operating-expense transaction records, with totals calculated from those records.
 - Rule-based vehicle recommendations.
 - Operational dashboards and KPIs.
-- Real-time status notifications.
+- In-app feedback messages and, if persistent notification history is included in the final requirements, user-specific notifications with real-time delivery.
 - Database design and integration.
 - Testing, technical documentation, and deployment preparation.
 
@@ -185,7 +203,7 @@ These boundaries may be revised if project requirements change and the team appr
 
 ## Project Timeline
 
-The project follows the target dates specified in the DEPI project schedule.
+The project follows the target dates specified in the DEPI project schedule. These are target dates, not confirmation that each milestone was completed. The team should update actual completion status separately, especially for milestones whose target dates have already passed.
 
 | Phase | Target Deadline |
 |---|---|
@@ -200,17 +218,16 @@ The project phases may overlap. Dates and internal milestones will be reviewed w
 
 ### Key Milestones
 
-| Milestone | Target Date |
-|---|---|
+| Milestone | Target Date | Actual Status |
+|---|---|---|
 | Planning and requirements baseline | 16 October 2026 |
-| System design approved | 6 November 2026 |
-| Core application integrated | 16 November 2026 |
-| Core workflows completed | 24 November 2026 |
-| Feature freeze and testing | 27 November 2026 |
+| System design approved | 6 November 2026 | 
+| Core application integrated | 16 November 2026 | 
+| Core workflows completed | 24 November 2026 | 
+| Feature freeze and testing | 27 November 2026 | 
 | Implementation package completed | 30 November 2026 |
-| Final presentation and documentation | 4 December 2026 |
+| Final presentation and documentation | 10 December 2026 | Pending |
 
-Internal milestone dates are proposed checkpoints and should be confirmed by the team.
 
 ## Repository Structure
 
@@ -231,106 +248,3 @@ FleetOps/
 ├── tests/
 │   └── FleetOps.Tests/
 └── README.md
-```
-
-The actual solution structure may change after the architecture and project setup are finalized.
-
-## Development Workflow
-
-The team plans to use Git and GitHub to support collaboration and maintain a clear development history.
-
-- Create feature branches for individual tasks.
-- Use meaningful commit messages that describe each change.
-- Review changes before merging them into the main branch.
-- Track tasks, bugs, and milestones through GitHub Issues or Projects.
-- Integrate features incrementally and validate agreed acceptance criteria.
-- Maintain project documentation as requirements and implementation evolve.
-- Keep the README updated with setup instructions and project information.
-- Never commit passwords, API keys, or connection strings containing secrets.
-
-## Team
-
-FleetOps is being developed as part of the **DEPI Full Stack .NET Web Developer program**.
-
-The project team includes:
-
-- **Jana Yasser Elsayed** — Project Manager / Team Coordinator
-- **Jana Mohamed Elhenawy** — Full-Stack Developer
-- **Asmaa Magdy** — Back-end Developer
-- **Menna Tarek** — Back-end Developer
-- **Nesma Omar** — Full-stack Developer
-
-Additional responsibilities, including system design, backend development, frontend development, database management, testing, and documentation, will be assigned and finalized by the team.
-
-## Project Documentation
-
-Project planning and technical documents will be maintained in the [`docs/`](docs/) directory as they become available.
-
-Planned documentation includes:
-
-- Project proposal and planning.
-- Literature review.
-- Functional and non-functional requirements.
-- Stakeholder analysis and user stories.
-- Use case diagrams and narratives.
-- System architecture and design diagrams.
-- Entity Relationship Diagram (ERD) and database design.
-- User interface wireframes.
-- Testing documentation and reports.
-- User and technical documentation.
-- Final presentation materials.
-
-## Key Performance Indicators (KPIs)
-
-The team plans to evaluate FleetOps using measurable indicators during testing.
-
-| KPI | Purpose |
-|---|---|
-| Delivery Completion Rate | Measure the proportion of deliveries completed. |
-| On-Time Delivery Rate | Evaluate delivery timeliness against planned deadlines. |
-| Vehicle Utilization | Assess how effectively available vehicles are used, where sufficient data exists. |
-| Fuel Cost per Delivery | Monitor recorded fuel expenses relative to completed deliveries. |
-| Maintenance Downtime | Measure vehicle unavailability due to maintenance. |
-| Recommendation Eligibility | Verify that recommended vehicles satisfy mandatory eligibility constraints. |
-| API Response Time | Evaluate application responsiveness under defined test conditions. |
-| Critical Defects | Track unresolved critical issues before final submission. |
-
-KPI targets and measurement methods will be confirmed during requirements analysis and testing. No performance results are claimed at the planning stage.
-
-## Quality, Security & Testing
-
-The planned development process will emphasize:
-
-- Server-side input validation and appropriate error handling.
-- Role-based authorization for protected functionality.
-- Secure authentication using an appropriate ASP.NET Core identity solution.
-- Database integrity through appropriate relationships and constraints.
-- Unit and integration testing for critical business logic and workflows.
-- Validation of vehicle recommendation rules using normal and edge-case scenarios.
-- Regression testing after defect fixes.
-- Clear documentation of known limitations and test results.
-
-## Future Improvements
-
-Depending on project progress, requirements, and available time, potential future enhancements may include:
-
-- Advanced route optimization.
-- Integration with mapping services.
-- More detailed operational cost analytics.
-- Historical trend analysis for fleet operations.
-- Enhanced recommendation criteria based on validated operational data.
-- Additional reporting and export capabilities.
-
-These improvements are not commitments for the initial release and will be considered based on project priorities.
-
----
-
-## Project Status
-
-FleetOps is currently in the **planning and requirements phase**. The team is preparing project documentation, defining requirements, and planning the system architecture before implementation begins.
-
-This README will be updated as the project progresses to reflect the actual implemented features, technology decisions, setup instructions, testing results, and deployment details.
-
----
-
-**FleetOps — Making Fleet Operations More Organized, Visible, and Data-Driven.**
