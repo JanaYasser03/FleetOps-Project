@@ -140,20 +140,19 @@ A Notification entity is only required for notifications that must be saved and 
 
 ## Technology Stack
 
-The following technologies are planned for the project. Their exact responsibilities depend on the final application architecture and will be confirmed during system analysis and design.
+The following technologies will be used to develop FleetOps as a full-stack web application using ASP.NET Core MVC.
 
-| Technology | Planned Purpose |
+| Technology | Purpose |
 |---|---|
-| C# | Application and business logic |
-| ASP.NET Core | Backend development |
-| ASP.NET Core MVC | Serving the web application's pages and views |
-| ASP.NET Core Web API | Providing HTTP endpoints for frontend operations and integrations, where needed |
-| Entity Framework Core | Accessing and managing database records through C# objects and queries |
-| SQL Server | Relational database management |
-| ASP.NET Core Identity | Authentication and identity management |
-| JavaScript | Client-side interactions |
-| SignalR | Pushing real-time updates to connected users when the feature requires it |
-| Microsoft Azure | Potential hosting and cloud deployment |
+| C# | Application logic and backend development |
+| ASP.NET Core MVC | Main framework for developing the web application using the Model-View-Controller architecture |
+| Entity Framework Core | Object-relational mapping and database operations |
+| SQL Server | Relational database management and data storage |
+| ASP.NET Core Identity | User authentication and identity management |
+| HTML5 | Structuring web pages |
+| CSS3 | Styling and designing the user interface |
+| JavaScript | Client-side interactions and dynamic functionality |
+| Bootstrap | Responsive UI design and layout |
 | Git & GitHub | Version control and team collaboration |
 
 ## Vehicle Recommendation System
