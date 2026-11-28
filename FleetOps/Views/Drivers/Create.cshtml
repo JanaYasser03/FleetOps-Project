@@ -1,0 +1,31 @@
+@model Driver
+@{
+    ViewData["Title"] = "Add driver";
+    ViewData["Section"] = "Drivers";
+}
+<partial name="_FleetPageStart" />
+
+<section class="page-head">
+    <div>
+        <h1>Add driver</h1>
+        <p>Link the driver to a user account so they can log in and see their deliveries.</p>
+    </div>
+    <div class="actions">
+        <a class="btn" asp-action="Index"><i data-lucide="arrow-left"></i>Back to drivers</a>
+    </div>
+</section>
+
+<article class="card">
+    <form asp-action="Create" method="post">
+        <div asp-validation-summary="ModelOnly" class="field-error"></div>
+        <partial name="_Form" model="Model" />
+        <div class="form-actions">
+            <button class="btn primary" type="submit">Save driver</button>
+            <a class="btn" asp-action="Index">Cancel</a>
+        </div>
+    </form>
+</article>
+
+@section Scripts {
+    <partial name="_FleetScripts" />
+}

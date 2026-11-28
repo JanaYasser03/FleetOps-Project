@@ -1,0 +1,75 @@
+@using FleetOps.Helpers
+@model Driver
+@{
+    ViewData["Title"] = Model.FullName;
+    ViewData["Section"] = "Drivers";
+
+    // Show only shifts that have not finished yet, soonest first.
+    var upcomingShifts = Model.Shifts
+        .Where(s => s.EndTime >= DateTime.Now && s.Status != ShiftStatus.Cancelled)
+        .OrderBy(s => s.StartTime)
+        .ToList();
+}
+<partial name="_FleetPageStart" />
+
+<section class="page-head">
+    <div>
+        <h1>@Model.FullName</h1>
+        <p>@Model.PhoneNumber</p>
+    </div>
+    <div class="actions">
+        <a class="btn" asp-action="Index"><i data-lucide="arrow-left"></i>Back to drivers</a>
+        <a class="btn primary" asp-action="Edit" asp-route-id="@Model.DriverId"><i data-lucide="pencil"></i>Edit</a>
+        <form asp-action="Delete" asp-route-id="@Model.DriverId" method="post" class="inline-form"
+              onsubmit="return confirm('Delete this driver?');">
+            <button class="btn" type="submit"><i data-lucide="trash-2"></i>Delete</button>
+        </form>
+    </div>
+</section>
+
+<article class="card">
+    <dl class="facts-grid">
+        <div><dt>Employment status</dt><dd><span class="status @StatusStyle.For(Model.EmploymentStatus)">@Model.EmploymentStatus.GetDisplayName()</span></dd></div>
+        <div><dt>Email</dt><dd>@(string.IsNullOrWhiteSpace(Model.Email) ? "-" : Model.Email)</dd></div>
+        <div><dt>Licence number</dt><dd>@Model.LicenseNumber</dd></div>
+        <div><dt>Licence expires</dt>
+            <dd>@Model.LicenseExpiryDate.ToString("dd MMM yyyy")
+                @if (Model.IsLicenseExpired) { <span class="chip expired">Expired</span> }
+                else if (Model.IsLicenseExpiringSoon) { <span class="chip yellow">Expiring soon</span> }
+            </dd>
+        </div>
+        <div><dt>Added on</dt><dd>@Model.CreatedAt.ToString("dd MMM yyyy")</dd></div>
+    </dl>
+</article>
+
+<div class="section-title">
+    <div><h2>Upcoming shifts</h2><p>Shifts that have not finished yet.</p></div>
+    <a class="btn primary" asp-controller="Shifts" asp-action="Create" asp-route-driverId="@Model.DriverId">
+        <i data-lucide="plus"></i>Schedule shift
+    </a>
+</div>
+
+<article class="card">
+    @if (upcomingShifts.Count == 0)
+    {
+        <div class="empty-state">No upcoming shifts for this driver.</div>
+    }
+    else
+    {
+        <div class="table-scroll">
+            <table class="data-table">
+                <thead><tr><th>Start</th><th>End</th><th>Status</th></tr></thead>
+                <tbody>
+                @foreach (var s in upcomingShifts)
+                {
+                    <tr>
+                        <td>@s.StartTime.ToString("ddd dd MMM, HH:mm")</td>
+                        <td>@s.EndTime.ToString("ddd dd MMM, HH:mm")</td>
+                        <td><span class="status @StatusStyle.For(s.Status)">@s.Status.GetDisplayName()</span></td>
+                    </tr>
+                }
+                </tbody>
+            </table>
+        </div>
+    }
+</article>

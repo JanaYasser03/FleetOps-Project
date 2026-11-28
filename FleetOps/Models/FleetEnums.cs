@@ -1,0 +1,48 @@
+using System.ComponentModel.DataAnnotations;
+
+namespace FleetOps.Models;
+
+// All enums below are stored in the database as text (nvarchar), as shown in the ERD.
+// The [Display] names are what the user sees in dropdowns and tables.
+
+public enum VehicleStatus
+{
+    Available,
+    Assigned,
+    [Display(Name = "Under maintenance")] UnderMaintenance,
+    [Display(Name = "Out of service")] OutOfService
+}
+
+public enum FuelType
+{
+    Diesel,
+    Petrol,
+    Electric,
+    Hybrid,
+    [Display(Name = "Natural gas")] NaturalGas
+}
+
+public enum DocumentType
+{
+    Registration,
+    Insurance,
+    [Display(Name = "Technical inspection")] TechnicalInspection,
+    [Display(Name = "Operating permit")] OperatingPermit,
+    Other
+}
+
+public enum EmploymentStatus
+{
+    Active,
+    [Display(Name = "On leave")] OnLeave,
+    Suspended,
+    Terminated
+}
+
+public enum ShiftStatus
+{
+    Scheduled,
+    [Display(Name = "In progress")] InProgress,
+    Completed,
+    Cancelled
+}

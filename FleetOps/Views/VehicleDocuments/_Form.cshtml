@@ -1,0 +1,29 @@
+@model VehicleDocument
+
+<div class="form-grid">
+    <div class="form-field">
+        <label asp-for="DocumentType"></label>
+        <select asp-for="DocumentType" asp-items="Html.GetEnumSelectList<DocumentType>()" class="form-control"></select>
+        <span asp-validation-for="DocumentType" class="field-error"></span>
+    </div>
+    <div class="form-field">
+        <label asp-for="DocumentNumber"></label>
+        <input asp-for="DocumentNumber" class="form-control" />
+        <span asp-validation-for="DocumentNumber" class="field-error"></span>
+    </div>
+    <div class="form-field">
+        <label asp-for="IssueDate"></label>
+        <input asp-for="IssueDate" type="date" class="form-control" />
+        <span asp-validation-for="IssueDate" class="field-error"></span>
+    </div>
+    <div class="form-field">
+        <label asp-for="ExpiryDate"></label>
+        <input asp-for="ExpiryDate" type="date" class="form-control" />
+        <span asp-validation-for="ExpiryDate" class="field-error"></span>
+    </div>
+    <div class="form-field wide">
+        <label asp-for="DocumentReference"></label>
+        <input asp-for="DocumentReference" class="form-control" placeholder="Optional: file path, link or note" />
+        <span asp-validation-for="DocumentReference" class="field-error"></span>
+    </div>
+</div>

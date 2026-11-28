@@ -1,0 +1,42 @@
+/* Styles for the Fleet management pages (Vehicles, Drivers, Documents, Shifts).
+   Uses the colour variables from fleetops.css, so it matches the rest of the site. */
+
+/* ---------- Messages ---------- */
+.flash{display:flex;align-items:center;gap:10px;margin-bottom:16px;padding:14px 18px;border-radius:var(--r-md);font-weight:700;font-size:13.5px}
+.flash svg{width:18px;height:18px;flex:none}
+.flash.success{background:var(--violet-50);color:var(--violet)}
+.flash.error{background:#FDE8E8;color:#A12626}
+
+/* ---------- Extra pill colours ---------- */
+.status.muted{background:var(--grey-50);color:var(--ink-2)}
+.chip.expired{background:#FDE8E8;color:#A12626}
+
+/* ---------- Search / filter bar ---------- */
+.filters{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin-bottom:18px}
+.filters .field input{width:240px}
+
+/* ---------- Forms ---------- */
+.form-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:18px 22px}
+.form-field{display:flex;flex-direction:column;gap:6px}
+.form-field.wide{grid-column:1 / -1}
+.form-field label{font-size:12.5px;font-weight:700;color:var(--ink-2)}
+.form-control{height:42px;padding:0 12px;border:1px solid var(--line);border-radius:var(--r-sm);background:#fff;font:inherit;font-size:14px;font-weight:600;color:var(--ink);width:100%}
+.form-control:focus{outline:0;border-color:var(--violet-2);box-shadow:0 0 0 3px var(--violet-100)}
+.field-error{color:#A12626;font-size:12.5px;font-weight:600}
+.field-error:empty{display:none}
+.input-validation-error{border-color:#D14B4B}
+.form-actions{display:flex;gap:10px;margin-top:24px;flex-wrap:wrap}
+
+/* ---------- Details page ---------- */
+.facts-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:18px 24px}
+.facts-grid dt{font-size:12px;font-weight:700;color:var(--muted)}
+.facts-grid dd{margin:4px 0 0;font-weight:700;font-size:15px}
+
+/* ---------- Table row actions ---------- */
+.row-actions{display:flex;gap:6px;align-items:center;justify-content:flex-end}
+.inline-form{display:inline;margin:0}
+
+@media (max-width:720px){
+  .form-grid{grid-template-columns:1fr}
+  .filters .field input{width:100%}
+}

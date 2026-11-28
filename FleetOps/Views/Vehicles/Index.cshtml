@@ -1,7 +1,98 @@
+@using FleetOps.Helpers
+@model IEnumerable<Vehicle>
 @{
     ViewData["Title"] = "Vehicles";
     ViewData["Section"] = "Vehicles";
-    ViewData["Subtitle"] = "Manage your fleet vehicles, capacity and availability.";
-    ViewData["Icon"] = "truck";
+    var search = ViewData["Search"] as string;
+    var selectedStatus = ViewData["Status"] as VehicleStatus?;
 }
-<partial name="_ComingSoon" />
+<partial name="_FleetPageStart" />
+
+<section class="page-head">
+    <div>
+        <h1>Vehicles</h1>
+        <p>Manage your fleet vehicles, capacity and availability.</p>
+    </div>
+    <div class="actions">
+        <a class="btn primary" asp-action="Create"><i data-lucide="plus"></i>Add vehicle</a>
+    </div>
+</section>
+
+<article class="card">
+    <form method="get" class="filters">
+        <label class="field"><i data-lucide="search"></i>
+            <input name="search" value="@search" placeholder="Search plate, make or model" />
+        </label>
+        <label class="field">
+            <select name="status">
+                <option value="">All statuses</option>
+                @foreach (var s in Enum.GetValues<VehicleStatus>())
+                {
+                    <option value="@s" selected="@(s == selectedStatus)">@s.GetDisplayName()</option>
+                }
+            </select>
+        </label>
+        <button class="btn sm primary" type="submit">Filter</button>
+        <a class="btn sm" asp-action="Index">Reset</a>
+    </form>
+
+    @if (!Model.Any())
+    {
+        <div class="empty-state">No vehicles found.</div>
+    }
+    else
+    {
+        <div class="table-scroll">
+            <table class="data-table">
+                <thead>
+                    <tr>
+                        <th>Vehicle</th><th>Fuel</th><th>Capacity</th><th>Mileage</th>
+                        <th>Status</th><th>Documents</th><th></th>
+                    </tr>
+                </thead>
+                <tbody>
+                @foreach (var v in Model)
+                {
+                    var expired = v.Documents.Count(d => d.IsExpired);
+                    var expiringSoon = v.Documents.Count(d => d.IsExpiringSoon);
+                    <tr>
+                        <td><b>@v.PlateNumber</b><small>@v.Make @v.Model · @v.Year</small></td>
+                        <td>@v.FuelType.GetDisplayName()</td>
+                        <td>@v.Capacity.ToString("N0") kg</td>
+                        <td>@v.CurrentMileage.ToString("N0") km</td>
+                        <td><span class="status @StatusStyle.For(v.Status)">@v.Status.GetDisplayName()</span></td>
+                        <td>
+                            @if (v.Documents.Count == 0)
+                            {
+                                <span class="chip">No documents</span>
+                            }
+                            else if (expired > 0)
+                            {
+                                <span class="chip expired">@expired expired</span>
+                            }
+                            else if (expiringSoon > 0)
+                            {
+                                <span class="chip yellow">@expiringSoon expiring soon</span>
+                            }
+                            else
+                            {
+                                <span class="chip violet">All valid</span>
+                            }
+                        </td>
+                        <td>
+                            <div class="row-actions">
+                                <a class="btn sm" asp-action="Details" asp-route-id="@v.VehicleId">View</a>
+                                <a class="btn sm" asp-action="Edit" asp-route-id="@v.VehicleId">Edit</a>
+                                <form asp-action="Delete" asp-route-id="@v.VehicleId" method="post" class="inline-form"
+                                      onsubmit="return confirm('Delete this vehicle?');">
+                                    <button class="btn sm" type="submit">Delete</button>
+                                </form>
+                            </div>
+                        </td>
+                    </tr>
+                }
+                </tbody>
+            </table>
+        </div>
+    }
+</article>

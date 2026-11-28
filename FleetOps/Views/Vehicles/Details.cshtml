@@ -1,0 +1,86 @@
+@using FleetOps.Helpers
+@model Vehicle
+@{
+    ViewData["Title"] = Model.PlateNumber;
+    ViewData["Section"] = "Vehicles";
+}
+<partial name="_FleetPageStart" />
+
+<section class="page-head">
+    <div>
+        <h1>@Model.PlateNumber</h1>
+        <p>@Model.Make @Model.Model · @Model.Year</p>
+    </div>
+    <div class="actions">
+        <a class="btn" asp-action="Index"><i data-lucide="arrow-left"></i>Back to vehicles</a>
+        <a class="btn primary" asp-action="Edit" asp-route-id="@Model.VehicleId"><i data-lucide="pencil"></i>Edit</a>
+        <form asp-action="Delete" asp-route-id="@Model.VehicleId" method="post" class="inline-form"
+              onsubmit="return confirm('Delete this vehicle?');">
+            <button class="btn" type="submit"><i data-lucide="trash-2"></i>Delete</button>
+        </form>
+    </div>
+</section>
+
+<article class="card">
+    <dl class="facts-grid">
+        <div><dt>Status</dt><dd><span class="status @StatusStyle.For(Model.Status)">@Model.Status.GetDisplayName()</span></dd></div>
+        <div><dt>Fuel type</dt><dd>@Model.FuelType.GetDisplayName()</dd></div>
+        <div><dt>Capacity</dt><dd>@Model.Capacity.ToString("N0") kg</dd></div>
+        <div><dt>Current mileage</dt><dd>@Model.CurrentMileage.ToString("N0") km</dd></div>
+        <div><dt>Added on</dt><dd>@Model.CreatedAt.ToString("dd MMM yyyy")</dd></div>
+    </dl>
+</article>
+
+<div class="section-title">
+    <div><h2>Documents</h2><p>Registration, insurance and other papers with their expiry dates.</p></div>
+    <a class="btn primary" asp-controller="VehicleDocuments" asp-action="Create" asp-route-vehicleId="@Model.VehicleId">
+        <i data-lucide="plus"></i>Add document
+    </a>
+</div>
+
+<article class="card">
+    @if (!Model.Documents.Any())
+    {
+        <div class="empty-state">No documents yet for this vehicle.</div>
+    }
+    else
+    {
+        <div class="table-scroll">
+            <table class="data-table">
+                <thead>
+                    <tr><th>Type</th><th>Number</th><th>Issued</th><th>Expires</th><th>State</th><th></th></tr>
+                </thead>
+                <tbody>
+                @foreach (var d in Model.Documents.OrderBy(d => d.ExpiryDate))
+                {
+                    <tr>
+                        <td><b>@d.DocumentType.GetDisplayName()</b>
+                            @if (!string.IsNullOrWhiteSpace(d.DocumentReference))
+                            {
+                                <small>@d.DocumentReference</small>
+                            }
+                        </td>
+                        <td>@d.DocumentNumber</td>
+                        <td>@d.IssueDate.ToString("dd MMM yyyy")</td>
+                        <td>@d.ExpiryDate.ToString("dd MMM yyyy")</td>
+                        <td>
+                            @if (d.IsExpired) { <span class="chip expired">Expired</span> }
+                            else if (d.IsExpiringSoon) { <span class="chip yellow">Expiring soon</span> }
+                            else { <span class="chip violet">Valid</span> }
+                        </td>
+                        <td>
+                            <div class="row-actions">
+                                <a class="btn sm" asp-controller="VehicleDocuments" asp-action="Edit" asp-route-id="@d.DocumentId">Edit</a>
+                                <form asp-controller="VehicleDocuments" asp-action="Delete" asp-route-id="@d.DocumentId" method="post"
+                                      class="inline-form" onsubmit="return confirm('Delete this document?');">
+                                    <button class="btn sm" type="submit">Delete</button>
+                                </form>
+                            </div>
+                        </td>
+                    </tr>
+                }
+                </tbody>
+            </table>
+        </div>
+    }
+</article>
