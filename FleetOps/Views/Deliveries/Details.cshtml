@@ -1,0 +1,198 @@
+﻿@using FleetOps.Helpers
+@model Delivery
+@{
+    ViewData["Title"] = "Delivery #" + Model.DeliveryId;
+    ViewData["Section"] = "Deliveries";
+
+    var nextStatuses = (ViewData["NextStatuses"] as IEnumerable<DeliveryStatus> ?? Enumerable.Empty<DeliveryStatus>())
+        .Where(s => s != DeliveryStatus.Cancelled)   // Cancel has its own form below
+        .ToList();
+    var canCancel = Model.Status == DeliveryStatus.Pending || Model.Status == DeliveryStatus.Assigned;
+
+    var active = Model.Assignments.FirstOrDefault(a =>
+        a.Status == AssignmentStatus.Assigned || a.Status == AssignmentStatus.InProgress);
+    var pastAssignments = Model.Assignments.Where(a => a != active).OrderByDescending(a => a.AssignedAt).ToList();
+    var history = Model.StatusHistory.OrderByDescending(h => h.ChangedAt).ToList();
+}
+<partial name="_FleetPageStart" />
+
+<section class="page-head">
+    <div>
+        <h1>Delivery #@Model.DeliveryId <span class="status @DeliveryStatusStyle.For(Model.Status)">@Model.Status.GetDisplayName()</span></h1>
+        <p>@Model.Customer?.FullName - @Model.ScheduledDate.ToString("dd MMM yyyy, HH:mm")</p>
+    </div>
+    <div class="actions">
+        <a class="btn" asp-action="Index"><i data-lucide="arrow-left"></i>Back to deliveries</a>
+        @if (Model.Status == DeliveryStatus.Pending)
+        {
+            <a class="btn" asp-action="Edit" asp-route-id="@Model.DeliveryId"><i data-lucide="pencil"></i>Edit</a>
+            <a class="btn primary" asp-controller="Assignments" asp-action="Assign" asp-route-deliveryId="@Model.DeliveryId"><i data-lucide="truck"></i>Assign</a>
+        }
+    </div>
+</section>
+
+<article class="card">
+    <dl class="facts-grid">
+        <div><dt>Customer</dt><dd>@Model.Customer?.FullName<br />@Model.Customer?.PhoneNumber</dd></div>
+        <div><dt>Priority</dt><dd>@Model.Priority.GetDisplayName()</dd></div>
+        <div><dt>Pickup address</dt><dd>@Model.PickupAddress</dd></div>
+        <div><dt>Delivery address</dt><dd>@Model.DeliveryAddress</dd></div>
+        <div><dt>Scheduled</dt><dd>@Model.ScheduledDate.ToString("dd MMM yyyy, HH:mm") (@Model.DurationHours h)</dd></div>
+        <div><dt>Required capacity</dt><dd>@Model.RequiredCapacity kg</dd></div>
+        <div><dt>Created</dt><dd>@Model.CreatedAt.ToString("dd MMM yyyy, HH:mm")</dd></div>
+        <div><dt>Delivered at</dt><dd>@(Model.DeliveredAt?.ToString("dd MMM yyyy, HH:mm") ?? "-")</dd></div>
+    </dl>
+</article>
+
+<div class="section-title"><div><h2>Items</h2></div></div>
+<article class="card">
+    @if (!Model.Items.Any())
+    {
+        <div class="empty-state">No items.</div>
+    }
+    else
+    {
+        <div class="table-scroll">
+            <table class="data-table">
+                <thead><tr><th>Item</th><th>Qty</th><th>Unit weight (kg)</th><th>L x W x H</th></tr></thead>
+                <tbody>
+                @foreach (var i in Model.Items)
+                {
+                    <tr>
+                        <td>@i.ItemName</td>
+                        <td>@i.Quantity</td>
+                        <td>@i.UnitWeight</td>
+                        <td>@(i.Length?.ToString() ?? "-") x @(i.Width?.ToString() ?? "-") x @(i.Height?.ToString() ?? "-")</td>
+                    </tr>
+                }
+                </tbody>
+            </table>
+        </div>
+    }
+</article>
+
+<div class="section-title"><div><h2>Assignment</h2></div></div>
+<article class="card">
+    @if (active == null)
+    {
+        <div class="empty-state">No vehicle or driver assigned.</div>
+    }
+    else
+    {
+        <dl class="facts-grid">
+            <div><dt>Vehicle</dt><dd>@active.Vehicle?.PlateNumber - @active.Vehicle?.Make @active.Vehicle?.Model</dd></div>
+            <div><dt>Driver</dt><dd>@active.Driver?.FullName</dd></div>
+            <div><dt>Assignment status</dt><dd><span class="status @DeliveryStatusStyle.For(active.Status)">@active.Status.GetDisplayName()</span></dd></div>
+            <div><dt>Assigned at</dt><dd>@active.AssignedAt.ToString("dd MMM yyyy, HH:mm")</dd></div>
+        </dl>
+        @if (Model.Status == DeliveryStatus.Assigned)
+        {
+            <form asp-controller="Assignments" asp-action="Unassign" method="post" class="filters"
+                  onsubmit="return confirm('Remove this assignment?');">
+                <input type="hidden" name="deliveryId" value="@Model.DeliveryId" />
+                <label class="field"><input name="reason" placeholder="Reason (optional)" /></label>
+                <button class="btn sm" type="submit">Unassign</button>
+            </form>
+        }
+    }
+    @if (pastAssignments.Count > 0)
+    {
+        <div class="table-scroll">
+            <table class="data-table">
+                <thead><tr><th>Vehicle</th><th>Driver</th><th>Assigned</th><th>Status</th></tr></thead>
+                <tbody>
+                @foreach (var a in pastAssignments)
+                {
+                    <tr>
+                        <td>@a.Vehicle?.PlateNumber</td>
+                        <td>@a.Driver?.FullName</td>
+                        <td>@a.AssignedAt.ToString("dd MMM yyyy, HH:mm")</td>
+                        <td><span class="status @DeliveryStatusStyle.For(a.Status)">@a.Status.GetDisplayName()</span></td>
+                    </tr>
+                }
+                </tbody>
+            </table>
+        </div>
+    }
+</article>
+
+<div class="section-title">
+    <div><h2>Route</h2></div>
+    @if (Model.Route == null)
+    {
+        <a class="btn primary" asp-controller="Routes" asp-action="Create" asp-route-deliveryId="@Model.DeliveryId"><i data-lucide="plus"></i>Create route</a>
+    }
+    else
+    {
+        <a class="btn" asp-controller="Routes" asp-action="Details" asp-route-id="@Model.Route.RouteId">Open route</a>
+    }
+</div>
+<article class="card">
+    @if (Model.Route == null)
+    {
+        <div class="empty-state">No route yet.</div>
+    }
+    else
+    {
+        <dl class="facts-grid">
+            <div><dt>From</dt><dd>@Model.Route.StartLocation</dd></div>
+            <div><dt>To</dt><dd>@Model.Route.EndLocation</dd></div>
+            <div><dt>Distance</dt><dd>@Model.Route.EstimatedDistance km</dd></div>
+            <div><dt>Status</dt><dd><span class="status @DeliveryStatusStyle.For(Model.Route.RouteStatus)">@Model.Route.RouteStatus.GetDisplayName()</span></dd></div>
+            <div><dt>Stops</dt><dd>@Model.Route.Stops.Count</dd></div>
+        </dl>
+    }
+</article>
+
+@if (nextStatuses.Count > 0 || canCancel)
+{
+    <div class="section-title"><div><h2>Change status</h2><p>Every change is saved in the history below. A reason is required for Failed and Cancelled.</p></div></div>
+    <article class="card">
+        @if (nextStatuses.Count > 0)
+        {
+            <form asp-action="ChangeStatus" asp-route-id="@Model.DeliveryId" method="post" class="filters">
+                <label class="field">
+                    <select name="newStatus">
+                        @foreach (var s in nextStatuses)
+                        {
+                            <option value="@s">@s.GetDisplayName()</option>
+                        }
+                    </select>
+                </label>
+                <label class="field"><input name="notes" placeholder="Notes / reason" /></label>
+                <button class="btn sm primary" type="submit">Change status</button>
+            </form>
+        }
+        @if (canCancel)
+        {
+            <form asp-action="Cancel" asp-route-id="@Model.DeliveryId" method="post" class="filters"
+                  onsubmit="return confirm('Cancel this delivery?');">
+                <label class="field"><input name="reason" placeholder="Reason for cancelling (required)" required /></label>
+                <button class="btn sm" type="submit">Cancel delivery</button>
+            </form>
+        }
+    </article>
+}
+
+<div class="section-title"><div><h2>Status history</h2></div></div>
+<article class="card">
+    <div class="table-scroll">
+        <table class="data-table">
+            <thead><tr><th>When</th><th>From</th><th>To</th><th>Changed by</th><th>Notes</th></tr></thead>
+            <tbody>
+            @foreach (var h in history)
+            {
+                <tr>
+                    <td>@h.ChangedAt.ToString("dd MMM yyyy, HH:mm")</td>
+                    <td>@(h.PreviousStatus?.GetDisplayName() ?? "-")</td>
+                    <td><span class="status @DeliveryStatusStyle.For(h.NewStatus)">@h.NewStatus.GetDisplayName()</span></td>
+                    <td>@h.ChangedByUser?.FullName</td>
+                    <td>@h.Notes</td>
+                </tr>
+            }
+            </tbody>
+        </table>
+    </div>
+</article>
+
+
