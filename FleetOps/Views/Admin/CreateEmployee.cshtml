@@ -1,0 +1,43 @@
+@model FleetOps.ViewModels.CreateEmployeeViewModel
+
+@{
+    ViewData["Title"] = "Create Employee";
+}
+
+<h2>Create Employee Account</h2>
+<div asp-validation-summary="All" style="color: red;"></div>
+
+<form asp-controller="Admin" asp-action="CreateEmployee" method="post">
+
+    <div>
+        <label asp-for="FullName"></label>
+        <input asp-for="FullName" />
+        <span asp-validation-for="FullName"></span>
+    </div>
+
+    <div>
+        <label asp-for="Email"></label>
+        <input asp-for="Email" />
+        <span asp-validation-for="Email"></span>
+    </div>
+
+    <div>
+        <label asp-for="Password"></label>
+        <input asp-for="Password" />
+        <span asp-validation-for="Password"></span>
+    </div>
+
+    <div>
+        <label asp-for="SelectedRole">Employee Role</label>
+        <select asp-for="SelectedRole">
+            <option value="">-- Select Role --</option>
+            <option value="FleetManager">Fleet Manager</option>
+            <option value="Dispatcher">Dispatcher</option>
+            <option value="Driver">Driver</option>
+        </select>
+        <span asp-validation-for="SelectedRole"></span>
+    </div>
+
+    <button type="submit">Create Employee</button>
+
+</form>
