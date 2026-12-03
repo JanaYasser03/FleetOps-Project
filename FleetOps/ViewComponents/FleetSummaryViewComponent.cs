@@ -4,8 +4,6 @@ using Microsoft.AspNetCore.Mvc;
 
 namespace FleetOps.ViewComponents;
 
-// Real fleet numbers for the dashboard: vehicle status counts + documents/licences that need attention.
-// Use it on any page with:  @await Component.InvokeAsync("FleetSummary")
 public class FleetSummaryViewComponent : ViewComponent
 {
     private readonly IVehicleService _vehicles;

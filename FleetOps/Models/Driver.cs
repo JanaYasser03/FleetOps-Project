@@ -6,7 +6,6 @@ public class Driver
 {
     public int DriverId { get; set; }
 
-    // Every driver is linked to one login account (ApplicationUser, created by the Identity setup).
     [Required(ErrorMessage = "Please choose the user account for this driver.")]
     [Display(Name = "User account")]
     public string UserId { get; set; } = string.Empty;
