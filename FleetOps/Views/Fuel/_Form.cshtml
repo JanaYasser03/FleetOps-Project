@@ -1,0 +1,47 @@
+@model FuelRecord
+@{
+    var vehicles = (IEnumerable<SelectListItem>)ViewData["Vehicles"]!;
+    var drivers = (IEnumerable<SelectListItem>)ViewData["Drivers"]!;
+}
+
+<div class="form-grid">
+    <div class="form-field">
+        <label asp-for="VehicleId"></label>
+        <select asp-for="VehicleId" asp-items="vehicles" class="form-control">
+            <option value="0">Choose a vehicle</option>
+        </select>
+        <span asp-validation-for="VehicleId" class="field-error"></span>
+    </div>
+    <div class="form-field">
+        <label asp-for="DriverId"></label>
+        <select asp-for="DriverId" asp-items="drivers" class="form-control">
+            <option value="">No driver</option>
+        </select>
+        <span asp-validation-for="DriverId" class="field-error"></span>
+    </div>
+    <div class="form-field">
+        <label asp-for="FuelDate"></label>
+        <input asp-for="FuelDate" type="date" class="form-control" />
+        <span asp-validation-for="FuelDate" class="field-error"></span>
+    </div>
+    <div class="form-field">
+        <label asp-for="Quantity"></label>
+        <input asp-for="Quantity" type="number" step="0.01" class="form-control" />
+        <span asp-validation-for="Quantity" class="field-error"></span>
+    </div>
+    <div class="form-field">
+        <label asp-for="Cost"></label>
+        <input asp-for="Cost" type="number" step="0.01" class="form-control" />
+        <span asp-validation-for="Cost" class="field-error"></span>
+    </div>
+    <div class="form-field">
+        <label asp-for="MileageAtRefuel"></label>
+        <input asp-for="MileageAtRefuel" type="number" step="0.01" class="form-control" />
+        <span asp-validation-for="MileageAtRefuel" class="field-error"></span>
+    </div>
+    <div class="form-field">
+        <label asp-for="FuelStation"></label>
+        <input asp-for="FuelStation" inputclass="form-control" />
+        <span asp-validation-for="FuelStation" class="field-error"></span>
+    </div>
+</div>

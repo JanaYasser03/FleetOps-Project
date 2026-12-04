@@ -1,0 +1,42 @@
+@model Expense
+@{
+    var vehicles = (IEnumerable<SelectListItem>)ViewData["Vehicles"]!;
+    var drivers = (IEnumerable<SelectListItem>)ViewData["Drivers"]!;
+}
+
+<div class="form-grid">
+    <div class="form-field">
+        <label asp-for="VehicleId"></label>
+        <select asp-for="VehicleId" asp-items="vehicles" class="form-control">
+            <option value="0">Choose a vehicle</option>
+        </select>
+        <span asp-validation-for="VehicleId" class="field-error"></span>
+    </div>
+    <div class="form-field">
+        <label asp-for="DriverId"></label>
+        <select asp-for="DriverId" asp-items="drivers" class="form-control">
+            <option value="">No driver</option>
+        </select>
+        <span asp-validation-for="DriverId" class="field-error"></span>
+    </div>
+    <div class="form-field">
+        <label asp-for="ExpenseType"></label>
+        <input asp-for="ExpenseType" inputclass="form-control" />
+        <span asp-validation-for="ExpenseType" class="field-error"></span>
+    </div>
+    <div class="form-field">
+        <label asp-for="Amount"></label>
+        <input asp-for="Amount" type="number" step="0.01" class="form-control" />
+        <span asp-validation-for="Amount" class="field-error"></span>
+    </div>
+    <div class="form-field">
+        <label asp-for="ExpenseDate"></label>
+        <input asp-for="ExpenseDate" type="date" class="form-control" />
+        <span asp-validation-for="ExpenseDate" class="field-error"></span>
+    </div>
+    <div class="form-field wide">
+        <label asp-for="Description"></label>
+        <input asp-for="Description" class="form-control" />
+        <span asp-validation-for="Description" class="field-error"></span>
+    </div>
+</div>

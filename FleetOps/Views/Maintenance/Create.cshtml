@@ -1,0 +1,31 @@
+@model MaintenanceRecord
+@{
+    ViewData["Title"] = "Add maintenance record";
+    ViewData["Section"] = "Maintenance";
+}
+<partial name="_FleetPageStart" />
+
+<section class="page-head">
+    <div>
+        <h1>Add maintenance record</h1>
+        <p>Service schedules and vehicle health.</p>
+    </div>
+    <div class="actions">
+        <a class="btn" asp-action="Index"><i data-lucide="arrow-left"></i>Back to list</a>
+    </div>
+</section>
+
+<article class="card">
+    <form asp-action="Create" method="post">
+        <div asp-validation-summary="ModelOnly" class="field-error"></div>
+        <partial name="_Form" model="Model" />
+        <div class="form-actions">
+            <button class="btn primary" type="submit">Save maintenance record</button>
+            <a class="btn" asp-action="Index">Cancel</a>
+        </div>
+    </form>
+</article>
+
+@section Scripts {
+    <partial name="_FleetScripts" />
+}

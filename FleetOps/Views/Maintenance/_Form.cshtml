@@ -1,0 +1,57 @@
+@model MaintenanceRecord
+@{
+    var vehicles = (IEnumerable<SelectListItem>)ViewData["Vehicles"]!;
+    var providers = (IEnumerable<SelectListItem>)ViewData["Providers"]!;
+}
+
+<div class="form-grid">
+    <div class="form-field">
+        <label asp-for="VehicleId"></label>
+        <select asp-for="VehicleId" asp-items="vehicles" class="form-control">
+            <option value="0">Choose a vehicle</option>
+        </select>
+        <span asp-validation-for="VehicleId" class="field-error"></span>
+    </div>
+    <div class="form-field">
+        <label asp-for="MaintenanceProviderId"></label>
+        <select asp-for="MaintenanceProviderId" asp-items="providers" class="form-control">
+            <option value="0">Choose a provider</option>
+        </select>
+        <span asp-validation-for="MaintenanceProviderId" class="field-error"></span>
+    </div>
+    <div class="form-field">
+        <label asp-for="MaintenanceType"></label>
+        <input asp-for="MaintenanceType" inputclass="form-control" />
+        <span asp-validation-for="MaintenanceType" class="field-error"></span>
+    </div>
+    <div class="form-field">
+        <label asp-for="Status"></label>
+        <select asp-for="Status" asp-items="Html.GetEnumSelectList<MaintenanceStatus>()" class="form-control"></select>
+        <span asp-validation-for="Status" class="field-error"></span>
+    </div>
+    <div class="form-field">
+        <label asp-for="ScheduledDate"></label>
+        <input asp-for="ScheduledDate" type="date" class="form-control" />
+        <span asp-validation-for="ScheduledDate" class="field-error"></span>
+    </div>
+    <div class="form-field">
+        <label asp-for="CompletedDate"></label>
+        <input asp-for="CompletedDate" type="date" class="form-control" />
+        <span asp-validation-for="CompletedDate" class="field-error"></span>
+    </div>
+    <div class="form-field">
+        <label asp-for="NextMaintenanceDate"></label>
+        <input asp-for="NextMaintenanceDate" type="date" class="form-control" />
+        <span asp-validation-for="NextMaintenanceDate" class="field-error"></span>
+    </div>
+    <div class="form-field">
+        <label asp-for="Cost"></label>
+        <input asp-for="Cost" type="number" step="0.01" class="form-control" />
+        <span asp-validation-for="Cost" class="field-error"></span>
+    </div>
+    <div class="form-field wide">
+        <label asp-for="Description"></label>
+        <textarea asp-for="Description" rows="3" class="form-control"></textarea>
+        <span asp-validation-for="Description" class="field-error"></span>
+    </div>
+</div>

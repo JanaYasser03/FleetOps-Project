@@ -3,6 +3,7 @@ using FleetOps.Models;
 using FleetOps.Security;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
+using FleetOps.Services.Fleet;
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -24,7 +25,10 @@ builder.Services.ConfigureApplicationCookie(options =>
     options.LoginPath = "/Account/Login";
     options.AccessDeniedPath = "/Account/AccessDenied";
 });
-
+builder.Services.AddScoped<IMaintenanceProviderService, MaintenanceProviderService>();
+builder.Services.AddScoped<IMaintenanceService, MaintenanceService>();
+builder.Services.AddScoped<IFuelService, FuelService>();
+builder.Services.AddScoped<IExpenseService, ExpenseService>();
 var app = builder.Build();
 
 using (var scope = app.Services.CreateScope())

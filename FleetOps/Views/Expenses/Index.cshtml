@@ -1,7 +1,64 @@
+@model IEnumerable<Expense>
 @{
     ViewData["Title"] = "Expenses";
     ViewData["Section"] = "Expenses";
-    ViewData["Subtitle"] = "Operating costs across the fleet.";
-    ViewData["Icon"] = "wallet";
+    var search = ViewData["Search"] as string;
 }
-<partial name="_ComingSoon" />
+<partial name="_FleetPageStart" />
+
+<section class="page-head">
+    <div>
+        <h1>Expenses</h1>
+        <p>Operating costs for every vehicle.</p>
+    </div>
+    <div class="actions">
+        <a class="btn primary" asp-action="Create"><i data-lucide="plus"></i>Add expense</a>
+    </div>
+</section>
+
+<article class="card">
+    <form method="get" class="filters">
+        <label class="field"><i data-lucide="search"></i>
+            <input name="search" value="@search" placeholder="Search type, plate or description" />
+        </label>
+        <button class="btn sm primary" type="submit">Filter</button>
+        <a class="btn sm" asp-action="Index">Reset</a>
+    </form>
+
+    @if (!Model.Any())
+    {
+        <div class="empty-state">No expenses found.</div>
+    }
+    else
+    {
+        <div class="table-scroll">
+            <table class="data-table">
+                <thead>
+                    <tr><th>Vehicle</th><th>Type</th><th>Amount</th><th>Date</th><th>Driver</th><th>Description</th><th></th></tr>
+                </thead>
+                <tbody>
+                @foreach (var r in Model)
+                {
+                    <tr>
+                        <td><b>@r.Vehicle?.PlateNumber</b></td>
+                        <td>@r.ExpenseType</td>
+                        <td>@r.Amount.ToString("N2")</td>
+                        <td>@r.ExpenseDate.ToString("dd MMM yyyy")</td>
+                        <td>@(r.Driver?.FullName ?? "-")</td>
+                        <td>@(string.IsNullOrWhiteSpace(r.Description) ? "-" : r.Description)</td>
+                        <td>
+                            <div class="row-actions">
+                                <a class="btn sm" asp-action="Edit" asp-route-id="@r.ExpenseId">Edit</a>
+                                <form asp-action="Delete" asp-route-id="@r.ExpenseId" method="post" class="inline-form"
+                                      onsubmit="return confirm('Delete this record?');">
+                                    <button class="btn sm" type="submit">Delete</button>
+                                </form>
+                            </div>
+                        </td>
+                    </tr>
+                }
+                </tbody>
+            </table>
+        </div>
+    }
+</article>

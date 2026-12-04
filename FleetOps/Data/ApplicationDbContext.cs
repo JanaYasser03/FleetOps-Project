@@ -17,5 +17,12 @@ public class ApplicationDbContext : IdentityDbContext<ApplicationUser>
     public DbSet<VehicleDocument> VehicleDocuments { get; set; }
 
     public DbSet<DriverShift> DriverShifts { get; set; }
+    public DbSet<MaintenanceProvider> MaintenanceProviders { get; set; }
+
+    public DbSet<MaintenanceRecord> MaintenanceRecords { get; set; }
+
+    public DbSet<FuelRecord> FuelRecords { get; set; }
+
+    public DbSet<Expense> Expenses { get; set; }
 }
 
