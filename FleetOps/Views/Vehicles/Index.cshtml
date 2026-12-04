@@ -60,7 +60,13 @@
                         <td>@v.FuelType.GetDisplayName()</td>
                         <td>@v.Capacity.ToString("N0") kg</td>
                         <td>@v.CurrentMileage.ToString("N0") km</td>
-                        <td><span class="status @StatusStyle.For(v.Status)">@v.Status.GetDisplayName()</span></td>
+                        <td>
+                            <span class="status @StatusStyle.For(v.Status)">@v.Status.GetDisplayName()</span>
+                            @if (v.Status == VehicleStatus.Available && !v.IsAssignable)
+                            {
+                                <small><span class="chip expired">Not assignable</span></small>
+                            }
+                        </td>
                         <td>
                             @if (v.Documents.Count == 0)
                             {

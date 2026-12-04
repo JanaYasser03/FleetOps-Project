@@ -24,6 +24,16 @@
 <article class="card">
     <dl class="facts-grid">
         <div><dt>Status</dt><dd><span class="status @StatusStyle.For(Model.Status)">@Model.Status.GetDisplayName()</span></dd></div>
+        <div><dt>Assignable</dt>
+            <dd>
+                @if (Model.IsAssignable) { <span class="chip violet">Yes</span> }
+                else if (Model.ExpiredRequiredDocuments.Any())
+                {
+                    <span class="chip expired">No - expired @string.Join(" and ", Model.ExpiredRequiredDocuments.Select(t => t.GetDisplayName().ToLower()))</span>
+                }
+                else { <span class="chip">No - @Model.Status.GetDisplayName().ToLower()</span> }
+            </dd>
+        </div>
         <div><dt>Fuel type</dt><dd>@Model.FuelType.GetDisplayName()</dd></div>
         <div><dt>Capacity</dt><dd>@Model.Capacity.ToString("N0") kg</dd></div>
         <div><dt>Current mileage</dt><dd>@Model.CurrentMileage.ToString("N0") km</dd></div>

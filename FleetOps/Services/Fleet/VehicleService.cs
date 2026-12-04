@@ -1,4 +1,5 @@
 using FleetOps.Data;
+using FleetOps.Helpers;
 using FleetOps.Models;
 using Microsoft.EntityFrameworkCore;
 
@@ -95,9 +96,32 @@ public class VehicleService : IVehicleService
 
     public async Task<List<Vehicle>> GetAvailableVehiclesAsync(decimal requiredCapacity)
     {
+        var today = FleetRules.Today;
+
+        // Same rule as Vehicle.ExpiredRequiredDocuments, written so EF Core can turn it into SQL:
+        // "has an Insurance document, but none of them is still valid" => blocked (same for Registration).
         return await _db.Vehicles
             .Where(v => v.Status == VehicleStatus.Available && v.Capacity >= requiredCapacity)
+            .Where(v => !(v.Documents.Any(d => d.DocumentType == DocumentType.Insurance)
+                          && !v.Documents.Any(d => d.DocumentType == DocumentType.Insurance && d.ExpiryDate >= today)))
+            .Where(v => !(v.Documents.Any(d => d.DocumentType == DocumentType.Registration)
+                          && !v.Documents.Any(d => d.DocumentType == DocumentType.Registration && d.ExpiryDate >= today)))
             .OrderBy(v => v.Capacity)
             .ToListAsync();
+    }
+
+    public async Task<string?> GetAssignmentBlockReasonAsync(int vehicleId)
+    {
+        var vehicle = await GetByIdAsync(vehicleId);
+        if (vehicle == null) return "Vehicle not found.";
+
+        if (vehicle.Status != VehicleStatus.Available)
+            return $"Vehicle is \"{vehicle.Status.GetDisplayName()}\".";
+
+        var expired = vehicle.ExpiredRequiredDocuments.ToList();
+        if (expired.Count > 0)
+            return "Expired " + string.Join(" and ", expired.Select(t => t.GetDisplayName().ToLower())) + ".";
+
+        return null;   // OK to assign
     }
 }
