@@ -36,4 +36,15 @@ public class Vehicle
 
     // Documents that belong to this vehicle (registration, insurance, ...).
     public ICollection<VehicleDocument> Documents { get; set; } = new List<VehicleDocument>();
+
+    // Read-only helpers (not stored in the database). Documents must be loaded (.Include) for these to be correct.
+
+    /// <summary>Registration / Insurance types that are on file but have no valid (non-expired) document.</summary>
+    public IEnumerable<DocumentType> ExpiredRequiredDocuments =>
+        FleetRules.RequiredDocumentTypes.Where(type =>
+            Documents.Any(d => d.DocumentType == type) &&
+            !Documents.Any(d => d.DocumentType == type && !d.IsExpired));
+
+    /// <summary>True when the vehicle can be given to a delivery: Available and no expired registration/insurance.</summary>
+    public bool IsAssignable => Status == VehicleStatus.Available && !ExpiredRequiredDocuments.Any();
 }
