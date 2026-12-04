@@ -46,3 +46,47 @@ public enum ShiftStatus
     Completed,
     Cancelled
 }
+
+// ---------- Delivery feature ----------
+// The ERD names the Status / Priority / RouteStatus / StopType columns but does not
+// list their values. The values below are proposed and must be confirmed with the team.
+
+public enum DeliveryStatus
+{
+    Pending,
+    Assigned,
+    [Display(Name = "In transit")] InTransit,
+    Delivered,
+    Cancelled,
+    Failed
+}
+
+public enum DeliveryPriority
+{
+    Low,
+    Normal,
+    High,
+    Urgent
+}
+
+public enum AssignmentStatus
+{
+    Assigned,
+    [Display(Name = "In progress")] InProgress,
+    Completed,
+    Cancelled
+}
+
+public enum RouteStatus
+{
+    Planned,
+    [Display(Name = "In progress")] InProgress,
+    Completed,
+    Cancelled
+}
+
+public enum StopType
+{
+    Pickup,
+    Dropoff
+}

@@ -1,0 +1,56 @@
+﻿@model Delivery
+@{
+    ViewData["Title"] = "Assign delivery #" + Model.DeliveryId;
+    ViewData["Section"] = "Deliveries";
+    var vehicles = (IEnumerable<SelectListItem>)ViewData["Vehicles"]!;
+    var drivers = (IEnumerable<SelectListItem>)ViewData["Drivers"]!;
+}
+<partial name="_FleetPageStart" />
+
+<section class="page-head">
+    <div>
+        <h1>Assign delivery #@Model.DeliveryId</h1>
+        <p>@Model.ScheduledDate.ToString("dd MMM yyyy, HH:mm") for @Model.DurationHours h, needs @Model.RequiredCapacity kg. @Model.PickupAddress to @Model.DeliveryAddress.</p>
+    </div>
+    <div class="actions">
+        <a class="btn" asp-controller="Deliveries" asp-action="Details" asp-route-id="@Model.DeliveryId"><i data-lucide="arrow-left"></i>Back to delivery</a>
+    </div>
+</section>
+
+<article class="card">
+    <form asp-action="Assign" method="post">
+        <div asp-validation-summary="ModelOnly" class="field-error"></div>
+        <input type="hidden" name="deliveryId" value="@Model.DeliveryId" />
+
+        @if (!vehicles.Any())
+        {
+            <div class="empty-state">No vehicle is available for this delivery (status, capacity or another delivery at the same time).</div>
+        }
+        @if (!drivers.Any())
+        {
+            <div class="empty-state">No driver is available for this delivery (shift, licence or another delivery at the same time).</div>
+        }
+
+        <div class="form-grid">
+            <div class="form-field">
+                <label for="vehicleId">Vehicle</label>
+                <select id="vehicleId" name="vehicleId" asp-items="vehicles" class="form-control" required>
+                    <option value="">Choose a vehicle</option>
+                </select>
+            </div>
+            <div class="form-field">
+                <label for="driverId">Driver</label>
+                <select id="driverId" name="driverId" asp-items="drivers" class="form-control" required>
+                    <option value="">Choose a driver</option>
+                </select>
+            </div>
+        </div>
+
+        <div class="form-actions">
+            <button class="btn primary" type="submit">Assign</button>
+            <a class="btn" asp-controller="Deliveries" asp-action="Details" asp-route-id="@Model.DeliveryId">Cancel</a>
+        </div>
+    </form>
+</article>
+
+

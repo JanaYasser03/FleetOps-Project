@@ -1,7 +1,44 @@
+﻿@using FleetOps.Helpers
+@model IEnumerable<Route>
 @{
-    ViewData["Title"] = "Route planning";
-    ViewData["Section"] = "Route planning";
-    ViewData["Subtitle"] = "Plan efficient routes and compare options.";
-    ViewData["Icon"] = "route";
+    ViewData["Title"] = "Routes";
+    ViewData["Section"] = "Routes";
 }
-<partial name="_ComingSoon" />
+<partial name="_FleetPageStart" />
+
+<section class="page-head">
+    <div>
+        <h1>Routes</h1>
+        <p>One route per delivery. Create a route from the delivery's page.</p>
+    </div>
+</section>
+
+<article class="card">
+    @if (!Model.Any())
+    {
+        <div class="empty-state">No routes yet.</div>
+    }
+    else
+    {
+        <div class="table-scroll">
+            <table class="data-table">
+                <thead><tr><th>Delivery</th><th>From / to</th><th>Distance</th><th>Duration</th><th>Status</th><th></th></tr></thead>
+                <tbody>
+                @foreach (var r in Model)
+                {
+                    <tr>
+                        <td><a asp-controller="Deliveries" asp-action="Details" asp-route-id="@r.DeliveryId">#@r.DeliveryId</a></td>
+                        <td>@r.StartLocation<small>to @r.EndLocation</small></td>
+                        <td>@r.EstimatedDistance km</td>
+                        <td>@((int)r.EstimatedDuration.TotalMinutes) min</td>
+                        <td><span class="status @DeliveryStatusStyle.For(r.RouteStatus)">@r.RouteStatus.GetDisplayName()</span></td>
+                        <td><a class="btn sm" asp-action="Details" asp-route-id="@r.RouteId">View</a></td>
+                    </tr>
+                }
+                </tbody>
+            </table>
+        </div>
+    }
+</article>
+
+
