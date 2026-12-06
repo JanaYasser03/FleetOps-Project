@@ -6,6 +6,9 @@ public class Delivery
 {
     public int DeliveryId { get; set; }
 
+    [Range(typeof(decimal), "0.1", "1000")]
+    public decimal DurationHours { get; set; }
+
     [Required(ErrorMessage = "Please choose the customer.")]
     [Display(Name = "Customer")]
     public int CustomerId { get; set; }

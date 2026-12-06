@@ -4,6 +4,7 @@ namespace FleetOps.Models;
 
 public class DeliveryAssignment
 {
+    [Key]
     public int AssignmentId { get; set; }
 
     public int DeliveryId { get; set; }

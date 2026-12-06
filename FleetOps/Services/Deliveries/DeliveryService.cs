@@ -238,9 +238,6 @@ public class DeliveryService : IDeliveryService
         });
     }
 
-    // Active assignments (on OTHER deliveries) whose window overlaps this delivery's window.
-    // Two windows overlap when each starts before the other ends. With a fixed length L:
-    //   other.start < thisEnd  AND  other.start > thisStart - L
     private IQueryable<DeliveryAssignment> OverlappingAssignments(Delivery delivery)
     {
         var start = delivery.ScheduledDate;

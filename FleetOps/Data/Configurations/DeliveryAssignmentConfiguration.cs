@@ -22,7 +22,6 @@ public class DeliveryAssignmentConfiguration : IEntityTypeConfiguration<Delivery
         builder.HasOne(x => x.AssignedByUser).WithMany()
             .HasForeignKey(x => x.AssignedByUserId).OnDelete(DeleteBehavior.Restrict);
 
-        // at most ONE active assignment per delivery
         builder.HasIndex(x => x.DeliveryId).IsUnique()
             .HasFilter("[Status] IN ('Assigned','InProgress')");
     }
