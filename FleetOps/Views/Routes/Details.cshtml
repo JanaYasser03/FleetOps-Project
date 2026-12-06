@@ -1,0 +1,71 @@
+﻿@using FleetOps.Helpers
+@model Route
+@{
+    ViewData["Title"] = "Route for delivery #" + Model.DeliveryId;
+    ViewData["Section"] = "Routes";
+    var stops = Model.Stops.OrderBy(s => s.StopOrder).ToList();
+}
+<partial name="_FleetPageStart" />
+
+<section class="page-head">
+    <div>
+        <h1>Route for delivery #@Model.DeliveryId <span class="status @DeliveryStatusStyle.For(Model.RouteStatus)">@Model.RouteStatus.GetDisplayName()</span></h1>
+        <p>@Model.StartLocation to @Model.EndLocation</p>
+    </div>
+    <div class="actions">
+        <a class="btn" asp-controller="Deliveries" asp-action="Details" asp-route-id="@Model.DeliveryId"><i data-lucide="arrow-left"></i>Back to delivery</a>
+    </div>
+</section>
+
+<article class="card">
+    <dl class="facts-grid">
+        <div><dt>Estimated distance</dt><dd>@Model.EstimatedDistance km</dd></div>
+        <div><dt>Estimated duration</dt><dd>@((int)Model.EstimatedDuration.TotalMinutes) min</dd></div>
+        <div><dt>Created</dt><dd>@Model.CreatedAt.ToString("dd MMM yyyy, HH:mm")</dd></div>
+    </dl>
+</article>
+
+<div class="section-title"><div><h2>Stops</h2><p>Stops are visited in this order.</p></div></div>
+<article class="card">
+    @if (stops.Count == 0)
+    {
+        <div class="empty-state">No stops yet.</div>
+    }
+    else
+    {
+        <div class="table-scroll">
+            <table class="data-table">
+                <thead><tr><th>#</th><th>Location</th><th>Type</th><th>Estimated arrival</th><th></th></tr></thead>
+                <tbody>
+                @foreach (var s in stops)
+                {
+                    <tr>
+                        <td>@s.StopOrder</td>
+                        <td>@s.Location</td>
+                        <td>@s.StopType.GetDisplayName()</td>
+                        <td>@(s.EstimatedArrival?.ToString("dd MMM yyyy, HH:mm") ?? "-")</td>
+                        <td>
+                            <form asp-action="DeleteStop" asp-route-id="@s.RouteStopId" method="post" class="inline-form"
+                                  onsubmit="return confirm('Remove this stop?');">
+                                <button class="btn sm" type="submit">Remove</button>
+                            </form>
+                        </td>
+                    </tr>
+                }
+                </tbody>
+            </table>
+        </div>
+    }
+
+    <form asp-action="AddStop" method="post" class="filters">
+        <input type="hidden" name="routeId" value="@Model.RouteId" />
+        <label class="field"><input name="location" placeholder="Stop location" maxlength="300" required /></label>
+        <label class="field">
+            <select name="stopType" asp-items="Html.GetEnumSelectList<StopType>()"></select>
+        </label>
+        <label class="field"><input name="estimatedArrival" type="datetime-local" /></label>
+        <button class="btn sm primary" type="submit">Add stop</button>
+    </form>
+</article>
+
+
