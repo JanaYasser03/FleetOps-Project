@@ -1,0 +1,33 @@
+﻿@model Delivery
+@{
+    ViewData["Title"] = "New delivery";
+    ViewData["Section"] = "Deliveries";
+}
+<partial name="_FleetPageStart" />
+
+<section class="page-head">
+    <div>
+        <h1>New delivery</h1>
+        <p>Enter the delivery details and the items to carry. You assign a vehicle and driver afterwards.</p>
+    </div>
+    <div class="actions">
+        <a class="btn" asp-action="Index"><i data-lucide="arrow-left"></i>Back to deliveries</a>
+    </div>
+</section>
+
+<article class="card">
+    <form asp-action="Create" method="post">
+        <div asp-validation-summary="All" class="field-error"></div>
+        <partial name="_Form" model="Model" />
+        <div class="form-actions">
+            <button class="btn primary" type="submit">Create delivery</button>
+            <a class="btn" asp-action="Index">Cancel</a>
+        </div>
+    </form>
+</article>
+
+@section Scripts {
+    <partial name="_FleetScripts" />
+}
+
+

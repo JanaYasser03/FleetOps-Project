@@ -15,7 +15,15 @@ public interface IVehicleService
 
     /// <summary>
     /// Used by the recommendation / assignment features.
-    /// Vehicles that are Available and can carry the required capacity, smallest suitable vehicle first.
+    /// Vehicles that are Available, can carry the required capacity, and do NOT have an expired
+    /// Registration or Insurance. Smallest suitable vehicle first.
+    /// Overlapping deliveries / maintenance are checked by the delivery and recommendation features.
     /// </summary>
     Task<List<Vehicle>> GetAvailableVehiclesAsync(decimal requiredCapacity);
+
+    /// <summary>
+    /// Call this again when a dispatcher CONFIRMS an assignment (availability may have changed since the recommendation).
+    /// Returns null when the vehicle can be assigned, otherwise a short reason to show to the user.
+    /// </summary>
+    Task<string?> GetAssignmentBlockReasonAsync(int vehicleId);
 }

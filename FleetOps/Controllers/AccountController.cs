@@ -58,4 +58,12 @@ public class AccountController : Controller
 
         return RedirectToAction("Login", "Account");
     }
+
+    [HttpGet]
+    public IActionResult AccessDenied()
+    {
+        return View();
+    }
+
+
 }

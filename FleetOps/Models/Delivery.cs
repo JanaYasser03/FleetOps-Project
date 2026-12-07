@@ -1,0 +1,52 @@
+using System.ComponentModel.DataAnnotations;
+
+namespace FleetOps.Models;
+
+public class Delivery
+{
+    public int DeliveryId { get; set; }
+
+    [Range(typeof(decimal), "0.1", "1000")]
+    public decimal DurationHours { get; set; }
+
+    [Required(ErrorMessage = "Please choose the customer.")]
+    [Display(Name = "Customer")]
+    public int CustomerId { get; set; }
+    public Customer? Customer { get; set; }
+
+    [Display(Name = "Created by")]
+    public string CreatedByUserId { get; set; } = string.Empty;
+    public ApplicationUser? CreatedByUser { get; set; }
+
+    [Required, StringLength(300)]
+    [Display(Name = "Pickup address")]
+    public string PickupAddress { get; set; } = string.Empty;
+
+    [Required, StringLength(300)]
+    [Display(Name = "Delivery address")]
+    public string DeliveryAddress { get; set; } = string.Empty;
+
+    [DataType(DataType.Date)]
+    [Display(Name = "Scheduled date")]
+    public DateTime ScheduledDate { get; set; }
+
+    [Range(0.01, 99999999.99, ErrorMessage = "Required capacity must be greater than 0.")]
+    [Display(Name = "Required capacity (kg)")]
+    public decimal RequiredCapacity { get; set; }
+
+    public DeliveryPriority Priority { get; set; }
+
+    public DeliveryStatus Status { get; set; }
+
+    [Display(Name = "Created at")]
+    public DateTime CreatedAt { get; set; }
+
+    [Display(Name = "Delivered at")]
+    public DateTime? DeliveredAt { get; set; }
+
+    public ICollection<DeliveryItem> Items { get; set; } = new List<DeliveryItem>();
+    public ICollection<DeliveryAssignment> Assignments { get; set; } = new List<DeliveryAssignment>();
+    public ICollection<DeliveryStatusHistory> StatusHistory { get; set; } = new List<DeliveryStatusHistory>();
+
+    public Route? Route { get; set; }
+}
