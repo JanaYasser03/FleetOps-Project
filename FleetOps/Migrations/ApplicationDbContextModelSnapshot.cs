@@ -426,6 +426,110 @@ namespace FleetOps.Migrations
                         });
                 });
 
+            modelBuilder.Entity("FleetOps.Models.MaintenanceProvider", b =>
+                {
+                    b.Property<int>("ProviderId")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("ProviderId"));
+
+                    b.Property<string>("Address")
+                        .HasMaxLength(300)
+                        .HasColumnType("nvarchar(300)");
+
+                    b.Property<string>("ContactPerson")
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("datetime2")
+                        .HasDefaultValueSql("SYSUTCDATETIME()");
+
+                    b.Property<string>("Email")
+                        .HasMaxLength(256)
+                        .HasColumnType("nvarchar(256)");
+
+                    b.Property<bool>("IsActive")
+                        .HasColumnType("bit");
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasMaxLength(150)
+                        .HasColumnType("nvarchar(150)");
+
+                    b.Property<string>("PhoneNumber")
+                        .IsRequired()
+                        .HasMaxLength(30)
+                        .HasColumnType("nvarchar(30)");
+
+                    b.HasKey("ProviderId");
+
+                    b.HasIndex("Name");
+
+                    b.ToTable("MaintenanceProvider", (string)null);
+                });
+
+            modelBuilder.Entity("FleetOps.Models.MaintenanceRecord", b =>
+                {
+                    b.Property<int>("MaintenanceRecordId")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("MaintenanceRecordId"));
+
+                    b.Property<DateOnly?>("CompletionDate")
+                        .HasColumnType("date");
+
+                    b.Property<decimal>("Cost")
+                        .HasPrecision(10, 2)
+                        .HasColumnType("decimal(10,2)");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("datetime2")
+                        .HasDefaultValueSql("SYSUTCDATETIME()");
+
+                    b.Property<string>("Description")
+                        .HasMaxLength(500)
+                        .HasColumnType("nvarchar(500)");
+
+                    b.Property<string>("MaintenanceType")
+                        .IsRequired()
+                        .HasMaxLength(50)
+                        .HasColumnType("nvarchar(50)");
+
+                    b.Property<int>("ProviderId")
+                        .HasColumnType("int");
+
+                    b.Property<DateOnly>("ScheduledDate")
+                        .HasColumnType("date");
+
+                    b.Property<string>("Status")
+                        .IsRequired()
+                        .HasMaxLength(30)
+                        .HasColumnType("nvarchar(30)");
+
+                    b.Property<int>("VehicleId")
+                        .HasColumnType("int");
+
+                    b.HasKey("MaintenanceRecordId");
+
+                    b.HasIndex("ProviderId");
+
+                    b.HasIndex("VehicleId");
+
+                    b.HasIndex("Status", "ScheduledDate");
+
+                    b.ToTable("MaintenanceRecord", null, t =>
+                        {
+                            t.HasCheckConstraint("CK_MaintenanceRecord_CompletionDate", "[CompletionDate] IS NULL OR [CompletionDate] >= [ScheduledDate]");
+
+                            t.HasCheckConstraint("CK_MaintenanceRecord_Cost", "[Cost] >= 0");
+                        });
+                });
+
             modelBuilder.Entity("FleetOps.Models.Route", b =>
                 {
                     b.Property<int>("RouteId")
@@ -849,6 +953,25 @@ namespace FleetOps.Migrations
                     b.Navigation("Driver");
                 });
 
+            modelBuilder.Entity("FleetOps.Models.MaintenanceRecord", b =>
+                {
+                    b.HasOne("FleetOps.Models.MaintenanceProvider", "Provider")
+                        .WithMany("MaintenanceRecords")
+                        .HasForeignKey("ProviderId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("FleetOps.Models.Vehicle", "Vehicle")
+                        .WithMany("MaintenanceRecords")
+                        .HasForeignKey("VehicleId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("Provider");
+
+                    b.Navigation("Vehicle");
+                });
+
             modelBuilder.Entity("FleetOps.Models.Route", b =>
                 {
                     b.HasOne("FleetOps.Models.Delivery", "Delivery")
@@ -954,6 +1077,11 @@ namespace FleetOps.Migrations
                     b.Navigation("Shifts");
                 });
 
+            modelBuilder.Entity("FleetOps.Models.MaintenanceProvider", b =>
+                {
+                    b.Navigation("MaintenanceRecords");
+                });
+
             modelBuilder.Entity("FleetOps.Models.Route", b =>
                 {
                     b.Navigation("Stops");
@@ -962,6 +1090,8 @@ namespace FleetOps.Migrations
             modelBuilder.Entity("FleetOps.Models.Vehicle", b =>
                 {
                     b.Navigation("Documents");
+
+                    b.Navigation("MaintenanceRecords");
                 });
 #pragma warning restore 612, 618
         }
