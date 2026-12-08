@@ -1,7 +1,88 @@
+@model IEnumerable<FleetOps.Models.Expense>
+
 @{
     ViewData["Title"] = "Expenses";
     ViewData["Section"] = "Expenses";
-    ViewData["Subtitle"] = "Operating costs across the fleet.";
-    ViewData["Icon"] = "wallet";
+    var search = ViewData["Search"] as string;
 }
-<partial name="_ComingSoon" />
+
+<partial name="_FleetPageStart" />
+
+<section class="page-head">
+    <div>
+        <h1>Expenses</h1>
+        <p>Track and manage operating costs across the fleet.</p>
+    </div>
+    <div class="actions">
+        <a class="btn primary" asp-action="Create">
+            <i data-lucide="plus"></i> Add expense
+        </a>
+    </div>
+</section>
+
+<article class="card">
+    <form method="get" class="filters">
+        <label class="field">
+            <i data-lucide="search"></i>
+            <input name="search" value="@search"
+                   placeholder="Search expense type or description" />
+        </label>
+        <button class="btn sm primary" type="submit">Search</button>
+        <a class="btn sm" asp-action="Index">Reset</a>
+    </form>
+
+    @if (!Model.Any())
+    {
+        <div class="empty-state">No expenses found.</div>
+    }
+    else
+    {
+        <div class="table-scroll">
+            <table class="data-table">
+                <thead>
+                    <tr>
+                        <th>Expense</th>
+                        <th>Vehicle</th>
+                        <th>Driver</th>
+                        <th>Delivery</th>
+                        <th>Amount</th>
+                        <th>Date</th>
+                        <th>Recorded by</th>
+                        <th></th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @foreach (var e in Model)
+                    {
+                        <tr>
+                            <td>
+                                <b>@e.ExpenseType</b>
+                                <small>@e.Description</small>
+                            </td>
+                            <td>@e.Vehicle?.PlateNumber</td>
+                            <td>@e.Driver?.FullName</td>
+                            <td>#@e.DeliveryID</td>
+                            <td>@e.Amount.ToString("N2")</td>
+                            <td>@e.ExpenseDate.ToString("dd MMM yyyy")</td>
+                            <td>@e.ApplicationUser?.FullName</td>
+                            <td>
+                                <div class="row-actions">
+                                    <a class="btn sm" asp-action="Details"
+                                       asp-route-id="@e.ExpenseID">View</a>
+                                    <a class="btn sm" asp-action="Edit"
+                                       asp-route-id="@e.ExpenseID">Edit</a>
+                                    <form asp-action="Delete" asp-route-id="@e.ExpenseID"
+                                          method="post"
+                                          onsubmit="return confirm('Delete this expense?');">
+                                        <button class="btn sm" type="submit">Delete</button>
+                                    </form>
+                                </div>
+                            </td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    }
+</article>
+

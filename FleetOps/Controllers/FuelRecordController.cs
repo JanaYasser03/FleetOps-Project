@@ -1,0 +1,150 @@
+using FleetOps.Data;
+using FleetOps.Models;
+using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.Mvc.Rendering;
+using Microsoft.EntityFrameworkCore;
+
+namespace FleetOps.Controllers;
+
+[Authorize]
+public class FuelRecordsController : Controller
+{
+    private readonly ApplicationDbContext _context;
+
+    public FuelRecordsController(ApplicationDbContext context)
+    {
+        _context = context;
+    }
+
+    public async Task<IActionResult> Index(string? search)
+    {
+        var records = _context.FuelRecords
+            .Include(f => f.Vehicle)
+            .Include(f => f.Driver)
+            .AsQueryable();
+
+        if (!string.IsNullOrWhiteSpace(search))
+        {
+            records = records.Where(f =>
+                f.FuelStation.Contains(search) ||
+                f.Vehicle.PlateNumber.Contains(search));
+        }
+
+        ViewData["Search"] = search;
+
+        return View(await records
+            .OrderByDescending(f => f.FuelDate)
+            .ToListAsync());
+    }
+
+    public async Task<IActionResult> Details(int id)
+    {
+        var record = await _context.FuelRecords
+            .Include(f => f.Vehicle)
+            .Include(f => f.Driver)
+            .FirstOrDefaultAsync(f => f.FuelRecordID == id);
+
+        if (record == null)
+            return NotFound();
+
+        return View(record);
+    }
+
+    public async Task<IActionResult> Create()
+    {
+        await LoadDropdowns();
+        return View(new FuelRecord { FuelDate = DateTime.Today });
+    }
+
+    [HttpPost]
+    [ValidateAntiForgeryToken]
+    public async Task<IActionResult> Create(FuelRecord record)
+    {
+        if (!ModelState.IsValid)
+        {
+            await LoadDropdowns(record);
+            return View(record);
+        }
+
+        _context.FuelRecords.Add(record);
+        await _context.SaveChangesAsync();
+
+        TempData["Success"] = "Fuel record added successfully.";
+
+        return RedirectToAction(nameof(Index));
+    }
+
+    public async Task<IActionResult> Edit(int id)
+    {
+        var record = await _context.FuelRecords.FindAsync(id);
+
+        if (record == null)
+            return NotFound();
+
+        await LoadDropdowns(record);
+        return View(record);
+    }
+
+    [HttpPost]
+    [ValidateAntiForgeryToken]
+    public async Task<IActionResult> Edit(int id, FuelRecord record)
+    {
+        if (id != record.FuelRecordID)
+            return NotFound();
+
+        if (!ModelState.IsValid)
+        {
+            await LoadDropdowns(record);
+            return View(record);
+        }
+
+        var existing = await _context.FuelRecords.FindAsync(id);
+
+        if (existing == null)
+            return NotFound();
+
+        existing.VehicleID = record.VehicleID;
+        existing.DriverID = record.DriverID;
+        existing.FuelDate = record.FuelDate;
+        existing.Quantity = record.Quantity;
+        existing.Cost = record.Cost;
+        existing.MileageAtRefuel = record.MileageAtRefuel;
+        existing.FuelStation = record.FuelStation;
+        existing.DeliveryID = record.DeliveryID;
+
+        await _context.SaveChangesAsync();
+
+        TempData["Success"] = "Fuel record updated successfully.";
+
+        return RedirectToAction(nameof(Details), new { id });
+    }
+
+    [HttpPost]
+    [ValidateAntiForgeryToken]
+    public async Task<IActionResult> Delete(int id)
+    {
+        var record = await _context.FuelRecords.FindAsync(id);
+
+        if (record == null)
+            return NotFound();
+
+        _context.FuelRecords.Remove(record);
+        await _context.SaveChangesAsync();
+
+        TempData["Success"] = "Fuel record deleted successfully.";
+
+        return RedirectToAction(nameof(Index));
+    }
+
+    private async Task LoadDropdowns(FuelRecord? record = null)
+    {
+        ViewBag.Vehicles = new SelectList(
+            await _context.Vehicles.ToListAsync(),
+            "VehicleId", "PlateNumber", record?.VehicleID);
+
+        ViewBag.Drivers = new SelectList(
+            await _context.Drivers.ToListAsync(),
+            "DriverId", "FullName", record?.DriverID);
+    }
+}
