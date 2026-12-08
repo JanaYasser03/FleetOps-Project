@@ -3,9 +3,10 @@ namespace FleetOps.Services.Recommendation;
 public interface IRecommendationService
 {
     /// <summary>
-    /// Step 1 of the recommendation: the mandatory (eligibility) checks.
-    /// Returns the vehicles and drivers that can be considered for the delivery.
-    /// Ranking / scoring is NOT done here yet (the team has not agreed the criteria and weights).
+    /// Recommends vehicles (ranked, with reasons) and lists available drivers for one delivery.
+    /// Eligibility (status, capacity, expired documents, overlapping deliveries, driver shifts)
+    /// comes from IDeliveryService. This service adds the ranking on top.
+    /// Returns an empty result when the delivery does not exist.
     /// </summary>
-    Task<RecommendationResult> GetEligibleResourcesAsync(RecommendationRequest request);
+    Task<RecommendationResult> GetRecommendationsAsync(int deliveryId);
 }

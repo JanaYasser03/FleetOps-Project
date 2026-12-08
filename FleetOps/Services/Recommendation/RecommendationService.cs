@@ -1,40 +1,58 @@
-using FleetOps.Services.Fleet;
+using FleetOps.Data;
+using FleetOps.Models;
+using FleetOps.Services.Deliveries;
+using Microsoft.EntityFrameworkCore;
 
 namespace FleetOps.Services.Recommendation;
 
 public class RecommendationService : IRecommendationService
 {
-    private readonly IVehicleService _vehicles;
-    private readonly IDriverService _drivers;
+    private readonly IDeliveryService _deliveries;
+    private readonly ApplicationDbContext _db;
 
-    // The service depends on interfaces only, so tests can pass fake (in-memory) services.
-    public RecommendationService(IVehicleService vehicles, IDriverService drivers)
+    public RecommendationService(IDeliveryService deliveries, ApplicationDbContext db)
     {
-        _vehicles = vehicles;
-        _drivers = drivers;
+        _deliveries = deliveries;
+        _db = db;
     }
 
-    public async Task<RecommendationResult> GetEligibleResourcesAsync(RecommendationRequest request)
+    public async Task<RecommendationResult> GetRecommendationsAsync(int deliveryId)
     {
-        // Same rule as the DriverShift model: a time window must end after it starts.
-        if (request.End <= request.Start)
-        {
-            throw new ArgumentException("End must be after Start.", nameof(request));
-        }
-
         var result = new RecommendationResult();
 
-        // Vehicle: Available status + enough capacity (rule lives in VehicleService).
-        result.EligibleVehicles = await _vehicles.GetAvailableVehiclesAsync(request.RequiredCapacity);
+        var delivery = await _deliveries.GetByIdAsync(deliveryId);
+        if (delivery == null) return result;
 
-        // Driver: Active, valid licence, and a shift covering the whole window (rule lives in DriverService).
-        result.AvailableDrivers = await _drivers.GetAvailableDriversAsync(request.Start, request.End);
+        // Mandatory checks (status, capacity, expired documents, overlapping deliveries, shifts)
+        // are already done by the delivery service, so they are not repeated here.
+        var vehicles = await _deliveries.GetAvailableVehiclesAsync(deliveryId);
+        result.AvailableDrivers = await _deliveries.GetAvailableDriversAsync(deliveryId);
 
-        // TODO (waiting for the delivery / maintenance data from the team):
-        //  - exclude vehicles and drivers already assigned to an overlapping delivery
-        //  - maintenance check beyond Vehicle.Status
-        //  - ranking with the agreed criteria and weights
+        if (vehicles.Count == 0) return result;
 
+        // How many (not cancelled) assignments each eligible vehicle had recently.
+        var since = DateTime.UtcNow.AddDays(-RecommendationSettings.UtilizationWindowDays);
+        var vehicleIds = vehicles.Select(v => v.VehicleId).ToList();
+
+        var counts = await _db.DeliveryAssignments
+            .Where(a => vehicleIds.Contains(a.VehicleId)
+                     && a.AssignedAt >= since
+                     && a.Status != AssignmentStatus.Cancelled)
+            .GroupBy(a => a.VehicleId)
+            .Select(g => new { VehicleId = g.Key, Count = g.Count() })
+            .ToDictionaryAsync(x => x.VehicleId, x => x.Count);
+
+        var inputs = vehicles.Select(v => new VehicleScoreInput
+        {
+            Vehicle = v,
+            RecentAssignments = counts.GetValueOrDefault(v.VehicleId)
+        });
+
+        result.Vehicles = VehicleScorer.Rank(inputs, delivery.RequiredCapacity);
+
+        // TODO (waiting for the team):
+        //  - maintenance check from MaintenanceRecord (Menna's work is not in main yet)
+        //  - fuel cost from FuelRecord (same)
         return result;
     }
 }
