@@ -1,0 +1,130 @@
+@model MaintenanceRecord
+
+@{
+    ViewData["Title"] = "Maintenance #" + Model.MaintenanceRecordId;
+    ViewData["Section"] = "Maintenance";
+}
+
+<partial name="_FleetPageStart" />
+
+<section class="page-head">
+    <div>
+        <h1>
+            Maintenance #@Model.MaintenanceRecordId
+            <span class="status">@Model.Status</span>
+        </h1>
+
+        <p>
+            @Model.Vehicle?.PlateNumber -
+            @Model.Vehicle?.Make @Model.Vehicle?.Model
+        </p>
+    </div>
+
+    <div class="actions">
+        <a class="btn" asp-action="Index">
+            <i data-lucide="arrow-left"></i>
+            Back to maintenance
+        </a>
+
+        <a class="btn"
+           asp-action="Edit"
+           asp-route-id="@Model.MaintenanceRecordId">
+            <i data-lucide="pencil"></i>
+            Edit
+        </a>
+    </div>
+</section>
+
+<article class="card">
+    <dl class="facts-grid">
+
+        <div>
+            <dt>Vehicle</dt>
+            <dd>
+                @Model.Vehicle?.PlateNumber<br />
+                @Model.Vehicle?.Make @Model.Vehicle?.Model
+                (@Model.Vehicle?.Year)
+            </dd>
+        </div>
+
+        <div>
+            <dt>Service provider</dt>
+            <dd>@Model.Provider?.Name</dd>
+        </div>
+
+        <div>
+            <dt>Maintenance type</dt>
+            <dd>@Model.MaintenanceType</dd>
+        </div>
+
+        <div>
+            <dt>Status</dt>
+            <dd><span class="status">@Model.Status</span></dd>
+        </div>
+
+        <div>
+            <dt>Scheduled date</dt>
+            <dd>@Model.ScheduledDate.ToString("dd MMM yyyy")</dd>
+        </div>
+
+        <div>
+            <dt>Completion date</dt>
+            <dd>
+                @(Model.CompletionDate?.ToString("dd MMM yyyy") ?? "-")
+            </dd>
+        </div>
+
+        <div>
+            <dt>Cost</dt>
+            <dd>@Model.Cost.ToString("N2")</dd>
+        </div>
+
+        <div>
+            <dt>Created</dt>
+            <dd>@Model.CreatedAt.ToString("dd MMM yyyy, HH:mm")</dd>
+        </div>
+
+    </dl>
+</article>
+
+<div class="section-title">
+    <div>
+        <h2>Description</h2>
+    </div>
+</div>
+
+<article class="card">
+    @if (string.IsNullOrWhiteSpace(Model.Description))
+    {
+        <div class="empty-state">
+            No description provided.
+        </div>
+    }
+    else
+    {
+        <p>@Model.Description</p>
+    }
+</article>
+
+<div class="section-title">
+    <div>
+        <h2>Actions</h2>
+    </div>
+</div>
+
+<article class="card">
+    <form asp-action="Delete"
+          asp-route-id="@Model.MaintenanceRecordId"
+          method="post"
+          onsubmit="return confirm('Delete this maintenance record? This action cannot be undone.');">
+
+        <button class="btn" type="submit">
+            <i data-lucide="trash-2"></i>
+            Delete maintenance record
+        </button>
+    </form>
+</article>
+
+@section Scripts {
+    <partial name="_FleetScripts" />
+}

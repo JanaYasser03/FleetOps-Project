@@ -41,6 +41,7 @@ public class Vehicle
     public DateTime CreatedAt { get; set; }
 
     public ICollection<VehicleDocument> Documents { get; set; } = new List<VehicleDocument>();
+    public ICollection<MaintenanceRecord> MaintenanceRecords { get; set; } = new List<MaintenanceRecord>();
 
     public IEnumerable<DocumentType> ExpiredRequiredDocuments =>
         FleetRules.RequiredDocumentTypes.Where(type =>
