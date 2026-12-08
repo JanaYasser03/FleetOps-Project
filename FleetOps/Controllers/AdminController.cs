@@ -34,7 +34,30 @@ public class AdminController : Controller
         CreateEmployeeViewModel model)
     {
         if (!ModelState.IsValid)
+            return View(model);
+
+        var allowedRoles = new[]
         {
+            FleetRoles.FleetManager,
+            FleetRoles.Dispatcher,
+            FleetRoles.Driver
+        };
+
+        if (!allowedRoles.Contains(model.SelectedRole))
+        {
+            ModelState.AddModelError(
+                nameof(model.SelectedRole),
+                "Invalid role selected.");
+
+            return View(model);
+        }
+
+        if (!await _roleManager.RoleExistsAsync(model.SelectedRole))
+        {
+            ModelState.AddModelError(
+                nameof(model.SelectedRole),
+                "The selected role does not exist.");
+
             return View(model);
         }
 
@@ -47,35 +70,34 @@ public class AdminController : Controller
         };
 
         var result = await _userManager.CreateAsync(
-            user,
-            model.Password);
+            user, model.Password);
 
         if (!result.Succeeded)
         {
             foreach (var error in result.Errors)
-            {
                 ModelState.AddModelError(string.Empty, error.Description);
-            }
 
             return View(model);
         }
 
-        if (!await _roleManager.RoleExistsAsync(model.SelectedRole))
-        {
-            ModelState.AddModelError(
-                string.Empty,
-                "The selected role does not exist.");
+        var roleResult = await _userManager.AddToRoleAsync(
+            user, model.SelectedRole);
 
+        if (!roleResult.Succeeded)
+        {
             await _userManager.DeleteAsync(user);
 
+            foreach (var error in roleResult.Errors)
+                ModelState.AddModelError(string.Empty, error.Description);
+
             return View(model);
         }
 
-        await _userManager.AddToRoleAsync(user, model.SelectedRole);
+        TempData["Success"] = "Employee created successfully.";
 
-        return RedirectToAction("Index", "Dashboard");
+        return RedirectToAction(nameof(Employees));
     }
-    
+
     [HttpGet]
     public async Task<IActionResult> Employees()
     {
@@ -84,5 +106,33 @@ public class AdminController : Controller
         return View(employees);
     }
 
+    [HttpPost]
+    [ValidateAntiForgeryToken]
+    public async Task<IActionResult> ToggleStatus(string id)
+    {
+        var employee = await _userManager.FindByIdAsync(id);
 
+        if (employee == null)
+            return NotFound();
+
+        if (employee.Id == _userManager.GetUserId(User))
+        {
+            TempData["Error"] =
+                "You cannot deactivate your own account.";
+
+            return RedirectToAction(nameof(Employees));
+        }
+
+        employee.IsActive = !employee.IsActive;
+
+        var result = await _userManager.UpdateAsync(employee);
+
+        TempData[result.Succeeded ? "Success" : "Error"] =
+            result.Succeeded
+                ? "Employee status updated successfully."
+                : "Could not update employee status.";
+
+        return RedirectToAction(nameof(Employees));
+    }
 }
+

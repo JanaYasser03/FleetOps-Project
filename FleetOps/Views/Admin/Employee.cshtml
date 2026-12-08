@@ -17,6 +17,7 @@
             <th>Email</th>
             <th>Account Status</th>
             <th>Created At</th>
+            <th>Actions</th>
         </tr>
     </thead>
 
@@ -28,7 +29,23 @@
                 <td>@employee.Email</td>
                 <td>@(employee.IsActive ? "Active" : "Inactive")</td>
                 <td>@employee.CreatedAt.ToShortDateString()</td>
+
+                <td>
+                    <form asp-controller="Admin"
+                          asp-action="ToggleStatus"
+                          method="post">
+
+                        <input type="hidden" name="id" value="@employee.Id" />
+
+                        <button type="submit"
+                                class="btn @(employee.IsActive ? "btn-danger" : "btn-success")">
+                            @(employee.IsActive ? "Deactivate" : "Activate")
+                        </button>
+
+                    </form>
+                </td>
             </tr>
         }
     </tbody>
 </table>
+

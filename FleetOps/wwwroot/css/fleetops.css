@@ -368,3 +368,81 @@ footer .system i{width:8px;height:8px;border-radius:50%;background:var(--cyan);b
 }
 @media(max-width:560px){.stats{grid-template-columns:1fr}.page-head h1{font-size:25px}.alert{flex-direction:column;align-items:flex-start}.cap{flex-direction:column;align-items:flex-start}}
 @media(prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
+
+/* =========================================
+   COLLAPSED SIDEBAR FIX
+   ========================================= */
+
+/* Center the logo */
+.rail:not(:hover):not(:focus-within):not(.open) .brand {
+    justify-content: center;
+    padding: 0;
+    gap: 0;
+}
+
+.rail:not(:hover):not(:focus-within):not(.open) .wordmark {
+    display: none;
+}
+
+/* Remove section labels when collapsed */
+.rail:not(:hover):not(:focus-within):not(.open) .nav-label {
+    display: none;
+}
+
+/* Center navigation icons */
+.rail:not(:hover):not(:focus-within):not(.open) .nav-link {
+    justify-content: center;
+    padding: 0;
+    gap: 0;
+}
+
+    .rail:not(:hover):not(:focus-within):not(.open) .nav-link span {
+        display: none;
+    }
+
+/* Center employee avatar */
+.rail:not(:hover):not(:focus-within):not(.open) .rail-user {
+    justify-content: center;
+    padding: 14px 0 0;
+    gap: 0;
+}
+
+    .rail:not(:hover):not(:focus-within):not(.open) .rail-user div {
+        display: none;
+    }
+
+/* Logout form and button */
+.rail form {
+    width: 100%;
+    margin: 2px 0;
+}
+
+    .rail form .nav-link {
+        width: 100%;
+        border: 0;
+        background: transparent;
+        font: inherit;
+        cursor: pointer;
+        text-align: left;
+    }
+
+/* Keep logout icon centered when collapsed */
+.rail:not(:hover):not(:focus-within):not(.open) form .nav-link {
+    justify-content: center;
+    padding: 0;
+}
+
+/* Restore normal alignment when expanded */
+.rail:hover .nav-link,
+.rail:focus-within .nav-link,
+.rail.open .nav-link {
+    justify-content: flex-start;
+    padding: 0 13px;
+}
+
+.rail:hover .rail-user,
+.rail:focus-within .rail-user,
+.rail.open .rail-user {
+    justify-content: flex-start;
+    padding: 14px 4px 0;
+}

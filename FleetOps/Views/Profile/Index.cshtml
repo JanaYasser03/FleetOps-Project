@@ -1,0 +1,70 @@
+﻿@model FleetOps.Models.ApplicationUser
+
+@{
+    ViewData["Title"] = "My Profile";
+    ViewData["Section"] = "My Profile";
+
+    var roles = ViewBag.Roles as IList<string> ?? new List<string>();
+}
+
+<div class="page-header">
+    <div>
+        <h1>My Profile</h1>
+        <p>View your employee account information.</p>
+    </div>
+</div>
+
+<div class="card">
+    <div class="card-body">
+
+        <div class="text-center mb-4">
+            <div class="avatar">
+                @string.Join("", Model.FullName.Split(' ')
+                    .Where(x => !string.IsNullOrWhiteSpace(x))
+                    .Take(2)
+                    .Select(x => x[0]))
+            </div>
+
+            <h2>@Model.FullName</h2>
+            <p>@(roles.FirstOrDefault() ?? "Employee")</p>
+        </div>
+
+        <hr />
+
+        <h3>Account Information</h3>
+
+        <div class="row mt-3">
+            <div class="col-md-6 mb-3">
+                <strong>Full Name</strong>
+                <p>@Model.FullName</p>
+            </div>
+
+            <div class="col-md-6 mb-3">
+                <strong>Email Address</strong>
+                <p>@Model.Email</p>
+            </div>
+
+            <div class="col-md-6 mb-3">
+                <strong>Phone Number</strong>
+                <p>@(Model.PhoneNumber ?? "Not provided")</p>
+            </div>
+
+            <div class="col-md-6 mb-3">
+                <strong>Assigned Role</strong>
+                <p>@(roles.FirstOrDefault() ?? "None")</p>
+            </div>
+
+            <div class="col-md-6 mb-3">
+                <strong>Account Status</strong>
+                <p>@(Model.IsActive ? "Active" : "Inactive")</p>
+            </div>
+
+            <div class="col-md-6 mb-3">
+                <strong>Account Created</strong>
+                <p>@Model.CreatedAt.ToString("dd MMM yyyy")</p>
+            </div>
+        </div>
+
+    </div>
+</div>
+

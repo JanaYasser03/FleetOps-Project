@@ -1,6 +1,11 @@
 using FleetOps.Models;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Mvc;
+using System.Diagnostics;
+using System.Drawing;
+using System.Text;
+using static System.Net.Mime.MediaTypeNames;
+using static System.Runtime.InteropServices.JavaScript.JSType;
 
 namespace FleetOps.Controllers;
 
@@ -30,6 +35,13 @@ public class AccountController : Controller
         if (user == null)
         {
             ViewBag.Error = "Invalid email or password.";
+            return View();
+        }
+
+
+        if (!user.IsActive)
+        {
+            ViewBag.Error = "Your account has been deactivated. Contact your administrator.";
             return View();
         }
 

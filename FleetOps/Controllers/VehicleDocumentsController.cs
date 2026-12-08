@@ -5,7 +5,6 @@ using Microsoft.AspNetCore.Mvc;
 
 namespace FleetOps.Controllers;
 
-// Documents are always managed from a vehicle's page, so every action ends by returning there.
 [Authorize(Roles = "Admin,FleetManager")]
 public class VehicleDocumentsController : Controller
 {

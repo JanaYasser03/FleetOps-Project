@@ -1,0 +1,91 @@
+﻿<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>@ViewData["Title"] - FleetOps</title>
+
+    <link rel="icon" type="image/svg+xml" href="~/favicon.svg" />
+    <link rel="stylesheet" href="~/css/fleetops.css" asp-append-version="true" />
+
+    <style>
+        body {
+            margin: 0;
+            min-height: 100vh;
+            background: #f5f5fa;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .account-container {
+            width: 100%;
+            max-width: 440px;
+            padding: 24px;
+        }
+
+        .account-card {
+            background: white;
+            padding: 40px;
+            border-radius: 18px;
+            box-shadow: 0 10px 35px rgba(0,0,0,.07);
+        }
+
+        .account-brand {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 12px;
+            margin-bottom: 30px;
+            font-size: 26px;
+            font-weight: 700;
+            color: #3B2D80;
+        }
+
+        .account-brand img {
+            width: 48px;
+            height: 48px;
+        }
+
+        .account-card input {
+            display: block;
+            width: 100%;
+            box-sizing: border-box;
+            padding: 12px;
+            margin: 8px 0 18px;
+            border: 1px solid #ddd;
+            border-radius: 8px;
+        }
+
+        .account-card button {
+            width: 100%;
+            padding: 13px;
+            border: none;
+            border-radius: 8px;
+            background: #3B2D80;
+            color: white;
+            font-weight: 600;
+            cursor: pointer;
+        }
+
+        .account-card button:hover {
+            background: #30236d;
+        }
+    </style>
+</head>
+
+<body>
+    <main class="account-container">
+        <div class="account-card">
+            <div class="account-brand">
+                <img src="~/img/logo-mark.svg" alt="FleetOps logo" />
+                <span>FleetOps</span>
+            </div>
+
+            @RenderBody()
+        </div>
+    </main>
+
+    @await RenderSectionAsync("Scripts", required: false)
+</body>
+</html>

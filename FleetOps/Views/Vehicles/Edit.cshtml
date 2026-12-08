@@ -17,6 +17,7 @@
 
 <article class="card">
     <form asp-action="Edit" asp-route-id="@Model.VehicleId" method="post">
+        @Html.AntiForgeryToken()
         <input type="hidden" asp-for="VehicleId" />
         <div asp-validation-summary="ModelOnly" class="field-error"></div>
         <partial name="_Form" model="Model" />

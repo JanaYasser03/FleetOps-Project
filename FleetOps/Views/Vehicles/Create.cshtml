@@ -17,6 +17,7 @@
 
 <article class="card">
     <form asp-action="Create" method="post">
+        @Html.AntiForgeryToken()
         <div asp-validation-summary="ModelOnly" class="field-error"></div>
         <partial name="_Form" model="Model" />
         <div class="form-actions">

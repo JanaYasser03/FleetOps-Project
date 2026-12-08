@@ -10,10 +10,16 @@ public class Vehicle
     [Display(Name = "Plate number")]
     public string PlateNumber { get; set; } = string.Empty;
 
-    [Required, StringLength(80)]
+    [Required(ErrorMessage = "Vehicle make is required.")]
+    [StringLength(50, MinimumLength = 2)]
+    [RegularExpression(@"^(?=.*[A-Za-z])[A-Za-z0-9 .-]+$",
+    ErrorMessage = "Make must contain letters and valid characters.")]
     public string Make { get; set; } = string.Empty;
 
-    [Required, StringLength(80)]
+    [Required(ErrorMessage = "Vehicle model is required.")]
+    [StringLength(50, MinimumLength = 1)]
+    [RegularExpression(@"^[A-Za-z0-9][A-Za-z0-9 .-]*$",
+        ErrorMessage = "Model contains invalid characters.")]
     public string Model { get; set; } = string.Empty;
 
     [Range(1980, 2100, ErrorMessage = "Enter a valid year (1980 or later).")]
@@ -34,17 +40,12 @@ public class Vehicle
 
     public DateTime CreatedAt { get; set; }
 
-    // Documents that belong to this vehicle (registration, insurance, ...).
     public ICollection<VehicleDocument> Documents { get; set; } = new List<VehicleDocument>();
 
-    // Read-only helpers (not stored in the database). Documents must be loaded (.Include) for these to be correct.
-
-    /// <summary>Registration / Insurance types that are on file but have no valid (non-expired) document.</summary>
     public IEnumerable<DocumentType> ExpiredRequiredDocuments =>
         FleetRules.RequiredDocumentTypes.Where(type =>
             Documents.Any(d => d.DocumentType == type) &&
             !Documents.Any(d => d.DocumentType == type && !d.IsExpired));
 
-    /// <summary>True when the vehicle can be given to a delivery: Available and no expired registration/insurance.</summary>
     public bool IsAssignable => Status == VehicleStatus.Available && !ExpiredRequiredDocuments.Any();
 }

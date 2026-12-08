@@ -12,14 +12,23 @@
         <span asp-validation-for="Status" class="field-error"></span>
     </div>
     <div class="form-field">
-        <label asp-for="Make"></label>
-        <input asp-for="Make" class="form-control" />
-        <span asp-validation-for="Make" class="field-error"></span>
+    <label asp-for="Make"></label>
+    <input asp-for="Make"
+           type="text"
+           class="form-control"
+           placeholder="e.g. Toyota, BMW, Mercedes-Benz"
+           maxlength="50" />
+    <span asp-validation-for="Make" class="field-error"></span>
     </div>
+
     <div class="form-field">
-        <label asp-for="Model"></label>
-        <input asp-for="Model" class="form-control" />
-        <span asp-validation-for="Model" class="field-error"></span>
+    <label asp-for="Model"></label>
+    <input asp-for="Model"
+           type="text"
+           class="form-control"
+           placeholder="e.g. Corolla, X5, Model 3"
+           maxlength="50" />
+    <span asp-validation-for="Model" class="field-error"></span>
     </div>
     <div class="form-field">
         <label asp-for="Year"></label>
