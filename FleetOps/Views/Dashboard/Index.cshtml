@@ -5,7 +5,7 @@
 <section class="page-head">
     <div>
         <h1>Your fleet, in motion.</h1>
-        <p>Thursday, October 29, 2026 · Here's what's happening across your operations today.</p>
+        <p>@DateTime.Now.ToString("dddd, MMMM d, yyyy", System.Globalization.CultureInfo.GetCultureInfo("en-US")) · Here's what's happening across your operations today.</p>
     </div>
     <div class="actions">
         <button class="btn" data-toast="Report export will be connected later."><i data-lucide="download"></i>Export report</button>
@@ -72,18 +72,8 @@
             </div>
         </div>
     </article>
-    <article class="card">
-        <div class="card-head"><div><h3>Fleet availability</h3><p>Current vehicle status</p></div><a class="link" asp-controller="Vehicles" asp-action="Index">View fleet<i data-lucide="arrow-up-right"></i></a></div>
-        <div class="availability">
-            <div class="donut"><div><b>128</b><small>Total fleet</small></div></div>
-            <div class="key">
-                <p><span>Available</span><b>82 <small>64%</small></b></p>
-                <p><span class="k-cyan">On delivery</span><b>36 <small>28%</small></b></p>
-                <p><span class="k-yellow">Maintenance</span><b>10 <small>8%</small></b></p>
-            </div>
-        </div>
-        <div class="note"><i data-lucide="info"></i>10 vehicles are currently unavailable due to maintenance.</div>
-    </article>
+    @* Real fleet numbers (vehicle status counts + expiry alerts) from the Fleet module. *@
+    @await Component.InvokeAsync("FleetSummary")
 </section>
 
 <section class="grid lower">
