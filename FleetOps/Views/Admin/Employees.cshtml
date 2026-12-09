@@ -1,0 +1,51 @@
+﻿@model IEnumerable<FleetOps.Models.ApplicationUser>
+
+@{
+    ViewData["Title"] = "Employees";
+}
+
+<div class="container py-4">
+    <div class="d-flex justify-content-between align-items-center mb-3">
+        <h2>Employees</h2>
+        <a asp-action="CreateEmployee" class="btn btn-primary">Create Employee</a>
+    </div>
+
+    @if (TempData["Success"] != null)
+    {
+        <div class="alert alert-success">@TempData["Success"]</div>
+    }
+    @if (TempData["Error"] != null)
+    {
+        <div class="alert alert-danger">@TempData["Error"]</div>
+    }
+
+    <table class="table table-bordered table-striped">
+        <thead>
+            <tr>
+                <th>Full Name</th>
+                <th>Email</th>
+                <th>Phone</th>
+                <th>Status</th>
+                <th>Action</th>
+            </tr>
+        </thead>
+        <tbody>
+            @foreach (var emp in Model)
+            {
+                <tr>
+                    <td>@emp.FullName</td>
+                    <td>@emp.Email</td>
+                    <td>@(emp.PhoneNumber ?? "-")</td>
+                    <td>@(emp.IsActive ? "Active" : "Inactive")</td>
+                    <td>
+                        <form asp-action="ToggleStatus" asp-route-id="@emp.Id" method="post">
+                            <button type="submit" class="btn btn-sm @(emp.IsActive ? "btn-warning" : "btn-success")">
+                                @(emp.IsActive ? "Deactivate" : "Activate")
+                            </button>
+                        </form>
+                    </td>
+                </tr>
+            }
+        </tbody>
+    </table>
+</div>
