@@ -73,6 +73,8 @@ public class ExpensesController : Controller
     {
         expense.ApplicationUserID = _userManager.GetUserId(User)!;
 
+        await ValidateRefsAsync(expense);
+
         if (!ModelState.IsValid)
         {
             await LoadDropdowns(expense);
@@ -110,6 +112,8 @@ public class ExpensesController : Controller
         if (existingExpense == null)
             return NotFound();
 
+        await ValidateRefsAsync(expense);
+
         if (!ModelState.IsValid)
         {
             await LoadDropdowns(expense);
@@ -146,6 +150,27 @@ public class ExpensesController : Controller
         TempData["Success"] = "Expense deleted successfully.";
 
         return RedirectToAction(nameof(Index));
+    }
+
+    private async Task ValidateRefsAsync(Expense expense)
+    {
+        if (!await _context.Vehicles.AnyAsync(v => v.VehicleId == expense.VehicleID))
+        {
+            ModelState.Remove(nameof(Expense.VehicleID));
+            ModelState.AddModelError(nameof(Expense.VehicleID), "Please select a vehicle.");
+        }
+
+        if (!await _context.Drivers.AnyAsync(d => d.DriverId == expense.DriverID))
+        {
+            ModelState.Remove(nameof(Expense.DriverID));
+            ModelState.AddModelError(nameof(Expense.DriverID), "Please select a driver.");
+        }
+
+        if (!await _context.Deliveries.AnyAsync(d => d.DeliveryId == expense.DeliveryID))
+        {
+            ModelState.Remove(nameof(Expense.DeliveryID));
+            ModelState.AddModelError(nameof(Expense.DeliveryID), "Please select a delivery.");
+        }
     }
 
     private async Task LoadDropdowns(Expense? expense = null)
