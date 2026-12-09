@@ -4,10 +4,11 @@ using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.Rendering;
 using Microsoft.EntityFrameworkCore;
+using FleetOps.Security;
 
 namespace FleetOps.Controllers;
 
-[Authorize]
+[Authorize(Roles = FleetRoles.StaffRoles)]
 public class FuelRecordsController : Controller
 {
     private readonly ApplicationDbContext _context;
@@ -28,7 +29,7 @@ public class FuelRecordsController : Controller
         {
             records = records.Where(f =>
                 f.FuelStation.Contains(search) ||
-                f.Vehicle.PlateNumber.Contains(search));
+                f.Vehicle!.PlateNumber.Contains(search));
         }
 
         ViewData["Search"] = search;
@@ -61,6 +62,14 @@ public class FuelRecordsController : Controller
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> Create(FuelRecord record)
     {
+        await ValidateRefsAsync(record);
+
+        if (record.DriverID <= 0)
+        {
+            ModelState.Remove(nameof(record.DriverID));
+            ModelState.AddModelError(nameof(record.DriverID), "Choose the driver.");
+        }
+
         if (!ModelState.IsValid)
         {
             await LoadDropdowns(record);
@@ -92,6 +101,14 @@ public class FuelRecordsController : Controller
     {
         if (id != record.FuelRecordID)
             return NotFound();
+
+        await ValidateRefsAsync(record);
+
+        if (record.DriverID <= 0)
+        {
+            ModelState.Remove(nameof(record.DriverID));
+            ModelState.AddModelError(nameof(record.DriverID), "Choose the driver.");
+        }
 
         if (!ModelState.IsValid)
         {
@@ -135,6 +152,21 @@ public class FuelRecordsController : Controller
         TempData["Success"] = "Fuel record deleted successfully.";
 
         return RedirectToAction(nameof(Index));
+    }
+
+    private async Task ValidateRefsAsync(FuelRecord record)
+    {
+        if (!await _context.Vehicles.AnyAsync(v => v.VehicleId == record.VehicleID))
+        {
+            ModelState.Remove(nameof(FuelRecord.VehicleID));
+            ModelState.AddModelError(nameof(FuelRecord.VehicleID), "Please select a vehicle.");
+        }
+
+        if (record.DriverID > 0 && !await _context.Drivers.AnyAsync(d => d.DriverId == record.DriverID))
+        {
+            ModelState.Remove(nameof(FuelRecord.DriverID));
+            ModelState.AddModelError(nameof(FuelRecord.DriverID), "Please select a driver.");
+        }
     }
 
     private async Task LoadDropdowns(FuelRecord? record = null)

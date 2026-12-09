@@ -226,3 +226,7 @@ The project phases may overlap. Dates and internal milestones will be reviewed w
 | Feature freeze and testing | 27 November 2026 | 
 | Implementation package completed | 30 November 2026 |
 | Final presentation and documentation | 10 December 2026 | Pending |
+
+## Configuration
+
+The admin account password in `FleetOps/appsettings.Development.json` is a local development value only; set the real deployment password with `dotnet user-secrets set "AdminAccount:Password" "<value>"` and do not commit it.

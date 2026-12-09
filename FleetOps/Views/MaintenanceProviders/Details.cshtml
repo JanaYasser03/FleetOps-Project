@@ -1,0 +1,73 @@
+@model MaintenanceProvider
+
+@{
+    ViewData["Title"] = "Provider #" + Model.ProviderId;
+    ViewData["Section"] = "Maintenance providers";
+}
+
+<partial name="_FleetPageStart" />
+
+<section class="page-head">
+    <div>
+        <h1>
+            @Model.Name
+            <span class="status">@(Model.IsActive ? "Active" : "Inactive")</span>
+        </h1>
+        <p>Provider #@Model.ProviderId</p>
+    </div>
+
+    <div class="actions">
+        <a class="btn" asp-action="Index">
+            <i data-lucide="arrow-left"></i>
+            Back to providers
+        </a>
+
+        <a class="btn" asp-action="Edit" asp-route-id="@Model.ProviderId">
+            <i data-lucide="pencil"></i>
+            Edit
+        </a>
+    </div>
+</section>
+
+<article class="card">
+    <dl class="facts-grid">
+        <div>
+            <dt>Provider name</dt>
+            <dd>@Model.Name</dd>
+        </div>
+
+        <div>
+            <dt>Contact person</dt>
+            <dd>@(string.IsNullOrWhiteSpace(Model.ContactPerson) ? "-" : Model.ContactPerson)</dd>
+        </div>
+
+        <div>
+            <dt>Phone number</dt>
+            <dd>@Model.PhoneNumber</dd>
+        </div>
+
+        <div>
+            <dt>Email</dt>
+            <dd>@(string.IsNullOrWhiteSpace(Model.Email) ? "-" : Model.Email)</dd>
+        </div>
+
+        <div>
+            <dt>Address</dt>
+            <dd>@(string.IsNullOrWhiteSpace(Model.Address) ? "-" : Model.Address)</dd>
+        </div>
+
+        <div>
+            <dt>Active</dt>
+            <dd>@(Model.IsActive ? "Yes" : "No")</dd>
+        </div>
+
+        <div>
+            <dt>Created at</dt>
+            <dd>@Model.CreatedAt.ToString("dd MMM yyyy")</dd>
+        </div>
+    </dl>
+</article>
+
+@section Scripts {
+    <partial name="_FleetScripts" />
+}

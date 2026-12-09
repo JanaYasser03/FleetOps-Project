@@ -19,9 +19,11 @@ public class MaintenanceController : Controller
 
     // GET: /Maintenance
     public async Task<IActionResult> Index(
+        string? search,
         int? vehicleId,
         MaintenanceStatus? status)
     {
+        ViewData["Search"] = search;
         ViewData["VehicleId"] = vehicleId;
         ViewData["Status"] = status;
 
@@ -36,6 +38,15 @@ public class MaintenanceController : Controller
         if (vehicleId.HasValue)
         {
             query = query.Where(r => r.VehicleId == vehicleId.Value);
+        }
+
+        if (!string.IsNullOrWhiteSpace(search))
+        {
+            var text = search.Trim();
+            query = query.Where(r =>
+                (r.Description != null && r.Description.Contains(text)) ||
+                r.Vehicle!.PlateNumber.Contains(text) ||
+                r.Provider!.Name.Contains(text));
         }
 
         if (status.HasValue)
@@ -208,6 +219,7 @@ public class MaintenanceController : Controller
 
         if (!vehicleExists)
         {
+            ModelState.Remove(nameof(MaintenanceRecord.VehicleId));
             ModelState.AddModelError(
                 nameof(MaintenanceRecord.VehicleId),
                 "Please select a valid vehicle.");
@@ -218,6 +230,7 @@ public class MaintenanceController : Controller
 
         if (!providerExists)
         {
+            ModelState.Remove(nameof(MaintenanceRecord.ProviderId));
             ModelState.AddModelError(
                 nameof(MaintenanceRecord.ProviderId),
                 "Please select an active maintenance provider.");
