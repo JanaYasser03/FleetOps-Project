@@ -3,10 +3,11 @@ using FleetOps.Models;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
+using FleetOps.Security;
 
 namespace FleetOps.Controllers;
 
-[Authorize]
+[Authorize(Roles = FleetRoles.StaffRoles)]
 public class AssignmentsController : Controller
 {
     private readonly ApplicationDbContext _context;

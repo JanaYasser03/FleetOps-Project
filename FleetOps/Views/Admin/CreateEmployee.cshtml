@@ -23,11 +23,19 @@
 
     <div>
         <label asp-for="SelectedRole">Employee Role</label>
+        <label asp-for="Password"></label>
+        <input asp-for="Password" />
+        <span asp-validation-for="Password"></span>
+    </div>
+
+    <div>
+        <label asp-for="SelectedRole">Account Role</label>
         <select asp-for="SelectedRole">
             <option value="">-- Select Role --</option>
             <option value="FleetManager">Fleet Manager</option>
             <option value="Dispatcher">Dispatcher</option>
             <option value="Driver">Driver</option>
+            <option value="Customer">Customer</option>
         </select>
         <span asp-validation-for="SelectedRole"></span>
     </div>

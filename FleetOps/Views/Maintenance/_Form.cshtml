@@ -36,7 +36,6 @@
         <select asp-for="MaintenanceType"
                 asp-items="Html.GetEnumSelectList<MaintenanceType>()"
                 class="form-control">
-            <option value="">Select maintenance type</option>
         </select>
         <span asp-validation-for="MaintenanceType" class="field-error"></span>
     </div>

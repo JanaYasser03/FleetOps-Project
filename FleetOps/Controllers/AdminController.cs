@@ -44,7 +44,8 @@ public class AdminController : Controller
         {
             FleetRoles.FleetManager,
             FleetRoles.Dispatcher,
-            FleetRoles.Driver
+            FleetRoles.Driver,
+            FleetRoles.Customer
         };
 
         if (!allowedRoles.Contains(model.SelectedRole))
@@ -84,16 +85,20 @@ public class AdminController : Controller
         }
 
         var password = PasswordGenerator.Generate();
+        var accountType = model.SelectedRole switch
+        {
+            FleetRoles.Driver => AccountType.Driver,
+            FleetRoles.Customer => AccountType.Customer,
+            _ => AccountType.Staff
+        };
 
         var user = new ApplicationUser
         {
             UserName = model.Email,
             Email = model.Email,
             FullName = model.FullName,
-            PhoneNumber = isDriver ? model.PhoneNumber?.Trim() : null,
             EmailConfirmed = true,
-            IsActive = true,
-            MustChangePassword = true
+            AccountType = accountType
         };
 
         await using var transaction = await _db.Database.BeginTransactionAsync();

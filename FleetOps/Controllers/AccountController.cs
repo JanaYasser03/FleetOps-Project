@@ -1,6 +1,7 @@
 using FleetOps.Models;
 using FleetOps.ViewModels;
 using Microsoft.AspNetCore.Authorization;
+using FleetOps.Security;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Mvc;
 
@@ -53,7 +54,8 @@ public class AccountController : Controller
 
         if (result.Succeeded)
         {
-            return RedirectToAction("Index", "Dashboard");
+            var dashboard = await ResolveDashboardAsync(user);
+            return RedirectToAction(dashboard.Action, dashboard.Controller);
         }
 
         ViewBag.Error = "Invalid email or password.";
@@ -153,27 +155,27 @@ public class AccountController : Controller
     {
         if (!ModelState.IsValid) return View(model);
 
-        var users = _signInManager.UserManager;
-        var user = await users.FindByEmailAsync(model.Email);
-
-        if (user == null)
-            return RedirectToAction(nameof(ResetPasswordConfirmation));
-
-        var result = await users.ResetPasswordAsync(user, model.Token, model.NewPassword);
-
-        if (result.Succeeded)
+    private async Task<(string Controller, string Action)> ResolveDashboardAsync(ApplicationUser user)
+    {
+        if (await _signInManager.UserManager.IsInRoleAsync(user, FleetRoles.Driver))
         {
-            user.MustChangePassword = false;
-            await users.UpdateAsync(user);
-            return RedirectToAction(nameof(ResetPasswordConfirmation));
+            return (DashboardRoutes.DriverController, DashboardRoutes.DriverAction);
         }
 
-        foreach (var e in result.Errors)
-            ModelState.AddModelError(string.Empty, e.Description);
+        if (await _signInManager.UserManager.IsInRoleAsync(user, FleetRoles.Customer))
+        {
+            return (DashboardRoutes.CustomerController, DashboardRoutes.CustomerAction);
+        }
 
-        return View(model);
+        switch (user.AccountType)
+        {
+            case AccountType.Driver:
+                return (DashboardRoutes.DriverController, DashboardRoutes.DriverAction);
+
+            case AccountType.Customer:
+                return (DashboardRoutes.CustomerController, DashboardRoutes.CustomerAction);
+        }
+
+        return (DashboardRoutes.StaffController, DashboardRoutes.StaffAction);
     }
-
-    [HttpGet]
-    public IActionResult ResetPasswordConfirmation() => View();
 }

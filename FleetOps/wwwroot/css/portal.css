@@ -1,0 +1,385 @@
+/* Customer and driver dashboards. Uses the colour variables from fleetops.css. */
+
+.portal-grid {
+    display: grid;
+    grid-template-columns: 1.5fr 1fr;
+    gap: 16px;
+    margin-top: 16px;
+    align-items: start
+}
+
+.portal-stack {
+    display: grid;
+    gap: 16px;
+    min-width: 0
+}
+
+.portal-grid > * {
+    min-width: 0
+}
+
+.page-head .sub {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px 12px;
+    align-items: center;
+    margin-top: 8px;
+    color: var(--muted)
+}
+
+.btn.danger {
+    background: #FDE8E8;
+    border-color: #F3C4C4;
+    color: #A12626
+}
+
+    .btn.danger:hover {
+        background: #F9D6D6
+    }
+
+.btn.lg {
+    height: 50px;
+    padding: 0 22px;
+    font-size: 14px
+}
+
+.chip.expired {
+    background: #FDE8E8;
+    color: #A12626
+}
+
+.chip.warn {
+    background: var(--yellow-50);
+    color: #8A6A00
+}
+
+.stat-sub {
+    color: var(--muted);
+    font-size: 12.5px
+}
+
+/* ---------- Progress bar (customer) ---------- */
+.steps {
+    display: grid;
+    grid-template-columns: repeat(4,1fr);
+    margin: 6px 0 22px;
+    padding: 0;
+    list-style: none
+}
+
+    .steps li {
+        position: relative;
+        text-align: center;
+        font-size: 12.5px;
+        font-weight: 700;
+        color: var(--muted)
+    }
+
+        .steps li::before {
+            content: "";
+            display: block;
+            width: 26px;
+            height: 26px;
+            margin: 0 auto 8px;
+            border-radius: 50%;
+            background: var(--grey-50);
+            border: 2px solid var(--grey-50);
+            position: relative;
+            z-index: 1
+        }
+
+        .steps li::after {
+            content: "";
+            position: absolute;
+            top: 12px;
+            left: calc(50% + 14px);
+            width: calc(100% - 28px);
+            height: 3px;
+            background: var(--grey-50)
+        }
+
+        .steps li:last-child::after {
+            display: none
+        }
+
+        .steps li.done {
+            color: var(--violet)
+        }
+
+            .steps li.done::before {
+                background: var(--violet);
+                border-color: var(--violet)
+            }
+
+            .steps li.done::after {
+                background: var(--violet)
+            }
+
+        .steps li.now {
+            color: var(--ink)
+        }
+
+            .steps li.now::before {
+                background: #fff;
+                border-color: var(--violet);
+                box-shadow: 0 0 0 4px var(--violet-100)
+            }
+
+/* ---------- Key / value rows ---------- */
+.kv {
+    display: grid;
+    grid-template-columns: repeat(2,minmax(0,1fr));
+    gap: 14px 20px;
+    margin: 0
+}
+
+    .kv dt {
+        font-size: 12px;
+        font-weight: 700;
+        color: var(--muted)
+    }
+
+    .kv dd {
+        margin: 3px 0 0;
+        font-weight: 700;
+        overflow-wrap: anywhere
+    }
+
+    .kv .wide {
+        grid-column: 1/-1
+    }
+
+.route-line {
+    display: grid;
+    gap: 10px;
+    margin-bottom: 18px
+}
+
+    .route-line div {
+        display: flex;
+        gap: 12px;
+        align-items: flex-start
+    }
+
+    .route-line .tile {
+        width: 34px;
+        height: 34px;
+        border-radius: 10px;
+        flex: none
+    }
+
+    .route-line b {
+        display: block
+    }
+
+/* ---------- Quick actions ---------- */
+.quick {
+    display: grid;
+    grid-template-columns: repeat(3,1fr);
+    gap: 12px
+}
+
+    .quick a {
+        display: flex;
+        flex-direction: column;
+        align-items: flex-start;
+        gap: 12px;
+        padding: 16px;
+        border: 1px solid var(--line);
+        border-radius: var(--r-md);
+        font-weight: 700;
+        background: var(--card)
+    }
+
+        .quick a:hover {
+            border-color: var(--violet);
+            box-shadow: 0 0 0 3px var(--violet-50)
+        }
+
+/* ---------- Lists ---------- */
+.dlist {
+    list-style: none;
+    margin: 0;
+    padding: 0
+}
+
+    .dlist li {
+        display: flex;
+        align-items: center;
+        gap: 12px;
+        padding: 12px 0;
+        border-bottom: 1px solid var(--line)
+    }
+
+        .dlist li:last-child {
+            border-bottom: 0
+        }
+
+    .dlist .time {
+        width: 54px;
+        flex: none;
+        font-weight: 800;
+        color: var(--violet)
+    }
+
+    .dlist .body {
+        flex: 1;
+        min-width: 0
+    }
+
+        .dlist .body b, .dlist .body small {
+            display: block;
+            overflow: hidden;
+            text-overflow: ellipsis
+        }
+
+.empty-state {
+    padding: 34px 16px;
+    text-align: center;
+    color: var(--muted)
+}
+
+    .empty-state .tile {
+        margin: 0 auto 12px;
+        width: 56px;
+        height: 56px;
+        border-radius: 16px
+    }
+
+    .empty-state h3 {
+        color: var(--ink);
+        font-size: 18px;
+        margin-bottom: 4px
+    }
+
+    .empty-state .btn {
+        margin-top: 16px
+    }
+
+/* ---------- Driver ---------- */
+.action-row {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px;
+    margin-top: 18px
+}
+
+    .action-row form {
+        margin: 0
+    }
+
+.fail-box {
+    margin-top: 14px;
+    padding: 14px;
+    border-radius: var(--r-md);
+    background: #FDF3F3;
+    border: 1px solid #F3C4C4
+}
+
+    .fail-box summary {
+        cursor: pointer;
+        font-weight: 700;
+        color: #A12626
+    }
+
+    .fail-box textarea {
+        margin: 10px 0
+    }
+
+textarea.form-control {
+    height: auto;
+    min-height: 96px;
+    padding: 10px 12px;
+    resize: vertical
+}
+
+.banner {
+    display: flex;
+    gap: 12px;
+    align-items: flex-start;
+    padding: 14px 16px;
+    border-radius: var(--r-md);
+    margin-bottom: 16px;
+    font-weight: 600
+}
+
+    .banner svg {
+        flex: none;
+        margin-top: 2px
+    }
+
+    .banner.warn {
+        background: var(--yellow-50);
+        color: #6E5600
+    }
+
+    .banner.bad {
+        background: #FDE8E8;
+        color: #A12626
+    }
+
+    .banner.ok {
+        background: var(--violet-50);
+        color: var(--violet)
+    }
+
+@media (max-width:1000px) {
+    .portal-grid {
+        grid-template-columns: 1fr
+    }
+}
+
+@media (max-width:720px) {
+    .quick {
+        grid-template-columns: 1fr
+    }
+
+    .kv {
+        grid-template-columns: 1fr
+    }
+
+    .steps li {
+        font-size: 11px
+    }
+
+    .action-row .btn, .action-row form {
+        flex: 1 1 100%
+    }
+
+    .action-row .btn {
+        width: 100%;
+        height: 52px
+    }
+
+    .page-head .actions, .page-head .actions .btn {
+        width: 100%
+    }
+
+    .stat strong {
+        font-size: 30px
+    }
+
+    .dlist .time {
+        width: 46px
+    }
+}
+
+@media (max-width:560px) {
+    .stats {
+        grid-template-columns: repeat(2,1fr)
+    }
+
+    .stat strong {
+        font-size: 26px;
+        margin: 12px 0 8px
+    }
+
+    .stat .tile {
+        width: 34px;
+        height: 34px
+    }
+
+    .card {
+        padding: 18px
+    }
+}
