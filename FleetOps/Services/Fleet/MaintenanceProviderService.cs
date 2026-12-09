@@ -34,6 +34,8 @@ public class MaintenanceProviderService : IMaintenanceProviderService
 
     public async Task CreateAsync(MaintenanceProvider provider)
     {
+        provider.CreatedAt = DateTime.UtcNow;
+
         _db.MaintenanceProviders.Add(provider);
         await _db.SaveChangesAsync();
     }
@@ -44,9 +46,11 @@ public class MaintenanceProviderService : IMaintenanceProviderService
         if (saved == null) return;
 
         saved.Name = provider.Name;
+        saved.ContactPerson = provider.ContactPerson;
         saved.PhoneNumber = provider.PhoneNumber;
         saved.Email = provider.Email;
         saved.Address = provider.Address;
+        saved.IsActive = provider.IsActive;
 
         await _db.SaveChangesAsync();
     }

@@ -21,6 +21,14 @@ public class MaintenanceProvidersController : Controller
         return View(await _providers.GetAllAsync(search));
     }
 
+    public async Task<IActionResult> Details(int id)
+    {
+        var provider = await _providers.GetByIdAsync(id);
+        if (provider == null) return NotFound();
+
+        return View(provider);
+    }
+
     public IActionResult Create()
     {
         return View(new MaintenanceProvider());
@@ -28,7 +36,7 @@ public class MaintenanceProvidersController : Controller
 
     [HttpPost, ValidateAntiForgeryToken]
     public async Task<IActionResult> Create(
-        [Bind("Name,PhoneNumber,Email,Address")] MaintenanceProvider provider)
+        [Bind("Name,ContactPerson,PhoneNumber,Email,Address,IsActive")] MaintenanceProvider provider)
     {
         if (!ModelState.IsValid) return View(provider);
 
@@ -47,7 +55,7 @@ public class MaintenanceProvidersController : Controller
 
     [HttpPost, ValidateAntiForgeryToken]
     public async Task<IActionResult> Edit(int id,
-        [Bind("ProviderId,Name,PhoneNumber,Email,Address")] MaintenanceProvider provider)
+        [Bind("ProviderId,Name,ContactPerson,PhoneNumber,Email,Address,IsActive")] MaintenanceProvider provider)
     {
         if (id != provider.ProviderId) return NotFound();
 

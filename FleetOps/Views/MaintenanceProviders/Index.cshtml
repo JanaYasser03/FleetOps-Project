@@ -34,7 +34,7 @@
         <div class="table-scroll">
             <table class="data-table">
                 <thead>
-                    <tr><th>Provider</th><th>Phone</th><th>Email</th><th>Address</th><th></th></tr>
+                    <tr><th>Provider</th><th>Phone</th><th>Email</th><th>Address</th><th>Active</th><th></th></tr>
                 </thead>
                 <tbody>
                 @foreach (var r in Model)
@@ -44,11 +44,13 @@
                         <td>@r.PhoneNumber</td>
                         <td>@(string.IsNullOrWhiteSpace(r.Email) ? "-" : r.Email)</td>
                         <td>@(string.IsNullOrWhiteSpace(r.Address) ? "-" : r.Address)</td>
+                        <td>@(r.IsActive ? "Yes" : "No")</td>
                         <td>
                             <div class="row-actions">
+                                <a class="btn sm" asp-action="Details" asp-route-id="@r.ProviderId">View</a>
                                 <a class="btn sm" asp-action="Edit" asp-route-id="@r.ProviderId">Edit</a>
                                 <form asp-action="Delete" asp-route-id="@r.ProviderId" method="post" class="inline-form"
-                                      onsubmit="return confirm('Delete this record?');">
+                                      onsubmit="return confirm('Delete this provider?');">
                                     <button class="btn sm" type="submit">Delete</button>
                                 </form>
                             </div>

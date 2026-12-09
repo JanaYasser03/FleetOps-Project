@@ -16,6 +16,7 @@ public class Expense
     [StringLength(50)]
     public string ExpenseType { get; set; } = string.Empty;
 
+    [Range(0.01, 99999999.99, ErrorMessage = "Amount must be greater than zero.")]
     [Column(TypeName = "decimal(10,2)")]
     public decimal Amount { get; set; }
 

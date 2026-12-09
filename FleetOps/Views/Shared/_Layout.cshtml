@@ -15,6 +15,7 @@
         (grp: "Delivery operations", c: "Routes", icon: "route", label: "Route planning", badge: "", warn: false),
         (grp: "Delivery operations", c: "Shifts", icon: "calendar-clock", label: "Driver shifts", badge: "", warn: false),
         (grp: "Cost & care", c: "Maintenance", icon: "wrench", label: "Maintenance", badge: "3", warn: true),
+        (grp: "Cost & care", c: "MaintenanceProviders", icon: "building-2", label: "Service providers", badge: "", warn: false),
         (grp: "Cost & care", c: "FuelRecords", icon: "fuel", label: "Fuel records", badge: "", warn: false),
         (grp: "Cost & care", c: "Expenses", icon: "wallet", label: "Expenses", badge: "", warn: false)
     };
@@ -43,6 +44,14 @@
         r == FleetRoles.Admin ||
         r == FleetRoles.FleetManager ||
         r == FleetRoles.Dispatcher);
+
+    var canManageProviders = roles.Any(r =>
+        r == FleetRoles.Admin ||
+        r == FleetRoles.FleetManager);
+
+    var navLinks = canManageProviders
+        ? nav
+        : nav.Where(n => n.c != "MaintenanceProviders").ToArray();
 
     var fullName = currentUser?.FullName ?? User.Identity?.Name ?? "Employee";
 
@@ -86,7 +95,7 @@
             @if (isStaff)
             {
                 <nav aria-label="Main">
-                    @foreach (var n in nav)
+                    @foreach (var n in navLinks)
                     {
                         if (n.grp != lastGroup)
                         {

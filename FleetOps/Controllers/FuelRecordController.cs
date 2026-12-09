@@ -62,6 +62,8 @@ public class FuelRecordsController : Controller
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> Create(FuelRecord record)
     {
+        await ValidateRefsAsync(record);
+
         if (record.DriverID <= 0)
         {
             ModelState.Remove(nameof(record.DriverID));
@@ -99,6 +101,8 @@ public class FuelRecordsController : Controller
     {
         if (id != record.FuelRecordID)
             return NotFound();
+
+        await ValidateRefsAsync(record);
 
         if (record.DriverID <= 0)
         {
@@ -148,6 +152,21 @@ public class FuelRecordsController : Controller
         TempData["Success"] = "Fuel record deleted successfully.";
 
         return RedirectToAction(nameof(Index));
+    }
+
+    private async Task ValidateRefsAsync(FuelRecord record)
+    {
+        if (!await _context.Vehicles.AnyAsync(v => v.VehicleId == record.VehicleID))
+        {
+            ModelState.Remove(nameof(FuelRecord.VehicleID));
+            ModelState.AddModelError(nameof(FuelRecord.VehicleID), "Please select a vehicle.");
+        }
+
+        if (record.DriverID > 0 && !await _context.Drivers.AnyAsync(d => d.DriverId == record.DriverID))
+        {
+            ModelState.Remove(nameof(FuelRecord.DriverID));
+            ModelState.AddModelError(nameof(FuelRecord.DriverID), "Please select a driver.");
+        }
     }
 
     private async Task LoadDropdowns(FuelRecord? record = null)
