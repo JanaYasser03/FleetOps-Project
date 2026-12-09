@@ -2,10 +2,11 @@ using FleetOps.Data;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
+using FleetOps.Security;
 
 namespace FleetOps.Controllers;
 
-[Authorize]
+[Authorize(Roles = FleetRoles.StaffRoles)]
 public class RoutesController : Controller
 {
     private readonly ApplicationDbContext _context;

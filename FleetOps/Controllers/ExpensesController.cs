@@ -5,10 +5,11 @@ using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.Rendering;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.AspNetCore.Identity;
+using FleetOps.Security;
 
 namespace FleetOps.Controllers;
 
-[Authorize]
+[Authorize(Roles = FleetRoles.StaffRoles)]
 public class ExpensesController : Controller
 {
     private readonly ApplicationDbContext _context;
@@ -151,14 +152,14 @@ public class ExpensesController : Controller
     {
         ViewBag.Vehicles = new SelectList(
             await _context.Vehicles.ToListAsync(),
-            "VehicleID", "PlateNumber", expense?.VehicleID);
+            "VehicleId", "PlateNumber", expense?.VehicleID);
 
         ViewBag.Drivers = new SelectList(
             await _context.Drivers.ToListAsync(),
-            "DriverID", "FullName", expense?.DriverID);
+            "DriverId", "FullName", expense?.DriverID);
 
         ViewBag.Deliveries = new SelectList(
             await _context.Deliveries.ToListAsync(),
-            "DeliveryID", "DeliveryID", expense?.DeliveryID);
+            "DeliveryId", "DeliveryAddress", expense?.DeliveryID);
     }
 }

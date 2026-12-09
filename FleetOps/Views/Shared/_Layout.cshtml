@@ -168,10 +168,17 @@
                         <span class="dot"></span>
                     </button>
 
-                    <a asp-controller="Profile" asp-action="Index"
-                       class="avatar" title="@fullName">
-                        @initials
-                    </a>
+                    @if (isStaff)
+                    {
+                        <a asp-controller="Profile" asp-action="Index"
+                           class="avatar" title="@fullName">
+                            @initials
+                        </a>
+                    }
+                    else
+                    {
+                        <span class="avatar" title="@fullName">@initials</span>
+                    }
 
                 </div>
             </header>

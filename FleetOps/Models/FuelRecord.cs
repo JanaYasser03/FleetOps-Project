@@ -24,6 +24,6 @@ public class FuelRecord
     [StringLength(100)]
     public string FuelStation { get; set; } = string.Empty;
 
-    public Vehicle Vehicle { get; set; } = null!;
+    public Vehicle? Vehicle { get; set; }
     public Driver? Driver { get; set; }
 }

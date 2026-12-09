@@ -4,10 +4,11 @@ using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.Rendering;
 using Microsoft.EntityFrameworkCore;
+using FleetOps.Security;
 
 namespace FleetOps.Controllers;
 
-[Authorize]
+[Authorize(Roles = FleetRoles.StaffRoles)]
 public class FuelRecordsController : Controller
 {
     private readonly ApplicationDbContext _context;
@@ -28,7 +29,7 @@ public class FuelRecordsController : Controller
         {
             records = records.Where(f =>
                 f.FuelStation.Contains(search) ||
-                f.Vehicle.PlateNumber.Contains(search));
+                f.Vehicle!.PlateNumber.Contains(search));
         }
 
         ViewData["Search"] = search;
@@ -61,6 +62,12 @@ public class FuelRecordsController : Controller
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> Create(FuelRecord record)
     {
+        if (record.DriverID <= 0)
+        {
+            ModelState.Remove(nameof(record.DriverID));
+            ModelState.AddModelError(nameof(record.DriverID), "Choose the driver.");
+        }
+
         if (!ModelState.IsValid)
         {
             await LoadDropdowns(record);
@@ -92,6 +99,12 @@ public class FuelRecordsController : Controller
     {
         if (id != record.FuelRecordID)
             return NotFound();
+
+        if (record.DriverID <= 0)
+        {
+            ModelState.Remove(nameof(record.DriverID));
+            ModelState.AddModelError(nameof(record.DriverID), "Choose the driver.");
+        }
 
         if (!ModelState.IsValid)
         {
