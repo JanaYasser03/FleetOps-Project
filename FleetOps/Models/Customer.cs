@@ -29,10 +29,6 @@ public class Customer
     [Display(Name = "Created at")]
     public DateTime CreatedAt { get; set; }
 
-    /// <summary>
-    /// Optional login for this customer, the same way a Driver has one. A customer that a
-    /// dispatcher creates from the Customers page has no account, so this stays empty.
-    /// </summary>
     [Display(Name = "User account")]
     public string? UserId { get; set; }
     public ApplicationUser? User { get; set; }

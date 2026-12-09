@@ -4,10 +4,8 @@
 
 namespace FleetOps.Migrations
 {
-    /// <inheritdoc />
     public partial class AddAccountTypes : Migration
     {
-        /// <inheritdoc />
         protected override void Up(MigrationBuilder migrationBuilder)
         {
             migrationBuilder.AddColumn<string>(
@@ -41,7 +39,6 @@ namespace FleetOps.Migrations
                 onDelete: ReferentialAction.Restrict);
         }
 
-        /// <inheritdoc />
         protected override void Down(MigrationBuilder migrationBuilder)
         {
             migrationBuilder.DropForeignKey(

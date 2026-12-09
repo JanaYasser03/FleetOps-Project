@@ -11,10 +11,6 @@ namespace FleetOps.Models
 
         public DateTime CreatedAt { get; set; } = DateTime.UtcNow;
 
-        /// <summary>
-        /// Staff, Driver or Customer. Decides which dashboard the account lands on after
-        /// login. Existing accounts are Staff, which is also the default for new ones.
-        /// </summary>
         public AccountType AccountType { get; set; } = AccountType.Staff;
     }
 }

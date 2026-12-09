@@ -9,11 +9,6 @@ using Microsoft.EntityFrameworkCore;
 
 namespace FleetOps.Controllers.Api;
 
-/// <summary>
-/// Delivery assignments over HTTP. Creating one goes through DeliveryService, so the API
-/// applies exactly the same availability rules as the Assign page: vehicle status and
-/// capacity, expired documents, overlapping deliveries, driver shift and licence.
-/// </summary>
 [ApiController]
 [Route("api/assignments")]
 [Authorize(Roles = "Admin,FleetManager,Dispatcher")]
@@ -33,7 +28,6 @@ public class AssignmentsApiController : ControllerBase
         _userManager = userManager;
     }
 
-    // GET /api/assignments?status=Assigned&deliveryId=5&driverId=2
     [HttpGet]
     public async Task<ActionResult<List<AssignmentDto>>> GetAll(
         AssignmentStatus? status, int? deliveryId, int? driverId)
@@ -66,7 +60,6 @@ public class AssignmentsApiController : ControllerBase
         return assignments.Select(ToDto).ToList();
     }
 
-    // GET /api/assignments/5
     [HttpGet("{id:int}")]
     public async Task<ActionResult<AssignmentDto>> Get(int id)
     {
@@ -81,7 +74,6 @@ public class AssignmentsApiController : ControllerBase
         return ToDto(assignment);
     }
 
-    // POST /api/assignments
     [HttpPost]
     public async Task<ActionResult<AssignmentDto>> Create(CreateAssignmentDto input)
     {
@@ -89,7 +81,6 @@ public class AssignmentsApiController : ControllerBase
 
         var userId = _userManager.GetUserId(User)!;
 
-        // The service checks the delivery status and the availability of both resources.
         var error = await _deliveries.AssignAsync(input.DeliveryId, input.VehicleId, input.DriverId, userId);
 
         if (error != null)
@@ -109,9 +100,6 @@ public class AssignmentsApiController : ControllerBase
         return CreatedAtAction(nameof(Get), new { id = created.AssignmentId }, ToDto(created));
     }
 
-    // DELETE /api/assignments/5
-    // Cancels the assignment and puts the delivery back to Pending, exactly like the
-    // Unassign button, so the delivery can be assigned again.
     [HttpDelete("{id:int}")]
     public async Task<IActionResult> Delete(int id)
     {
@@ -139,7 +127,6 @@ public class AssignmentsApiController : ControllerBase
         return NoContent();
     }
 
-    // ----- mapping (entities never leave the API) -----
 
     private static AssignmentDto ToDto(DeliveryAssignment assignment) => new()
     {

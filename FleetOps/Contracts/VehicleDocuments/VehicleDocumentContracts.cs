@@ -3,7 +3,6 @@ using FleetOps.Models;
 
 namespace FleetOps.Contracts.VehicleDocuments;
 
-/// <summary>A vehicle document, as the API returns it.</summary>
 public class VehicleDocumentDto
 {
     public int DocumentId { get; set; }
@@ -18,7 +17,6 @@ public class VehicleDocumentDto
     public bool IsExpiringSoon { get; set; }
 }
 
-/// <summary>What the client sends to create a vehicle document.</summary>
 public class CreateVehicleDocumentDto
 {
     [Range(1, int.MaxValue, ErrorMessage = "Choose the vehicle this document belongs to.")]
@@ -37,7 +35,6 @@ public class CreateVehicleDocumentDto
     public string? DocumentReference { get; set; }
 }
 
-/// <summary>What the client sends to change a vehicle document. The vehicle cannot be changed.</summary>
 public class UpdateVehicleDocumentDto
 {
     public DocumentType DocumentType { get; set; }

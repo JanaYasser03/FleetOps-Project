@@ -5,14 +5,10 @@ using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 
-// The entity is called Route, which clashes with Microsoft.AspNetCore.Routing.Route.
 using Route = FleetOps.Models.Route;
 
 namespace FleetOps.Controllers.Api;
 
-/// <summary>
-/// Routes and their stops over HTTP. One route per delivery, the same rule as the web page.
-/// </summary>
 [ApiController]
 [Route("api/routes")]
 [Authorize(Roles = "Admin,FleetManager,Dispatcher")]
@@ -22,7 +18,6 @@ public class RoutesApiController : ControllerBase
 
     public RoutesApiController(ApplicationDbContext context) => _context = context;
 
-    // GET /api/routes?deliveryId=5&status=Planned
     [HttpGet]
     public async Task<ActionResult<List<RouteDto>>> GetAll(int? deliveryId, RouteStatus? status)
     {
@@ -47,7 +42,6 @@ public class RoutesApiController : ControllerBase
         return routes.Select(ToDto).ToList();
     }
 
-    // GET /api/routes/5
     [HttpGet("{id:int}")]
     public async Task<ActionResult<RouteDto>> Get(int id)
     {
@@ -60,7 +54,6 @@ public class RoutesApiController : ControllerBase
         return ToDto(route);
     }
 
-    // POST /api/routes
     [HttpPost]
     public async Task<ActionResult<RouteDto>> Create(CreateRouteDto input)
     {
@@ -92,7 +85,6 @@ public class RoutesApiController : ControllerBase
         return CreatedAtAction(nameof(Get), new { id = route.RouteId }, ToDto(route));
     }
 
-    // PUT /api/routes/5
     [HttpPut("{id:int}")]
     public async Task<IActionResult> Update(int id, UpdateRouteDto input)
     {
@@ -110,7 +102,6 @@ public class RoutesApiController : ControllerBase
         return NoContent();
     }
 
-    // DELETE /api/routes/5  (its stops are deleted with it)
     [HttpDelete("{id:int}")]
     public async Task<IActionResult> Delete(int id)
     {
@@ -123,7 +114,6 @@ public class RoutesApiController : ControllerBase
         return NoContent();
     }
 
-    // POST /api/routes/5/stops
     [HttpPost("{id:int}/stops")]
     public async Task<ActionResult<RouteStopDto>> AddStop(int id, AddRouteStopDto input)
     {
@@ -133,7 +123,6 @@ public class RoutesApiController : ControllerBase
 
         if (route == null) return NotFound();
 
-        // Stops are visited in this order, so a new stop goes last.
         var nextOrder = route.Stops.Count == 0 ? 1 : route.Stops.Max(s => s.StopOrder) + 1;
 
         var stop = new RouteStop
@@ -151,7 +140,6 @@ public class RoutesApiController : ControllerBase
         return CreatedAtAction(nameof(Get), new { id = route.RouteId }, ToDto(stop));
     }
 
-    // DELETE /api/routes/5/stops/7
     [HttpDelete("{id:int}/stops/{stopId:int}")]
     public async Task<IActionResult> DeleteStop(int id, int stopId)
     {
@@ -166,7 +154,6 @@ public class RoutesApiController : ControllerBase
         return NoContent();
     }
 
-    // ----- mapping (entities never leave the API) -----
 
     private static RouteDto ToDto(Route route) => new()
     {

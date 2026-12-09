@@ -16,11 +16,8 @@ public class CustomerConfiguration : IEntityTypeConfiguration<Customer>
         builder.Property(x => x.Address).IsRequired().HasMaxLength(300);
         builder.Property(x => x.CreatedAt).HasColumnType("datetime2").HasDefaultValueSql("SYSUTCDATETIME()");
 
-        // Optional login for the customer (same idea as Driver.UserId).
         builder.Property(x => x.UserId).HasMaxLength(450);
 
-        // One customer <-> one account. The filter is needed because most customers
-        // have no account at all, and SQL Server allows only one NULL in a plain unique index.
         builder.HasIndex(x => x.UserId)
                .IsUnique()
                .HasFilter("[UserId] IS NOT NULL");

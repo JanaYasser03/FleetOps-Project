@@ -3,7 +3,6 @@ using FleetOps.Models;
 
 namespace FleetOps.Contracts.Assignments;
 
-/// <summary>One delivery assignment, as the API returns it.</summary>
 public class AssignmentDto
 {
     public int AssignmentId { get; set; }
@@ -20,10 +19,6 @@ public class AssignmentDto
     public AssignmentStatus Status { get; set; }
 }
 
-/// <summary>
-/// What the client sends to assign a vehicle and a driver to a delivery. The delivery
-/// must be Pending, and both must pass the same availability rules as the web page.
-/// </summary>
 public class CreateAssignmentDto
 {
     [Range(1, int.MaxValue, ErrorMessage = "Choose the delivery to assign.")]

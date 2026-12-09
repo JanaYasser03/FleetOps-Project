@@ -74,17 +74,10 @@ public class IdentitySeeder
         }
     }
 
-    /// <summary>
-    /// Creates one Driver login and one Customer login, each linked to a row in the
-    /// Drivers / Customers table, so both account types can be signed in and demoed.
-    /// Safe to run on every start: it only adds what is missing.
-    /// Passwords are demo passwords; remove these accounts before a real deployment.
-    /// </summary>
     public static async Task SeedAccountTypesAsync(
         UserManager<ApplicationUser> userManager,
         ApplicationDbContext db)
     {
-        // ----- Driver account -----
         var driverUser = await userManager.FindByEmailAsync("driver@fleetops.local");
 
         if (driverUser == null)
@@ -132,8 +125,6 @@ public class IdentitySeeder
             await db.SaveChangesAsync();
         }
 
-        // A shift covering the next seven days, so the driver shows up as available
-        // when a dispatcher opens the Assign page during a demo.
         if (!await db.DriverShifts.AnyAsync(s => s.DriverId == driver.DriverId))
         {
             db.DriverShifts.Add(new DriverShift
@@ -147,7 +138,6 @@ public class IdentitySeeder
             await db.SaveChangesAsync();
         }
 
-        // ----- Customer account -----
         var customerUser = await userManager.FindByEmailAsync("customer@fleetops.local");
 
         if (customerUser == null)

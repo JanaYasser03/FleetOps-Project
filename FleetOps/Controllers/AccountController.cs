@@ -50,7 +50,6 @@ public class AccountController : Controller
 
         if (result.Succeeded)
         {
-            // Each account type goes to its own dashboard: staff, driver or customer.
             var dashboard = await ResolveDashboardAsync(user);
             return RedirectToAction(dashboard.Action, dashboard.Controller);
         }
@@ -75,10 +74,7 @@ public class AccountController : Controller
         return View();
     }
 
-    // ----- private helpers -----
 
-    // The controller names live in DashboardRoutes, so moving the driver or customer
-    // dashboard later is a one-line change there.
     private async Task<(string Controller, string Action)> ResolveDashboardAsync(ApplicationUser user)
     {
         switch (user.AccountType)
@@ -90,8 +86,6 @@ public class AccountController : Controller
                 return (DashboardRoutes.CustomerController, DashboardRoutes.CustomerAction);
         }
 
-        // Accounts that existed before AccountType was added are Staff, so the role is
-        // checked as well: a user in the Driver or Customer role still lands correctly.
         if (await _signInManager.UserManager.IsInRoleAsync(user, FleetRoles.Driver))
         {
             return (DashboardRoutes.DriverController, DashboardRoutes.DriverAction);

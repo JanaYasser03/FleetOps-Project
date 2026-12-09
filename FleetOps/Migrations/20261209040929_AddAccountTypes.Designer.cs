@@ -15,7 +15,6 @@ namespace FleetOps.Migrations
     [Migration("20261209040929_AddAccountTypes")]
     partial class AddAccountTypes
     {
-        /// <inheritdoc />
         protected override void BuildTargetModel(ModelBuilder modelBuilder)
         {
 #pragma warning disable 612, 618

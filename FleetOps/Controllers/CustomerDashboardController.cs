@@ -8,11 +8,6 @@ using Microsoft.EntityFrameworkCore;
 
 namespace FleetOps.Controllers;
 
-/// <summary>
-/// The customer's own dashboard: the deliveries made for the signed-in customer.
-/// Member 5 owns the full customer dashboard; this page keeps the post-login redirect
-/// working and already shows real data.
-/// </summary>
 [Authorize(Roles = FleetRoles.Customer)]
 public class CustomerDashboardController : Controller
 {
@@ -27,7 +22,6 @@ public class CustomerDashboardController : Controller
         _userManager = userManager;
     }
 
-    // GET /CustomerDashboard
     public async Task<IActionResult> Index()
     {
         var userId = _userManager.GetUserId(User)!;

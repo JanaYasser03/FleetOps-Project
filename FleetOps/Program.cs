@@ -39,7 +39,6 @@ builder.Services.AddScoped<IVehicleDocumentService, VehicleDocumentService>();
 builder.Services.AddScoped<IDriverService, DriverService>();
 builder.Services.AddScoped<IDriverShiftService, DriverShiftService>();
 
-// Delivery feature: the delivery workflow and the vehicle recommendation engine
 builder.Services.AddScoped<IDeliveryService, DeliveryService>();
 builder.Services.AddScoped<IRecommendationService, RecommendationService>();
 
@@ -90,7 +89,6 @@ using (var scope = app.Services.CreateScope())
         userManager,
         builder.Configuration);
 
-    // One Driver login and one Customer login, each linked to its row in the database.
     await IdentitySeeder.SeedAccountTypesAsync(userManager, db);
 }
 
