@@ -1,7 +1,9 @@
 using FleetOps.Data;
 using FleetOps.Models;
 using FleetOps.Security;
+using FleetOps.Services.Deliveries;
 using FleetOps.Services.Fleet;
+using FleetOps.Services.Recommendation;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
 using System.Text.Json.Serialization;
@@ -40,6 +42,9 @@ builder.Services.AddScoped<IMaintenanceProviderService, MaintenanceProviderServi
 builder.Services.AddScoped<IMaintenanceService, MaintenanceService>();
 builder.Services.AddScoped<IExpenseService, ExpenseService>();
 builder.Services.AddScoped<IFuelService, FuelService>();
+
+builder.Services.AddScoped<IDeliveryService, DeliveryService>();
+builder.Services.AddScoped<IRecommendationService, RecommendationService>();
 
 builder.Services.AddIdentity<ApplicationUser, IdentityRole>(options =>
 {
@@ -80,12 +85,19 @@ using (var scope = app.Services.CreateScope())
 
     var roleManager = services.GetRequiredService<RoleManager<IdentityRole>>();
     var userManager = services.GetRequiredService<UserManager<ApplicationUser>>();
+    var db = services.GetRequiredService<ApplicationDbContext>();
 
-    await IdentitySeeder.SeedRolesAsync(roleManager);
+    await IdentitySeeder.SeedRolesAsync(roleManager, app.Logger);
 
     await IdentitySeeder.SeedAdminAsync(
         userManager,
-        builder.Configuration);
+        builder.Configuration,
+        app.Logger);
+
+    if (app.Environment.IsDevelopment())
+    {
+        await IdentitySeeder.SeedAccountTypesAsync(userManager, db, app.Logger);
+    }
 }
 
 if (!app.Environment.IsDevelopment())
