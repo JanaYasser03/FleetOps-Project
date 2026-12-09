@@ -61,16 +61,20 @@ public class AdminController : Controller
             return View(model);
         }
 
+        var password = PasswordGenerator.Generate();
+
         var user = new ApplicationUser
         {
             UserName = model.Email,
             Email = model.Email,
             FullName = model.FullName,
-            EmailConfirmed = true
+            EmailConfirmed = true,
+            IsActive = true,
+            MustChangePassword = true
         };
 
         var result = await _userManager.CreateAsync(
-            user, model.Password);
+            user, password);
 
         if (!result.Succeeded)
         {
@@ -93,9 +97,12 @@ public class AdminController : Controller
             return View(model);
         }
 
-        TempData["Success"] = "Employee created successfully.";
+        ViewBag.FullName = model.FullName;
+        ViewBag.Email = model.Email;
+        ViewBag.Role = model.SelectedRole;
+        ViewBag.Password = password;
 
-        return RedirectToAction(nameof(Employees));
+        return View("EmployeeCreated");
     }
 
     [HttpGet]
