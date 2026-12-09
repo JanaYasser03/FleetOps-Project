@@ -1,3 +1,4 @@
+using FleetOps.Data;
 using FleetOps.Models;
 using FleetOps.Security;
 using FleetOps.ViewModels;
@@ -13,13 +14,16 @@ public class AdminController : Controller
 {
     private readonly UserManager<ApplicationUser> _userManager;
     private readonly RoleManager<IdentityRole> _roleManager;
+    private readonly ApplicationDbContext _db;
 
     public AdminController(
         UserManager<ApplicationUser> userManager,
-        RoleManager<IdentityRole> roleManager)
+        RoleManager<IdentityRole> roleManager,
+        ApplicationDbContext db)
     {
         _userManager = userManager;
         _roleManager = roleManager;
+        _db = db;
     }
 
     [HttpGet]
@@ -61,6 +65,24 @@ public class AdminController : Controller
             return View(model);
         }
 
+        var isDriver = model.SelectedRole == FleetRoles.Driver;
+        var normalizedLicense = model.LicenseNumber?.Trim();
+
+        if (isDriver && !string.IsNullOrWhiteSpace(normalizedLicense))
+        {
+            var licenseExists = await _db.Drivers
+                .AnyAsync(d => d.LicenseNumber == normalizedLicense);
+
+            if (licenseExists)
+            {
+                ModelState.AddModelError(
+                    nameof(model.LicenseNumber),
+                    "A driver with this licence number already exists.");
+
+                return View(model);
+            }
+        }
+
         var password = PasswordGenerator.Generate();
 
         var user = new ApplicationUser
@@ -68,16 +90,21 @@ public class AdminController : Controller
             UserName = model.Email,
             Email = model.Email,
             FullName = model.FullName,
+            PhoneNumber = isDriver ? model.PhoneNumber?.Trim() : null,
             EmailConfirmed = true,
             IsActive = true,
             MustChangePassword = true
         };
+
+        await using var transaction = await _db.Database.BeginTransactionAsync();
 
         var result = await _userManager.CreateAsync(
             user, password);
 
         if (!result.Succeeded)
         {
+            await transaction.RollbackAsync();
+
             foreach (var error in result.Errors)
                 ModelState.AddModelError(string.Empty, error.Description);
 
@@ -89,6 +116,7 @@ public class AdminController : Controller
 
         if (!roleResult.Succeeded)
         {
+            await transaction.RollbackAsync();
             await _userManager.DeleteAsync(user);
 
             foreach (var error in roleResult.Errors)
@@ -96,6 +124,26 @@ public class AdminController : Controller
 
             return View(model);
         }
+
+        if (isDriver)
+        {
+            var driver = new Driver
+            {
+                UserId = user.Id,
+                FullName = model.FullName.Trim(),
+                PhoneNumber = model.PhoneNumber!.Trim(),
+                Email = model.Email,
+                LicenseNumber = normalizedLicense!,
+                LicenseExpiryDate = model.LicenseExpiryDate!.Value,
+                EmploymentStatus = EmploymentStatus.Active,
+                CreatedAt = DateTime.UtcNow
+            };
+
+            _db.Drivers.Add(driver);
+            await _db.SaveChangesAsync();
+        }
+
+        await transaction.CommitAsync();
 
         ViewBag.FullName = model.FullName;
         ViewBag.Email = model.Email;
@@ -142,4 +190,3 @@ public class AdminController : Controller
         return RedirectToAction(nameof(Employees));
     }
 }
-
