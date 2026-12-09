@@ -77,15 +77,6 @@ public class AccountController : Controller
 
     private async Task<(string Controller, string Action)> ResolveDashboardAsync(ApplicationUser user)
     {
-        switch (user.AccountType)
-        {
-            case AccountType.Driver:
-                return (DashboardRoutes.DriverController, DashboardRoutes.DriverAction);
-
-            case AccountType.Customer:
-                return (DashboardRoutes.CustomerController, DashboardRoutes.CustomerAction);
-        }
-
         if (await _signInManager.UserManager.IsInRoleAsync(user, FleetRoles.Driver))
         {
             return (DashboardRoutes.DriverController, DashboardRoutes.DriverAction);
@@ -94,6 +85,15 @@ public class AccountController : Controller
         if (await _signInManager.UserManager.IsInRoleAsync(user, FleetRoles.Customer))
         {
             return (DashboardRoutes.CustomerController, DashboardRoutes.CustomerAction);
+        }
+
+        switch (user.AccountType)
+        {
+            case AccountType.Driver:
+                return (DashboardRoutes.DriverController, DashboardRoutes.DriverAction);
+
+            case AccountType.Customer:
+                return (DashboardRoutes.CustomerController, DashboardRoutes.CustomerAction);
         }
 
         return (DashboardRoutes.StaffController, DashboardRoutes.StaffAction);

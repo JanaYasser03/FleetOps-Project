@@ -40,7 +40,7 @@ public class CreateRouteDto
     [Range(0, 99999999.99, ErrorMessage = "Distance cannot be negative.")]
     public decimal EstimatedDistance { get; set; }
 
-    [Range(0, 10080, ErrorMessage = "Estimated minutes must be between 0 and 10080 (one week).")]
+    [Range(0, 1439, ErrorMessage = "Estimated minutes must be between 0 and 1439 (23 hours 59 minutes), because a route cannot last 24 hours or more.")]
     public int EstimatedMinutes { get; set; }
 }
 
@@ -55,7 +55,7 @@ public class UpdateRouteDto
     [Range(0, 99999999.99)]
     public decimal EstimatedDistance { get; set; }
 
-    [Range(0, 10080)]
+    [Range(0, 1439, ErrorMessage = "Estimated minutes must be between 0 and 1439 (23 hours 59 minutes), because a route cannot last 24 hours or more.")]
     public int EstimatedMinutes { get; set; }
 
     public RouteStatus RouteStatus { get; set; }

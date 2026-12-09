@@ -83,13 +83,17 @@ using (var scope = app.Services.CreateScope())
     var userManager = services.GetRequiredService<UserManager<ApplicationUser>>();
     var db = services.GetRequiredService<ApplicationDbContext>();
 
-    await IdentitySeeder.SeedRolesAsync(roleManager);
+    await IdentitySeeder.SeedRolesAsync(roleManager, app.Logger);
 
     await IdentitySeeder.SeedAdminAsync(
         userManager,
-        builder.Configuration);
+        builder.Configuration,
+        app.Logger);
 
-    await IdentitySeeder.SeedAccountTypesAsync(userManager, db);
+    if (app.Environment.IsDevelopment())
+    {
+        await IdentitySeeder.SeedAccountTypesAsync(userManager, db, app.Logger);
+    }
 }
 
 if (!app.Environment.IsDevelopment())

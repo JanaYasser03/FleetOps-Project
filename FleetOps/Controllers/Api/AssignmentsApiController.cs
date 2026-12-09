@@ -100,6 +100,53 @@ public class AssignmentsApiController : ControllerBase
         return CreatedAtAction(nameof(Get), new { id = created.AssignmentId }, ToDto(created));
     }
 
+    [HttpPut("{id:int}")]
+    public async Task<IActionResult> Update(int id, UpdateAssignmentDto input)
+    {
+        var assignment = await _context.DeliveryAssignments
+            .FirstOrDefaultAsync(a => a.AssignmentId == id);
+
+        if (assignment == null) return NotFound();
+
+        if (assignment.Status != AssignmentStatus.Assigned)
+        {
+            return Conflict(new { message = $"Only an Assigned assignment can be changed (this one is {assignment.Status})." });
+        }
+
+        if (input.VehicleId != assignment.VehicleId)
+        {
+            var vehicles = await _deliveries.GetAvailableVehiclesAsync(assignment.DeliveryId);
+
+            if (!vehicles.Any(v => v.VehicleId == input.VehicleId))
+            {
+                ModelState.AddModelError(
+                    nameof(input.VehicleId),
+                    "This vehicle is not available for the delivery (status, capacity or another delivery at the same time).");
+            }
+        }
+
+        if (input.DriverId != assignment.DriverId)
+        {
+            var drivers = await _deliveries.GetAvailableDriversAsync(assignment.DeliveryId);
+
+            if (!drivers.Any(d => d.DriverId == input.DriverId))
+            {
+                ModelState.AddModelError(
+                    nameof(input.DriverId),
+                    "This driver is not available for the delivery (shift, licence or another delivery at the same time).");
+            }
+        }
+
+        if (!ModelState.IsValid) return ValidationProblem(ModelState);
+
+        assignment.VehicleId = input.VehicleId;
+        assignment.DriverId = input.DriverId;
+
+        await _context.SaveChangesAsync();
+
+        return NoContent();
+    }
+
     [HttpDelete("{id:int}")]
     public async Task<IActionResult> Delete(int id)
     {
@@ -108,8 +155,12 @@ public class AssignmentsApiController : ControllerBase
 
         if (assignment == null) return NotFound();
 
-        if (assignment.Status != AssignmentStatus.Assigned &&
-            assignment.Status != AssignmentStatus.InProgress)
+        if (assignment.Status == AssignmentStatus.InProgress)
+        {
+            return Conflict(new { message = "This assignment is already in progress, so it cannot be cancelled. Mark the delivery delivered or failed instead." });
+        }
+
+        if (assignment.Status != AssignmentStatus.Assigned)
         {
             return Conflict(new { message = $"This assignment is already {assignment.Status} and cannot be cancelled." });
         }

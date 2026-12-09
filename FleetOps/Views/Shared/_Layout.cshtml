@@ -1,3 +1,4 @@
+@using FleetOps.Security
 @inject Microsoft.AspNetCore.Identity.UserManager<FleetOps.Models.ApplicationUser> UserManager
 
 @{
@@ -34,8 +35,14 @@
         "FleetManager" => "Fleet Manager",
         "Dispatcher" => "Dispatcher",
         "Driver" => "Driver",
+        "Customer" => "Customer",
         _ => "Employee"
     };
+
+    var isStaff = roles.Any(r =>
+        r == FleetRoles.Admin ||
+        r == FleetRoles.FleetManager ||
+        r == FleetRoles.Dispatcher);
 
     var fullName = currentUser?.FullName ?? User.Identity?.Name ?? "Employee";
 
@@ -76,33 +83,36 @@
                 <span class="wordmark">Fleet<b>Ops</b></span>
             </a>
 
-            <nav aria-label="Main">
-                @foreach (var n in nav)
-                {
-                    if (n.grp != lastGroup)
+            @if (isStaff)
+            {
+                <nav aria-label="Main">
+                    @foreach (var n in nav)
                     {
-                        lastGroup = n.grp;
-                        <div class="nav-label">@n.grp</div>
-                    }
-
-                    var active = string.Equals(
-                        ctrl, n.c, StringComparison.OrdinalIgnoreCase);
-
-                    <a class="nav-link @(active ? "active" : "")"
-                       asp-controller="@n.c"
-                       asp-action="Index"
-                       aria-label="@n.label">
-
-                        <i data-lucide="@n.icon"></i>
-                        <span>@n.label</span>
-
-                        @if (n.badge != "")
+                        if (n.grp != lastGroup)
                         {
-                            <em class="@(n.warn ? "warn" : "")">@n.badge</em>
+                            lastGroup = n.grp;
+                            <div class="nav-label">@n.grp</div>
                         }
-                    </a>
-                }
-            </nav>
+
+                        var active = string.Equals(
+                            ctrl, n.c, StringComparison.OrdinalIgnoreCase);
+
+                        <a class="nav-link @(active ? "active" : "")"
+                           asp-controller="@n.c"
+                           asp-action="Index"
+                           aria-label="@n.label">
+
+                            <i data-lucide="@n.icon"></i>
+                            <span>@n.label</span>
+
+                            @if (n.badge != "")
+                            {
+                                <em class="@(n.warn ? "warn" : "")">@n.badge</em>
+                            }
+                        </a>
+                    }
+                </nav>
+            }
 
             <div class="rail-user">
                 <span class="avatar">@initials</span>
@@ -113,10 +123,13 @@
                 </div>
             </div>
 
-            <a class="nav-link" asp-controller="Profile" asp-action="Index">
-                <i data-lucide="user-round"></i>
-                <span>My Profile</span>
-            </a>
+            @if (isStaff)
+            {
+                <a class="nav-link" asp-controller="Profile" asp-action="Index">
+                    <i data-lucide="user-round"></i>
+                    <span>My Profile</span>
+                </a>
+            }
 
             <form asp-controller="Account" asp-action="Logout" method="post">
                 <button type="submit" class="nav-link">
