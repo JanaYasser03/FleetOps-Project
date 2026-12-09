@@ -2,10 +2,11 @@
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Mvc;
+using FleetOps.Security;
 
 namespace FleetOps.Controllers;
 
-[Authorize]
+[Authorize(Roles = FleetRoles.StaffRoles)]
 public class ProfileController : Controller
 {
     private readonly UserManager<ApplicationUser> _userManager;

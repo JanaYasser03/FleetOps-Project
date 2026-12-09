@@ -23,8 +23,8 @@ public class Expense
 
     public string? Description { get; set; }
 
-    public Vehicle Vehicle { get; set; } = null!;
-    public Driver Driver { get; set; } = null!;
-    public Delivery Delivery { get; set; } = null!;
-    public ApplicationUser ApplicationUser { get; set; } = null!;
+    public Vehicle? Vehicle { get; set; }
+    public Driver? Driver { get; set; }
+    public Delivery? Delivery { get; set; }
+    public ApplicationUser? ApplicationUser { get; set; }
 }
