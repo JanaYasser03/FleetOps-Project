@@ -1,6 +1,7 @@
+using FleetOps.Data;
 using FleetOps.Models;
-using FleetOps.Security;
 using Microsoft.AspNetCore.Identity;
+using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
 
 namespace FleetOps.Security;
@@ -8,7 +9,8 @@ namespace FleetOps.Security;
 public class IdentitySeeder
 {
     public static async Task SeedRolesAsync(
-        RoleManager<IdentityRole> roleManager)
+        RoleManager<IdentityRole> roleManager,
+        ILogger logger)
     {
         string[] roles =
         {
@@ -21,28 +23,38 @@ public class IdentitySeeder
 
         foreach (string role in roles)
         {
-            bool roleExists = await roleManager.RoleExistsAsync(role);
-
-            if (!roleExists)
+            if (await roleManager.RoleExistsAsync(role))
             {
-                var result = await roleManager.CreateAsync(new IdentityRole(role));
+                continue;
+            }
 
-                if (!result.Succeeded)
-                {
-                    throw new InvalidOperationException(
-                        string.Join(", ", result.Errors.Select(e => e.Description)));
-                }
+            var result = await roleManager.CreateAsync(new IdentityRole(role));
+
+            if (!result.Succeeded)
+            {
+                logger.LogError(
+                    "Could not create the {Role} role: {Errors}",
+                    role,
+                    string.Join(", ", result.Errors.Select(e => e.Description)));
             }
         }
     }
 
     public static async Task SeedAdminAsync(
         UserManager<ApplicationUser> userManager,
-        IConfiguration configuration)
+        IConfiguration configuration,
+        ILogger logger)
     {
+        string? email = configuration["AdminAccount:Email"];
+        string? password = configuration["AdminAccount:Password"];
 
-        string email = configuration["AdminAccount:Email"]!;
-        string password = configuration["AdminAccount:Password"]!;
+        if (string.IsNullOrWhiteSpace(email) || string.IsNullOrWhiteSpace(password))
+        {
+            logger.LogWarning(
+                "AdminAccount:Email and AdminAccount:Password are not set, so no admin account was seeded.");
+
+            return;
+        }
 
         var admin = await userManager.FindByEmailAsync(email);
 
@@ -52,22 +64,165 @@ public class IdentitySeeder
             {
                 UserName = email,
                 Email = email,
-                EmailConfirmed = true
+                EmailConfirmed = true,
+                FullName = "Fleet Admin",
+                AccountType = AccountType.Staff
             };
 
-            var result = await userManager.CreateAsync(admin, password);
+            var created = await userManager.CreateAsync(admin, password);
 
-            if (!result.Succeeded)
+            if (!created.Succeeded)
             {
-                throw new InvalidOperationException(
-                    string.Join(", ", result.Errors.Select(e => e.Description)));
+                logger.LogError(
+                    "Could not create the admin account {Email}: {Errors}",
+                    email,
+                    string.Join(", ", created.Errors.Select(e => e.Description)));
+
+                return;
             }
         }
 
-        if (!await userManager.IsInRoleAsync(admin, FleetRoles.Admin))
+        if (await userManager.IsInRoleAsync(admin, FleetRoles.Admin))
         {
-            await userManager.AddToRoleAsync(admin, FleetRoles.Admin);
+            return;
+        }
+
+        var roleResult = await userManager.AddToRoleAsync(admin, FleetRoles.Admin);
+
+        if (!roleResult.Succeeded)
+        {
+            logger.LogError(
+                "Could not add {Email} to the Admin role: {Errors}",
+                email,
+                string.Join(", ", roleResult.Errors.Select(e => e.Description)));
         }
     }
 
+    public static async Task SeedAccountTypesAsync(
+        UserManager<ApplicationUser> userManager,
+        ApplicationDbContext db,
+        ILogger logger)
+    {
+        var driverUser = await userManager.FindByEmailAsync("driver@fleetops.local");
+
+        if (driverUser == null)
+        {
+            driverUser = new ApplicationUser
+            {
+                UserName = "driver@fleetops.local",
+                Email = "driver@fleetops.local",
+                EmailConfirmed = true,
+                FullName = "Demo Driver",
+                AccountType = AccountType.Driver
+            };
+
+            var result = await userManager.CreateAsync(driverUser, "Driver123!");
+
+            if (!result.Succeeded)
+            {
+                logger.LogError(
+                    "Could not create the demo driver account: {Errors}",
+                    string.Join(", ", result.Errors.Select(e => e.Description)));
+
+                return;
+            }
+        }
+
+        if (!await userManager.IsInRoleAsync(driverUser, FleetRoles.Driver))
+        {
+            var roleResult = await userManager.AddToRoleAsync(driverUser, FleetRoles.Driver);
+
+            if (!roleResult.Succeeded)
+            {
+                logger.LogError(
+                    "Could not add the demo driver to the Driver role: {Errors}",
+                    string.Join(", ", roleResult.Errors.Select(e => e.Description)));
+            }
+        }
+
+        var driver = await db.Drivers.FirstOrDefaultAsync(d => d.UserId == driverUser.Id);
+
+        if (driver == null)
+        {
+            driver = new Driver
+            {
+                UserId = driverUser.Id,
+                FullName = driverUser.FullName,
+                PhoneNumber = "01000000001",
+                Email = driverUser.Email,
+                LicenseNumber = "DEMO-0001",
+                LicenseExpiryDate = DateOnly.FromDateTime(DateTime.UtcNow.AddYears(1)),
+                EmploymentStatus = EmploymentStatus.Active,
+                CreatedAt = DateTime.UtcNow
+            };
+
+            db.Drivers.Add(driver);
+            await db.SaveChangesAsync();
+        }
+
+        if (!await db.DriverShifts.AnyAsync(s => s.DriverId == driver.DriverId))
+        {
+            db.DriverShifts.Add(new DriverShift
+            {
+                DriverId = driver.DriverId,
+                StartTime = DateTime.Today,
+                EndTime = DateTime.Today.AddDays(7),
+                Status = ShiftStatus.Scheduled
+            });
+
+            await db.SaveChangesAsync();
+        }
+
+        var customerUser = await userManager.FindByEmailAsync("customer@fleetops.local");
+
+        if (customerUser == null)
+        {
+            customerUser = new ApplicationUser
+            {
+                UserName = "customer@fleetops.local",
+                Email = "customer@fleetops.local",
+                EmailConfirmed = true,
+                FullName = "Demo Customer",
+                AccountType = AccountType.Customer
+            };
+
+            var result = await userManager.CreateAsync(customerUser, "Customer123!");
+
+            if (!result.Succeeded)
+            {
+                logger.LogError(
+                    "Could not create the demo customer account: {Errors}",
+                    string.Join(", ", result.Errors.Select(e => e.Description)));
+
+                return;
+            }
+        }
+
+        if (!await userManager.IsInRoleAsync(customerUser, FleetRoles.Customer))
+        {
+            var roleResult = await userManager.AddToRoleAsync(customerUser, FleetRoles.Customer);
+
+            if (!roleResult.Succeeded)
+            {
+                logger.LogError(
+                    "Could not add the demo customer to the Customer role: {Errors}",
+                    string.Join(", ", roleResult.Errors.Select(e => e.Description)));
+            }
+        }
+
+        if (!await db.Customers.AnyAsync(c => c.UserId == customerUser.Id))
+        {
+            db.Customers.Add(new Customer
+            {
+                FullName = customerUser.FullName,
+                PhoneNumber = "01000000002",
+                Email = customerUser.Email,
+                Address = "Cairo",
+                UserId = customerUser.Id,
+                CreatedAt = DateTime.UtcNow
+            });
+
+            await db.SaveChangesAsync();
+        }
+    }
 }

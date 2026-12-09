@@ -8,7 +8,9 @@ public static class FleetRoles
 
     public const string Dispatcher = "Dispatcher";
 
-    public const string Driver = "Driver";
+	public const string Driver = "Driver";
 
-    public const string Customer = "Customer";
+	public const string Customer = "Customer";
+
+	public const string StaffRoles = Admin + "," + FleetManager + "," + Dispatcher;
 }

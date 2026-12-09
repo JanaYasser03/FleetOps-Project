@@ -1,11 +1,7 @@
 using FleetOps.Models;
+using FleetOps.Security;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Mvc;
-using System.Diagnostics;
-using System.Drawing;
-using System.Text;
-using static System.Net.Mime.MediaTypeNames;
-using static System.Runtime.InteropServices.JavaScript.JSType;
 
 namespace FleetOps.Controllers;
 
@@ -54,7 +50,8 @@ public class AccountController : Controller
 
         if (result.Succeeded)
         {
-            return RedirectToAction("Index", "Dashboard");
+            var dashboard = await ResolveDashboardAsync(user);
+            return RedirectToAction(dashboard.Action, dashboard.Controller);
         }
 
         ViewBag.Error = "Invalid email or password.";
@@ -78,4 +75,27 @@ public class AccountController : Controller
     }
 
 
+    private async Task<(string Controller, string Action)> ResolveDashboardAsync(ApplicationUser user)
+    {
+        if (await _signInManager.UserManager.IsInRoleAsync(user, FleetRoles.Driver))
+        {
+            return (DashboardRoutes.DriverController, DashboardRoutes.DriverAction);
+        }
+
+        if (await _signInManager.UserManager.IsInRoleAsync(user, FleetRoles.Customer))
+        {
+            return (DashboardRoutes.CustomerController, DashboardRoutes.CustomerAction);
+        }
+
+        switch (user.AccountType)
+        {
+            case AccountType.Driver:
+                return (DashboardRoutes.DriverController, DashboardRoutes.DriverAction);
+
+            case AccountType.Customer:
+                return (DashboardRoutes.CustomerController, DashboardRoutes.CustomerAction);
+        }
+
+        return (DashboardRoutes.StaffController, DashboardRoutes.StaffAction);
+    }
 }

@@ -33,5 +33,9 @@ public class Customer
     [Display(Name = "Created at")]
     public DateTime CreatedAt { get; set; }
 
+    [Display(Name = "User account")]
+    public string? UserId { get; set; }
+    public ApplicationUser? User { get; set; }
+
     public ICollection<Delivery> Deliveries { get; set; } = new List<Delivery>();
 }

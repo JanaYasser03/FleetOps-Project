@@ -30,6 +30,13 @@ namespace FleetOps.Migrations
                     b.Property<int>("AccessFailedCount")
                         .HasColumnType("int");
 
+                    b.Property<string>("AccountType")
+                        .IsRequired()
+                        .ValueGeneratedOnAdd()
+                        .HasMaxLength(30)
+                        .HasColumnType("nvarchar(30)")
+                        .HasDefaultValue("Staff");
+
                     b.Property<string>("ConcurrencyStamp")
                         .IsConcurrencyToken()
                         .HasColumnType("nvarchar(max)");
@@ -484,6 +491,100 @@ namespace FleetOps.Migrations
                         });
                 });
 
+            modelBuilder.Entity("FleetOps.Models.Expense", b =>
+                {
+                    b.Property<int>("ExpenseID")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("ExpenseID"));
+
+                    b.Property<decimal>("Amount")
+                        .HasPrecision(10, 2)
+                        .HasColumnType("decimal(10,2)");
+
+                    b.Property<string>("ApplicationUserID")
+                        .IsRequired()
+                        .HasColumnType("nvarchar(450)");
+
+                    b.Property<int>("DeliveryID")
+                        .HasColumnType("int");
+
+                    b.Property<string>("Description")
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<int>("DriverID")
+                        .HasColumnType("int");
+
+                    b.Property<DateTime>("ExpenseDate")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("ExpenseType")
+                        .IsRequired()
+                        .HasMaxLength(50)
+                        .HasColumnType("nvarchar(50)");
+
+                    b.Property<int>("VehicleID")
+                        .HasColumnType("int");
+
+                    b.HasKey("ExpenseID");
+
+                    b.HasIndex("ApplicationUserID");
+
+                    b.HasIndex("DeliveryID");
+
+                    b.HasIndex("DriverID");
+
+                    b.HasIndex("VehicleID");
+
+                    b.ToTable("Expenses");
+                });
+
+            modelBuilder.Entity("FleetOps.Models.FuelRecord", b =>
+                {
+                    b.Property<int>("FuelRecordID")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("FuelRecordID"));
+
+                    b.Property<decimal>("Cost")
+                        .HasPrecision(10, 2)
+                        .HasColumnType("decimal(10,2)");
+
+                    b.Property<int>("DeliveryID")
+                        .HasColumnType("int");
+
+                    b.Property<int>("DriverID")
+                        .HasColumnType("int");
+
+                    b.Property<DateTime>("FuelDate")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("FuelStation")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)");
+
+                    b.Property<int>("MileageAtRefuel")
+                        .HasColumnType("int");
+
+                    b.Property<decimal>("Quantity")
+                        .HasPrecision(10, 2)
+                        .HasColumnType("decimal(10,2)");
+
+                    b.Property<int>("VehicleID")
+                        .HasColumnType("int");
+
+                    b.HasKey("FuelRecordID");
+
+                    b.HasIndex("DriverID");
+
+                    b.HasIndex("VehicleID");
+
+                    b.ToTable("FuelRecords");
+                });
+
             modelBuilder.Entity("FleetOps.Models.MaintenanceProvider", b =>
                 {
                     b.Property<int>("ProviderId")
@@ -586,100 +687,6 @@ namespace FleetOps.Migrations
 
                             t.HasCheckConstraint("CK_MaintenanceRecord_Cost", "[Cost] >= 0");
                         });
-                });
-
-            modelBuilder.Entity("FleetOps.Models.Expense", b =>
-                {
-                    b.Property<int>("ExpenseID")
-                        .ValueGeneratedOnAdd()
-                        .HasColumnType("int");
-
-                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("ExpenseID"));
-
-                    b.Property<decimal>("Amount")
-                        .HasPrecision(10, 2)
-                        .HasColumnType("decimal(10,2)");
-
-                    b.Property<string>("ApplicationUserID")
-                        .IsRequired()
-                        .HasColumnType("nvarchar(450)");
-
-                    b.Property<int>("DeliveryID")
-                        .HasColumnType("int");
-
-                    b.Property<string>("Description")
-                        .HasColumnType("nvarchar(max)");
-
-                    b.Property<int>("DriverID")
-                        .HasColumnType("int");
-
-                    b.Property<DateTime>("ExpenseDate")
-                        .HasColumnType("datetime2");
-
-                    b.Property<string>("ExpenseType")
-                        .IsRequired()
-                        .HasMaxLength(50)
-                        .HasColumnType("nvarchar(50)");
-
-                    b.Property<int>("VehicleID")
-                        .HasColumnType("int");
-
-                    b.HasKey("ExpenseID");
-
-                    b.HasIndex("ApplicationUserID");
-
-                    b.HasIndex("DeliveryID");
-
-                    b.HasIndex("DriverID");
-
-                    b.HasIndex("VehicleID");
-
-                    b.ToTable("Expenses");
-                });
-
-            modelBuilder.Entity("FleetOps.Models.FuelRecord", b =>
-                {
-                    b.Property<int>("FuelRecordID")
-                        .ValueGeneratedOnAdd()
-                        .HasColumnType("int");
-
-                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("FuelRecordID"));
-
-                    b.Property<decimal>("Cost")
-                        .HasPrecision(10, 2)
-                        .HasColumnType("decimal(10,2)");
-
-                    b.Property<int>("DeliveryID")
-                        .HasColumnType("int");
-
-                    b.Property<int>("DriverID")
-                        .HasColumnType("int");
-
-                    b.Property<DateTime>("FuelDate")
-                        .HasColumnType("datetime2");
-
-                    b.Property<string>("FuelStation")
-                        .IsRequired()
-                        .HasMaxLength(100)
-                        .HasColumnType("nvarchar(100)");
-
-                    b.Property<int>("MileageAtRefuel")
-                        .HasColumnType("int");
-
-                    b.Property<decimal>("Quantity")
-                        .HasPrecision(10, 2)
-                        .HasColumnType("decimal(10,2)");
-
-                    b.Property<int>("VehicleID")
-                        .HasColumnType("int");
-
-                    b.HasKey("FuelRecordID");
-
-                    b.HasIndex("DriverID");
-
-                    b.HasIndex("VehicleID");
-
-                    b.ToTable("FuelRecords");
                 });
 
             modelBuilder.Entity("FleetOps.Models.Route", b =>
@@ -997,6 +1004,16 @@ namespace FleetOps.Migrations
                     b.HasKey("UserId", "LoginProvider", "Name");
 
                     b.ToTable("AspNetUserTokens", (string)null);
+                });
+
+            modelBuilder.Entity("FleetOps.Models.Customer", b =>
+                {
+                    b.HasOne("FleetOps.Models.ApplicationUser", "User")
+                        .WithOne()
+                        .HasForeignKey("FleetOps.Models.Customer", "UserId")
+                        .OnDelete(DeleteBehavior.Restrict);
+
+                    b.Navigation("User");
                 });
 
             modelBuilder.Entity("FleetOps.Models.Delivery", b =>

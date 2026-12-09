@@ -1,3 +1,4 @@
+@using FleetOps.Security
 @inject Microsoft.AspNetCore.Identity.UserManager<FleetOps.Models.ApplicationUser> UserManager
 
 @{
@@ -28,6 +29,18 @@
     {
         (grp: "My account", href: "/customer", c: "", icon: "layout-dashboard", label: "Dashboard", badge: "", warn: false),
         (grp: "My account", href: "/customer/deliveries", c: "", icon: "package", label: "My deliveries", badge: "", warn: false)
+        (grp: "Workspace", c: "Dashboard", icon: "layout-dashboard", label: "Overview", badge: "", warn: false),
+        (grp: "Fleet management", c: "Vehicles", icon: "truck", label: "Vehicles", badge: "", warn: false),
+        (grp: "Fleet management", c: "Drivers", icon: "users", label: "Drivers", badge: "", warn: false),
+        (grp: "Fleet management", c: "Customers", icon: "contact-round", label: "Customers", badge: "", warn: false),
+        (grp: "Delivery operations", c: "Deliveries", icon: "package", label: "Deliveries", badge: "6", warn: false),
+        (grp: "Delivery operations", c: "Assignments", icon: "container", label: "Cargo loading", badge: "", warn: false),
+        (grp: "Delivery operations", c: "Routes", icon: "route", label: "Route planning", badge: "", warn: false),
+        (grp: "Delivery operations", c: "Shifts", icon: "calendar-clock", label: "Driver shifts", badge: "", warn: false),
+        (grp: "Cost & care", c: "Maintenance", icon: "wrench", label: "Maintenance", badge: "3", warn: true),
+        (grp: "Cost & care", c: "MaintenanceProviders", icon: "building-2", label: "Service providers", badge: "", warn: false),
+        (grp: "Cost & care", c: "FuelRecords", icon: "fuel", label: "Fuel records", badge: "", warn: false),
+        (grp: "Cost & care", c: "Expenses", icon: "wallet", label: "Expenses", badge: "", warn: false)
     };
 
     var driverNav = new[]
@@ -60,6 +73,19 @@
         "Customer" => "Customer",
         _ => "Employee"
     };
+
+    var isStaff = roles.Any(r =>
+        r == FleetRoles.Admin ||
+        r == FleetRoles.FleetManager ||
+        r == FleetRoles.Dispatcher);
+
+    var canManageProviders = roles.Any(r =>
+        r == FleetRoles.Admin ||
+        r == FleetRoles.FleetManager);
+
+    var navLinks = canManageProviders
+        ? nav
+        : nav.Where(n => n.c != "MaintenanceProviders").ToArray();
 
     var fullName = currentUser?.FullName ?? User.Identity?.Name ?? "Employee";
 
@@ -101,14 +127,16 @@
                 <span class="wordmark">Fleet<b>Ops</b></span>
             </a>
 
-            <nav aria-label="Main">
-                @foreach (var n in nav)
-                {
-                    if (n.grp != lastGroup)
+            @if (isStaff)
+            {
+                <nav aria-label="Main">
+                    @foreach (var n in navLinks)
                     {
-                        lastGroup = n.grp;
-                        <div class="nav-label">@n.grp</div>
-                    }
+                        if (n.grp != lastGroup)
+                        {
+                            lastGroup = n.grp;
+                            <div class="nav-label">@n.grp</div>
+                        }
 
                     var portalItem = n.href != "";
                     var href = portalItem ? Url.Content("~" + n.href) : Url.Action("Index", n.c);
@@ -119,17 +147,25 @@
                     <a class="nav-link @(active ? "active" : "")"
                        href="@href"
                        aria-label="@n.label">
+                        var active = string.Equals(
+                            ctrl, n.c, StringComparison.OrdinalIgnoreCase);
 
-                        <i data-lucide="@n.icon"></i>
-                        <span>@n.label</span>
+                        <a class="nav-link @(active ? "active" : "")"
+                           asp-controller="@n.c"
+                           asp-action="Index"
+                           aria-label="@n.label">
 
-                        @if (n.badge != "")
-                        {
-                            <em class="@(n.warn ? "warn" : "")">@n.badge</em>
-                        }
-                    </a>
-                }
-            </nav>
+                            <i data-lucide="@n.icon"></i>
+                            <span>@n.label</span>
+
+                            @if (n.badge != "")
+                            {
+                                <em class="@(n.warn ? "warn" : "")">@n.badge</em>
+                            }
+                        </a>
+                    }
+                </nav>
+            }
 
             <div class="rail-user">
                 <span class="avatar">@initials</span>
@@ -140,10 +176,13 @@
                 </div>
             </div>
 
-            <a class="nav-link" asp-controller="Profile" asp-action="Index">
-                <i data-lucide="user-round"></i>
-                <span>My Profile</span>
-            </a>
+            @if (isStaff)
+            {
+                <a class="nav-link" asp-controller="Profile" asp-action="Index">
+                    <i data-lucide="user-round"></i>
+                    <span>My Profile</span>
+                </a>
+            }
 
             <form asp-controller="Account" asp-action="Logout" method="post">
                 <button type="submit" class="nav-link">
@@ -182,10 +221,17 @@
                         <span class="dot"></span>
                     </button>
 
-                    <a asp-controller="Profile" asp-action="Index"
-                       class="avatar" title="@fullName">
-                        @initials
-                    </a>
+                    @if (isStaff)
+                    {
+                        <a asp-controller="Profile" asp-action="Index"
+                           class="avatar" title="@fullName">
+                            @initials
+                        </a>
+                    }
+                    else
+                    {
+                        <span class="avatar" title="@fullName">@initials</span>
+                    }
 
                 </div>
             </header>

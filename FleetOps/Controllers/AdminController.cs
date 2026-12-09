@@ -62,12 +62,20 @@ public class AdminController : Controller
             return View(model);
         }
 
+        var accountType = model.SelectedRole switch
+        {
+            FleetRoles.Driver => AccountType.Driver,
+            FleetRoles.Customer => AccountType.Customer,
+            _ => AccountType.Staff
+        };
+
         var user = new ApplicationUser
         {
             UserName = model.Email,
             Email = model.Email,
             FullName = model.FullName,
-            EmailConfirmed = true
+            EmailConfirmed = true,
+            AccountType = accountType
         };
 
         var result = await _userManager.CreateAsync(
