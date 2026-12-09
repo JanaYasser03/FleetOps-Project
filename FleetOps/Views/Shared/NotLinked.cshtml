@@ -1,0 +1,20 @@
+@{
+    ViewData["Title"] = "Account not linked";
+    var isDriver = string.Equals(ViewContext.RouteData.Values["controller"]?.ToString(), "DriverPortal", StringComparison.OrdinalIgnoreCase);
+}
+<section class="card">
+    <div class="empty-state">
+        <span class="tile yellow"><i data-lucide="link-2-off"></i></span>
+        <h3>Your account is not set up yet</h3>
+        <p>
+            @if (isDriver)
+            {
+                <text>Your login is not linked to a driver profile. Please ask the fleet team to link it in Drivers.</text>
+            }
+            else
+            {
+                <text>Your login is not linked to a customer record. Please ask the FleetOps team to add you as a customer using your account e-mail.</text>
+            }
+        </p>
+    </div>
+</section>

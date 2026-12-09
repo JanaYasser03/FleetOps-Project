@@ -40,7 +40,8 @@ public class AdminController : Controller
         {
             FleetRoles.FleetManager,
             FleetRoles.Dispatcher,
-            FleetRoles.Driver
+            FleetRoles.Driver,
+            FleetRoles.Customer
         };
 
         if (!allowedRoles.Contains(model.SelectedRole))

@@ -22,6 +22,9 @@ builder.Services.AddControllersWithViews()
 builder.Services.AddEndpointsApiExplorer();
 builder.Services.AddSwaggerGen(options =>
 {
+    var xmlFile = Path.Combine(AppContext.BaseDirectory, "FleetOps.xml");
+    if (File.Exists(xmlFile)) options.IncludeXmlComments(xmlFile);
+
     options.DocInclusionPredicate((_, api) =>
         api.ActionDescriptor.EndpointMetadata
             .OfType<Microsoft.AspNetCore.Mvc.ApiControllerAttribute>().Any());
@@ -36,6 +39,11 @@ builder.Services.AddScoped<IVehicleService, VehicleService>();
 builder.Services.AddScoped<IVehicleDocumentService, VehicleDocumentService>();
 builder.Services.AddScoped<IDriverService, DriverService>();
 builder.Services.AddScoped<IDriverShiftService, DriverShiftService>();
+
+// Delivery workflow + customer / driver dashboards
+builder.Services.AddScoped<FleetOps.Services.Deliveries.IDeliveryService, FleetOps.Services.Deliveries.DeliveryService>();
+builder.Services.AddScoped<FleetOps.Services.Portal.ICustomerPortalService, FleetOps.Services.Portal.CustomerPortalService>();
+builder.Services.AddScoped<FleetOps.Services.Portal.IDriverPortalService, FleetOps.Services.Portal.DriverPortalService>();
 
 builder.Services.AddIdentity<ApplicationUser, IdentityRole>(options =>
 {

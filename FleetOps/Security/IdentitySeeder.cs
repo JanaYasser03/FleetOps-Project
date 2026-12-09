@@ -15,7 +15,8 @@ public class IdentitySeeder
             FleetRoles.Admin,
             FleetRoles.FleetManager,
             FleetRoles.Dispatcher,
-            FleetRoles.Driver
+            FleetRoles.Driver,
+            FleetRoles.Customer
         };
 
         foreach (string role in roles)
