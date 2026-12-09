@@ -36,6 +36,10 @@ builder.Services.AddScoped<IVehicleService, VehicleService>();
 builder.Services.AddScoped<IVehicleDocumentService, VehicleDocumentService>();
 builder.Services.AddScoped<IDriverService, DriverService>();
 builder.Services.AddScoped<IDriverShiftService, DriverShiftService>();
+builder.Services.AddScoped<IMaintenanceProviderService, MaintenanceProviderService>();
+builder.Services.AddScoped<IMaintenanceService, MaintenanceService>();
+builder.Services.AddScoped<IExpenseService, ExpenseService>();
+builder.Services.AddScoped<IFuelService, FuelService>();
 
 builder.Services.AddIdentity<ApplicationUser, IdentityRole>(options =>
 {
