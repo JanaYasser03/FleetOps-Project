@@ -22,6 +22,7 @@
     </div>
 
     <div>
+        <label asp-for="SelectedRole">Employee Role</label>
         <label asp-for="Password"></label>
         <input asp-for="Password" />
         <span asp-validation-for="Password"></span>
@@ -39,6 +40,34 @@
         <span asp-validation-for="SelectedRole"></span>
     </div>
 
+    <div id="driverFields" style="display:none;">
+        <div>
+            <label asp-for="PhoneNumber"></label>
+            <input asp-for="PhoneNumber" />
+            <span asp-validation-for="PhoneNumber"></span>
+        </div>
+        <div>
+            <label asp-for="LicenseNumber"></label>
+            <input asp-for="LicenseNumber" />
+            <span asp-validation-for="LicenseNumber"></span>
+        </div>
+        <div>
+            <label asp-for="LicenseExpiryDate"></label>
+            <input asp-for="LicenseExpiryDate" type="date" />
+            <span asp-validation-for="LicenseExpiryDate"></span>
+        </div>
+    </div>
+
     <button type="submit">Create Employee</button>
 
 </form>
+
+@section Scripts {
+    <script>
+        const role = document.querySelector('[name="SelectedRole"]');
+        const box = document.getElementById('driverFields');
+        function toggle() { box.style.display = role.value === 'Driver' ? 'block' : 'none'; }
+        role.addEventListener('change', toggle);
+        toggle();
+    </script>
+}

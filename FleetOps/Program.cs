@@ -120,6 +120,39 @@ app.UseRouting();
 app.UseAuthentication();
 app.UseAuthorization();
 
+
+app.Use(async (context, next) =>
+{
+    if (context.User.Identity?.IsAuthenticated == true)
+    {
+        var path = context.Request.Path;
+        bool allowed =
+            path.StartsWithSegments("/Account/ChangePassword", StringComparison.OrdinalIgnoreCase) ||
+            path.StartsWithSegments("/Account/Logout", StringComparison.OrdinalIgnoreCase) ||
+            path.StartsWithSegments("/api/account", StringComparison.OrdinalIgnoreCase) ||
+            path.StartsWithSegments("/css") || path.StartsWithSegments("/js") ||
+            path.StartsWithSegments("/img") || path.StartsWithSegments("/fonts") ||
+            path.StartsWithSegments("/lib") || path.StartsWithSegments("/favicon.ico");
+
+        if (!allowed)
+        {
+            var um = context.RequestServices
+                .GetRequiredService<UserManager<ApplicationUser>>();
+            var user = await um.GetUserAsync(context.User);
+
+            if (user?.MustChangePassword == true)
+            {
+                if (path.StartsWithSegments("/api"))
+                    context.Response.StatusCode = StatusCodes.Status403Forbidden;
+                else
+                    context.Response.Redirect("/Account/ChangePassword");
+                return;
+            }
+        }
+    }
+    await next();
+});
+
 app.MapStaticAssets();
 
 app.MapControllerRoute(

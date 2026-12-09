@@ -1,0 +1,22 @@
+﻿@{
+    ViewData["Title"] = "Employee Created";
+}
+
+<h2>Employee created successfully</h2>
+
+<p><strong>Name:</strong> @ViewBag.FullName</p>
+<p><strong>Email:</strong> @ViewBag.Email</p>
+<p><strong>Role:</strong> @ViewBag.Role</p>
+
+<div style="border:2px solid #3B2D80; padding:16px; border-radius:8px; max-width:420px;">
+    <p style="margin:0 0 6px;"><strong>Temporary password</strong></p>
+    <code style="font-size:1.3em;">@ViewBag.Password</code>
+    <p style="margin:10px 0 0; color:#b00;">
+        Copy it now and give it to the employee. It will not be shown again.
+    </p>
+</div>
+
+<p style="margin-top:20px;">
+    <a asp-action="CreateEmployee">Create another</a> |
+    <a asp-action="Employees">Back to employees</a>
+</p>
