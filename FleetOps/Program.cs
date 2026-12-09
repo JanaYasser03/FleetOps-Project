@@ -1,7 +1,9 @@
 using FleetOps.Data;
 using FleetOps.Models;
 using FleetOps.Security;
+using FleetOps.Services.Deliveries;
 using FleetOps.Services.Fleet;
+using FleetOps.Services.Recommendation;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
 using System.Text.Json.Serialization;
@@ -36,6 +38,10 @@ builder.Services.AddScoped<IVehicleService, VehicleService>();
 builder.Services.AddScoped<IVehicleDocumentService, VehicleDocumentService>();
 builder.Services.AddScoped<IDriverService, DriverService>();
 builder.Services.AddScoped<IDriverShiftService, DriverShiftService>();
+
+// Delivery feature: the delivery workflow and the vehicle recommendation engine
+builder.Services.AddScoped<IDeliveryService, DeliveryService>();
+builder.Services.AddScoped<IRecommendationService, RecommendationService>();
 
 builder.Services.AddIdentity<ApplicationUser, IdentityRole>(options =>
 {
@@ -76,12 +82,16 @@ using (var scope = app.Services.CreateScope())
 
     var roleManager = services.GetRequiredService<RoleManager<IdentityRole>>();
     var userManager = services.GetRequiredService<UserManager<ApplicationUser>>();
+    var db = services.GetRequiredService<ApplicationDbContext>();
 
     await IdentitySeeder.SeedRolesAsync(roleManager);
 
     await IdentitySeeder.SeedAdminAsync(
         userManager,
         builder.Configuration);
+
+    // One Driver login and one Customer login, each linked to its row in the database.
+    await IdentitySeeder.SeedAccountTypesAsync(userManager, db);
 }
 
 if (!app.Environment.IsDevelopment())

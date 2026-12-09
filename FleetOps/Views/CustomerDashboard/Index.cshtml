@@ -1,0 +1,58 @@
+@using FleetOps.Helpers
+@model IEnumerable<Delivery>
+@{
+    ViewData["Title"] = "My deliveries";
+    ViewData["Section"] = "Customer";
+    var deliveries = Model.ToList();
+    var open = deliveries.Where(d => d.Status != DeliveryStatus.Delivered && d.Status != DeliveryStatus.Cancelled).ToList();
+    var closed = deliveries.Count - open.Count;
+}
+<partial name="_FleetPageStart" />
+
+<section class="page-head">
+    <div>
+        <h1>Hello, @ViewData["CustomerName"]</h1>
+        <p>Your deliveries with us. @ViewData["CustomerAddress"]</p>
+    </div>
+</section>
+
+<section class="stats">
+    <article class="card stat">
+        <div class="stat-top">On the way <span class="tile"><i data-lucide="truck"></i></span></div>
+        <strong>@open.Count</strong>
+        <div class="stat-foot">Pending, assigned or in transit</div>
+    </article>
+    <article class="card stat">
+        <div class="stat-top">Finished <span class="tile cyan"><i data-lucide="package-check"></i></span></div>
+        <strong>@closed</strong>
+        <div class="stat-foot">Delivered or cancelled</div>
+    </article>
+</section>
+
+<article class="card">
+    <div class="card-head"><div><h3>My deliveries</h3><p>Newest first</p></div></div>
+    @if (deliveries.Count == 0)
+    {
+        <div class="empty-state">You have no deliveries yet.</div>
+    }
+    else
+    {
+        <div class="table-scroll">
+            <table class="data-table">
+                <thead><tr><th>#</th><th>Scheduled</th><th>From</th><th>To</th><th>Status</th></tr></thead>
+                <tbody>
+                @foreach (var d in deliveries)
+                {
+                    <tr>
+                        <td><b>#@d.DeliveryId</b></td>
+                        <td>@d.ScheduledDate.ToString("dd MMM yyyy, HH:mm")</td>
+                        <td>@d.PickupAddress</td>
+                        <td>@d.DeliveryAddress</td>
+                        <td><span class="status @DeliveryStatusStyle.For(d.Status)">@d.Status.GetDisplayName()</span></td>
+                    </tr>
+                }
+                </tbody>
+            </table>
+        </div>
+    }
+</article>
