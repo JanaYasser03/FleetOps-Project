@@ -2,15 +2,12 @@ using System.Text;
 using FleetOps.Data;
 using FleetOps.Models;
 using FleetOps.ViewModels;
-using Microsoft.AspNetCore.Authorization;
-using FleetOps.Security;
-using Microsoft.AspNetCore.Identity;
-using FleetOps.Services;
-using FleetOps.Constants;
-using Microsoft.AspNetCore.Mvc;
 using FleetOps.Models.ViewModels;
+using FleetOps.Security;
+using FleetOps.Services;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Identity;
-using Microsoft.EntityFrameworkCore;
+using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.WebUtilities;
 
 namespace FleetOps.Controllers;
@@ -25,11 +22,10 @@ public class AccountController : Controller
 
     public AccountController(
         SignInManager<ApplicationUser> signInManager,
-        ILogger<AccountController> logger)
-        SignInManager<ApplicationUser> signInManager,
         UserManager<ApplicationUser> userManager,
         ApplicationDbContext context,
-        IEmailService emailService)
+        IEmailService emailService,
+        ILogger<AccountController> logger)
     {
         _signInManager = signInManager;
         _userManager = userManager;
@@ -37,6 +33,8 @@ public class AccountController : Controller
         _emailService = emailService;
         _logger = logger;
     }
+
+    // CUSTOMER LOGIN
 
     [HttpGet]
     public IActionResult Login()
@@ -73,6 +71,7 @@ public class AccountController : Controller
         return View();
     }
 
+
     [HttpGet]
     public IActionResult EmployeeLogin()
     {
@@ -104,13 +103,17 @@ public class AccountController : Controller
         if (result.Succeeded)
         {
             var dashboard = await ResolveDashboardAsync(user);
-            return RedirectToAction(dashboard.Action, dashboard.Controller);
+
+            return RedirectToAction(
+                dashboard.Action,
+                dashboard.Controller);
         }
-            return RedirectToAction("Index", "Dashboard");
 
         ViewBag.Error = "Invalid email or password.";
         return View();
     }
+
+    // CUSTOMER REGISTRATION
 
     [HttpGet]
     public IActionResult Register()
@@ -133,7 +136,8 @@ public class AccountController : Controller
             IsActive = true
         };
 
-        var createResult = await _userManager.CreateAsync(user, model.Password);
+        var createResult = await _userManager.CreateAsync(
+            user, model.Password);
 
         if (!createResult.Succeeded)
         {
@@ -170,11 +174,15 @@ public class AccountController : Controller
             _context.Customers.Add(customer);
             await _context.SaveChangesAsync();
 
-            TempData["Success"] = "Your account has been created. You can now log in.";
+            TempData["Success"] =
+                "Your account has been created. You can now log in.";
+
             return RedirectToAction(nameof(Login));
         }
-        catch
+        catch (Exception ex)
         {
+            _logger.LogError(ex, "Customer registration failed.");
+
             await _userManager.DeleteAsync(user);
 
             ModelState.AddModelError(
@@ -185,19 +193,26 @@ public class AccountController : Controller
         }
     }
 
+    // LOGOUT
+
     [HttpPost]
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> Logout()
     {
         await _signInManager.SignOutAsync();
-        return RedirectToAction("Login", "Account");
+
+        return RedirectToAction(nameof(Login));
     }
+
+    // ACCESS DENIED
 
     [HttpGet]
     public IActionResult AccessDenied()
     {
         return View();
     }
+
+    // CHANGE PASSWORD
 
     [Authorize]
     [HttpGet]
@@ -209,22 +224,21 @@ public class AccountController : Controller
     [Authorize]
     [HttpPost]
     [ValidateAntiForgeryToken]
-    public async Task<IActionResult> ChangePassword(ChangePasswordViewModel model)
+    public async Task<IActionResult> ChangePassword(
+        ChangePasswordViewModel model)
     {
         if (!ModelState.IsValid)
             return View(model);
 
-        var userManager = _signInManager.UserManager;
-        var user = await userManager.GetUserAsync(User);
+        var user = await _userManager.GetUserAsync(User);
 
         if (user == null)
             return RedirectToAction(nameof(Login));
 
-        var result = await userManager.ChangePasswordAsync(
+        var result = await _userManager.ChangePasswordAsync(
             user,
             model.CurrentPassword,
-            model.NewPassword
-        );
+            model.NewPassword);
 
         if (!result.Succeeded)
         {
@@ -236,14 +250,19 @@ public class AccountController : Controller
 
         user.MustChangePassword = false;
 
-        await userManager.UpdateAsync(user);
+        await _userManager.UpdateAsync(user);
         await _signInManager.RefreshSignInAsync(user);
 
         TempData["Success"] = "Password changed successfully.";
 
         var dashboard = await ResolveDashboardAsync(user);
-        return RedirectToAction(dashboard.Action, dashboard.Controller);
+
+        return RedirectToAction(
+            dashboard.Action,
+            dashboard.Controller);
     }
+
+    // FORGOT PASSWORD
 
     [HttpGet]
     public IActionResult ForgotPassword()
@@ -253,34 +272,47 @@ public class AccountController : Controller
 
     [HttpPost]
     [ValidateAntiForgeryToken]
-    public async Task<IActionResult> ForgotPassword(ForgotPasswordViewModel model)
+    public async Task<IActionResult> ForgotPassword(
+        ForgotPasswordViewModel model)
     {
         if (!ModelState.IsValid)
             return View(model);
 
-        var users = _signInManager.UserManager;
-        var user = await users.FindByEmailAsync(model.Email);
+        var user = await _userManager.FindByEmailAsync(model.Email);
 
         if (user != null && user.IsActive)
         {
-            var token = await users.GeneratePasswordResetTokenAsync(user);
+            var token =
+                await _userManager.GeneratePasswordResetTokenAsync(user);
 
-            var link = Url.Action(
+            var encodedToken = WebEncoders.Base64UrlEncode(
+                Encoding.UTF8.GetBytes(token));
+
+            var resetLink = Url.Action(
                 nameof(ResetPassword),
                 "Account",
-                new { email = user.Email, token },
-                Request.Scheme
-            );
+                new
+                {
+                    email = model.Email,
+                    token = encodedToken
+                },
+                Request.Scheme);
 
-            // DEV ONLY: will be replaced by a real email later.
-            _logger.LogWarning(
-                "Password reset link for {Email}: {Link}",
-                user.Email,
-                link
-            );
+            try
+            {
+                await _emailService.SendEmailAsync(
+                    model.Email,
+                    "FleetOps Password Reset",
+                    $"<p>Click the link below to reset your password:</p>" +
+                    $"<p><a href='{resetLink}'>Reset Password</a></p>" +
+                    "<p>If you didn't request this, you can ignore this email.</p>");
+            }
+            catch (Exception ex)
+            {
+                _logger.LogError(ex, "Could not send password reset email.");
+            }
         }
 
-        // Same answer whether the email exists or not.
         return RedirectToAction(nameof(ForgotPasswordConfirmation));
     }
 
@@ -293,8 +325,11 @@ public class AccountController : Controller
     [HttpGet]
     public IActionResult ResetPassword(string? email, string? token)
     {
-        if (string.IsNullOrEmpty(email) || string.IsNullOrEmpty(token))
+        if (string.IsNullOrWhiteSpace(email) ||
+            string.IsNullOrWhiteSpace(token))
+        {
             return BadRequest("Invalid reset link.");
+        }
 
         return View(new ResetPasswordViewModel
         {
@@ -305,136 +340,8 @@ public class AccountController : Controller
 
     [HttpPost]
     [ValidateAntiForgeryToken]
-    public async Task<IActionResult> ResetPassword(ResetPasswordViewModel model)
-    {
-        if (!ModelState.IsValid)
-            return View(model);
-
-        var users = _signInManager.UserManager;
-        var user = await users.FindByEmailAsync(model.Email);
-
-        if (user == null)
-        {
-            ModelState.AddModelError(
-                string.Empty,
-                "Invalid password reset request."
-            );
-
-            return View(model);
-        }
-
-        var result = await users.ResetPasswordAsync(
-            user,
-            model.Token,
-            model.NewPassword
-        );
-
-        if (!result.Succeeded)
-        {
-            foreach (var error in result.Errors)
-            {
-                ModelState.AddModelError(
-                    string.Empty,
-                    error.Description
-                );
-            }
-
-            return View(model);
-        }
-
-        TempData["Success"] = "Your password has been reset successfully.";
-
-        return RedirectToAction(nameof(Login));
-    }
-
-    private async Task<(string Controller, string Action)> ResolveDashboardAsync(
-        ApplicationUser user)
-    {
-        if (await _signInManager.UserManager.IsInRoleAsync(
-            user,
-            FleetRoles.Driver))
-        {
-            return (
-                DashboardRoutes.DriverController,
-                DashboardRoutes.DriverAction
-            );
-        }
-
-        if (await _signInManager.UserManager.IsInRoleAsync(
-            user,
-            FleetRoles.Customer))
-        {
-            return (
-                DashboardRoutes.CustomerController,
-                DashboardRoutes.CustomerAction
-            );
-        }
-
-    [HttpGet]
-    public IActionResult ForgotPassword()
-    {
-        return View();
-    }
-
-    [HttpPost]
-    [ValidateAntiForgeryToken]
-    public async Task<IActionResult> ForgotPassword(ForgotPasswordViewModel model)
-    {
-        if (!ModelState.IsValid)
-            return View(model);
-
-        var user = await _userManager.FindByEmailAsync(model.Email);
-
-        // Always show the same confirmation to avoid revealing whether
-        // an email address has an account.
-        if (user != null && user.IsActive)
-        {
-            var token = await _userManager.GeneratePasswordResetTokenAsync(user);
-
-            var encodedToken = WebEncoders.Base64UrlEncode(
-                Encoding.UTF8.GetBytes(token));
-
-            var resetLink = Url.Action(
-                nameof(ResetPassword),
-                "Account",
-                new { email = model.Email, token = encodedToken },
-                Request.Scheme);
-
-            await _emailService.SendEmailAsync(
-                model.Email,
-                "FleetOps Password Reset",
-                $"<p>Click the link below to reset your password:</p>" +
-                $"<p><a href='{resetLink}'>Reset Password</a></p>" +
-                "<p>If you didn't request this, you can ignore this email.</p>");
-        }
-
-        return RedirectToAction(nameof(ForgotPasswordConfirmation));
-    }
-
-    [HttpGet]
-    public IActionResult ForgotPasswordConfirmation()
-    {
-        return View();
-    }
-
-    [HttpGet]
-    public IActionResult ResetPassword(string email, string token)
-    {
-        if (string.IsNullOrWhiteSpace(email) || string.IsNullOrWhiteSpace(token))
-            return BadRequest();
-
-        var model = new ResetPasswordViewModel
-        {
-            Email = email,
-            Token = token
-        };
-
-        return View(model);
-    }
-
-    [HttpPost]
-    [ValidateAntiForgeryToken]
-    public async Task<IActionResult> ResetPassword(ResetPasswordViewModel model)
+    public async Task<IActionResult> ResetPassword(
+        ResetPasswordViewModel model)
     {
         if (!ModelState.IsValid)
             return View(model);
@@ -442,27 +349,73 @@ public class AccountController : Controller
         var user = await _userManager.FindByEmailAsync(model.Email);
 
         if (user == null || !user.IsActive)
-            return RedirectToAction(nameof(ResetPasswordConfirmation));
+        {
+            ModelState.AddModelError(
+                string.Empty,
+                "Invalid password reset request.");
 
-        var token = Encoding.UTF8.GetString(
-            WebEncoders.Base64UrlDecode(model.Token));
+            return View(model);
+        }
 
-        var result = await _userManager.ResetPasswordAsync(
-            user, token, model.Password);
+        string token;
 
-        if (result.Succeeded)
-            return RedirectToAction(nameof(ResetPasswordConfirmation));
+        try
+        {
+            token = Encoding.UTF8.GetString(
+                WebEncoders.Base64UrlDecode(model.Token));
+        }
+        catch (FormatException)
+        {
+            ModelState.AddModelError(
+                string.Empty,
+                "Invalid password reset link.");
 
-        foreach (var error in result.Errors)
-            ModelState.AddModelError(string.Empty, error.Description);
+            return View(model);
+        }
 
-        return View(model);
+        var result = await _userManager.ResetPasswordAsync(user,token,model.NewPassword);
+
+        if (!result.Succeeded)
+        {
+            foreach (var error in result.Errors)
+                ModelState.AddModelError(string.Empty, error.Description);
+
+            return View(model);
+        }
+
+        TempData["Success"] =
+            "Your password has been reset successfully.";
+
+        return RedirectToAction(nameof(Login));
     }
+
+    // RESET PASSWORD CONFIRMATION
 
     [HttpGet]
     public IActionResult ResetPasswordConfirmation()
     {
         return View();
     }
-}
 
+    // DASHBOARD ROUTING
+
+    private async Task<(string Controller, string Action)>
+        ResolveDashboardAsync(ApplicationUser user)
+    {
+        if (await _userManager.IsInRoleAsync(user, FleetRoles.Driver))
+        {
+            return (
+                DashboardRoutes.DriverController,
+                DashboardRoutes.DriverAction);
+        }
+
+        if (await _userManager.IsInRoleAsync(user, FleetRoles.Customer))
+        {
+            return (
+                DashboardRoutes.CustomerController,
+                DashboardRoutes.CustomerAction);
+        }
+
+        return ("Dashboard", "Index");
+    }
+}

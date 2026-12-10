@@ -49,13 +49,13 @@ public class DriverService : IDriverService
 
     public async Task<bool> UserAlreadyLinkedAsync(string userId, int? excludeDriverId = null)
     {
-        return await _db.Drivers.AnyAsync(d => d.UserId == userId
+        return await _db.Drivers.AnyAsync(d => d.ApplicationUserId == userId
                                             && d.DriverId != excludeDriverId);
     }
 
     public async Task<List<ApplicationUser>> GetUnlinkedUserAccountsAsync(string? includeUserId = null)
     {
-        var linkedUserIds = _db.Drivers.Select(d => d.UserId);
+        var linkedUserIds = _db.Drivers.Select(d => d.ApplicationUserId);
 
         return await _db.Users
             .Where(u => !linkedUserIds.Contains(u.Id) || u.Id == includeUserId)
@@ -78,7 +78,7 @@ public class DriverService : IDriverService
         var saved = await _db.Drivers.FindAsync(driver.DriverId);
         if (saved == null) return;
 
-        saved.UserId = driver.UserId;
+        saved.ApplicationUserId = driver.ApplicationUserId;
         saved.FullName = driver.FullName;
         saved.PhoneNumber = driver.PhoneNumber;
         saved.Email = driver.Email;

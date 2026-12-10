@@ -32,16 +32,16 @@ public class CustomerPortalService : ICustomerPortalService
 
     public async Task<Customer?> GetCustomerAsync(string userId, string? email)
     {
-        var customer = await _db.Customers.FirstOrDefaultAsync(c => c.UserId == userId);
+        var customer = await _db.Customers.FirstOrDefaultAsync(c => c.ApplicationUserId == userId);
         if (customer != null || string.IsNullOrWhiteSpace(email)) return customer;
 
         var mail = email.Trim().ToLower();
         customer = await _db.Customers.FirstOrDefaultAsync(c =>
-            c.UserId == null && c.Email != null && c.Email.ToLower() == mail);
+            c.ApplicationUserId == null && c.Email != null && c.Email.ToLower() == mail);
 
         if (customer != null)
         {
-            customer.UserId = userId;
+            customer.ApplicationUserId = userId;
             try { await _db.SaveChangesAsync(); }
             catch (DbUpdateException) { return null; }   // account already linked elsewhere
         }
