@@ -13,13 +13,6 @@ namespace FleetOps.Migrations
         /// <inheritdoc />
         protected override void Up(MigrationBuilder migrationBuilder)
         {
-            migrationBuilder.AddColumn<string>(
-                name: "UserId",
-                table: "Customer",
-                type: "nvarchar(450)",
-                maxLength: 450,
-                nullable: true);
-
             migrationBuilder.CreateTable(
                 name: "DriverComplaint",
                 columns: table => new
@@ -50,13 +43,6 @@ namespace FleetOps.Migrations
                         principalColumn: "VehicleId",
                         onDelete: ReferentialAction.Restrict);
                 });
-
-            migrationBuilder.CreateIndex(
-                name: "IX_Customer_UserId",
-                table: "Customer",
-                column: "UserId",
-                unique: true,
-                filter: "[UserId] IS NOT NULL");
 
             migrationBuilder.CreateIndex(name: "IX_DriverComplaint_DriverId", table: "DriverComplaint", column: "DriverId");
             migrationBuilder.CreateIndex(name: "IX_DriverComplaint_VehicleId", table: "DriverComplaint", column: "VehicleId");
