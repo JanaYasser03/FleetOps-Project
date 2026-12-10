@@ -156,6 +156,12 @@ public class DeliveriesController : Controller
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> ChangeStatus(int id, DeliveryStatus newStatus, string? notes)
     {
+        if (!ModelState.IsValid)
+        {
+            TempData["Error"] = "Choose a status from the list.";
+            return RedirectToAction(nameof(Details), new { id });
+        }
+
         var error = await _deliveries.ChangeStatusAsync(
             id, newStatus, _userManager.GetUserId(User)!, notes);
 
