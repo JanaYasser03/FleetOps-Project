@@ -13,6 +13,12 @@ public class CreateEmployeeViewModel : IValidatableObject
     public string Email { get; set; } = string.Empty;
 
     [Required]
+    [DataType(DataType.Password)]
+    [StringLength(100, MinimumLength = 6, ErrorMessage = "Password must be at least 6 characters.")]
+    [Display(Name = "Temporary password")]
+    public string Password { get; set; } = string.Empty;
+
+    [Required]
     [Display(Name = "Employee role")]
     public string SelectedRole { get; set; } = string.Empty;
 
@@ -31,15 +37,22 @@ public class CreateEmployeeViewModel : IValidatableObject
 
     public IEnumerable<ValidationResult> Validate(ValidationContext context)
     {
-        if (SelectedRole != FleetRoles.Driver) yield break;
+        if (SelectedRole != FleetRoles.Driver)
+            yield break;
 
         if (string.IsNullOrWhiteSpace(PhoneNumber))
-            yield return new ValidationResult("Phone number is required for drivers.", new[] { nameof(PhoneNumber) });
+            yield return new ValidationResult(
+                "Phone number is required for drivers.",
+                new[] { nameof(PhoneNumber) });
 
         if (string.IsNullOrWhiteSpace(LicenseNumber))
-            yield return new ValidationResult("Licence number is required for drivers.", new[] { nameof(LicenseNumber) });
+            yield return new ValidationResult(
+                "Licence number is required for drivers.",
+                new[] { nameof(LicenseNumber) });
 
         if (LicenseExpiryDate is null)
-            yield return new ValidationResult("Licence expiry date is required for drivers.", new[] { nameof(LicenseExpiryDate) });
+            yield return new ValidationResult(
+                "Licence expiry date is required for drivers.",
+                new[] { nameof(LicenseExpiryDate) });
     }
 }

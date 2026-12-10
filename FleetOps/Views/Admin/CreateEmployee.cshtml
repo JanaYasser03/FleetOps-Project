@@ -1,72 +1,102 @@
 @model FleetOps.ViewModels.CreateEmployeeViewModel
-
 @{
-    ViewData["Title"] = "Create Employee";
+    ViewData["Title"] = "Create account";
+    ViewData["Section"] = "Administration";
 }
+<partial name="_FleetPageStart" />
 
-<h2>Create Employee Account</h2>
-<div asp-validation-summary="All" style="color: red;"></div>
-
-<form asp-controller="Admin" asp-action="CreateEmployee" method="post">
-
+<section class="page-head">
     <div>
-        <label asp-for="FullName"></label>
-        <input asp-for="FullName" />
-        <span asp-validation-for="FullName"></span>
+        <h1>Create employee account</h1>
+        <p>Create a login account, set an initial password, and assign a role.</p>
     </div>
-
-    <div>
-        <label asp-for="Email"></label>
-        <input asp-for="Email" />
-        <span asp-validation-for="Email"></span>
+    <div class="actions">
+        <a class="btn" asp-action="Employees"><i data-lucide="arrow-left"></i>Back to employees</a>
     </div>
+</section>
 
-    <div>
-        <label asp-for="SelectedRole">Employee Role</label>
-        <label asp-for="Password"></label>
-        <input asp-for="Password" />
-        <span asp-validation-for="Password"></span>
-    </div>
+<article class="card">
+    <form asp-controller="Admin" asp-action="CreateEmployee" method="post">
+        <div asp-validation-summary="ModelOnly" class="field-error" style="margin-bottom:16px;"></div>
 
-    <div>
-        <label asp-for="SelectedRole">Account Role</label>
-        <select asp-for="SelectedRole">
-            <option value="">-- Select Role --</option>
-            <option value="FleetManager">Fleet Manager</option>
-            <option value="Dispatcher">Dispatcher</option>
-            <option value="Driver">Driver</option>
-            <option value="Customer">Customer</option>
-        </select>
-        <span asp-validation-for="SelectedRole"></span>
-    </div>
+        <div class="form-grid">
+            <div class="form-field">
+                <label asp-for="FullName"></label>
+                <input asp-for="FullName" class="form-control" placeholder="e.g. Omar Hassan" />
+                <span asp-validation-for="FullName" class="field-error"></span>
+            </div>
 
-    <div id="driverFields" style="display:none;">
-        <div>
-            <label asp-for="PhoneNumber"></label>
-            <input asp-for="PhoneNumber" />
-            <span asp-validation-for="PhoneNumber"></span>
+            <div class="form-field">
+                <label asp-for="Email"></label>
+                <input asp-for="Email" class="form-control" placeholder="name@fleetops.local" />
+                <span asp-validation-for="Email" class="field-error"></span>
+            </div>
+
+            <div class="form-field">
+                <label asp-for="Password"></label>
+                <input asp-for="Password" type="password" class="form-control" autocomplete="new-password" />
+                <span asp-validation-for="Password" class="field-error"></span>
+            </div>
+
+            <div class="form-field">
+                <label asp-for="SelectedRole">Account role</label>
+                <select asp-for="SelectedRole" class="form-control">
+                    <option value="">-- Select Role --</option>
+                    <option value="FleetManager">Fleet Manager</option>
+                    <option value="Dispatcher">Dispatcher</option>
+                    <option value="Driver">Driver</option>
+                    <option value="Customer">Customer</option>
+                </select>
+                <span asp-validation-for="SelectedRole" class="field-error"></span>
+            </div>
         </div>
-        <div>
-            <label asp-for="LicenseNumber"></label>
-            <input asp-for="LicenseNumber" />
-            <span asp-validation-for="LicenseNumber"></span>
-        </div>
-        <div>
-            <label asp-for="LicenseExpiryDate"></label>
-            <input asp-for="LicenseExpiryDate" type="date" />
-            <span asp-validation-for="LicenseExpiryDate"></span>
-        </div>
-    </div>
 
-    <button type="submit">Create Employee</button>
+        <div id="driverFields" style="display:none; margin-top:22px; padding-top:20px; border-top:1px solid var(--line);">
+            <div class="card-head" style="margin-bottom:14px;">
+                <div>
+                    <h3>Driver details</h3>
+                    <p>Required when creating a Driver account.</p>
+                </div>
+            </div>
 
-</form>
+            <div class="form-grid">
+                <div class="form-field">
+                    <label asp-for="PhoneNumber"></label>
+                    <input asp-for="PhoneNumber" class="form-control" placeholder="e.g. 01012345678" />
+                    <span asp-validation-for="PhoneNumber" class="field-error"></span>
+                </div>
+
+                <div class="form-field">
+                    <label asp-for="LicenseNumber"></label>
+                    <input asp-for="LicenseNumber" class="form-control" placeholder="e.g. LIC-1042" />
+                    <span asp-validation-for="LicenseNumber" class="field-error"></span>
+                </div>
+
+                <div class="form-field">
+                    <label asp-for="LicenseExpiryDate"></label>
+                    <input asp-for="LicenseExpiryDate" type="date" class="form-control" />
+                    <span asp-validation-for="LicenseExpiryDate" class="field-error"></span>
+                </div>
+            </div>
+        </div>
+
+        <div class="form-actions">
+            <button class="btn primary" type="submit"><i data-lucide="user-plus"></i>Create employee</button>
+            <a class="btn" asp-action="Employees">Cancel</a>
+        </div>
+    </form>
+</article>
 
 @section Scripts {
+    <partial name="_FleetScripts" />
     <script>
         const role = document.querySelector('[name="SelectedRole"]');
         const box = document.getElementById('driverFields');
-        function toggle() { box.style.display = role.value === 'Driver' ? 'block' : 'none'; }
+
+        function toggle() {
+            box.style.display = role.value === 'Driver' ? 'block' : 'none';
+        }
+
         role.addEventListener('change', toggle);
         toggle();
     </script>

@@ -1,96 +1,71 @@
 @model IEnumerable<FleetOps.Models.ApplicationUser>
-
 @{
     ViewData["Title"] = "Employees";
+    ViewData["Section"] = "Administration";
 }
+<partial name="_FleetPageStart" />
 
-<div class="container py-4">
-    <div class="d-flex justify-content-between align-items-center mb-3">
-        <h2>Employees</h2>
-        <a asp-action="CreateEmployee" class="btn btn-primary">Create Employee</a>
+<section class="page-head">
+    <div>
+        <h1>Employees</h1>
+        <p>Manage user accounts, status, and create new employee or driver accounts.</p>
     </div>
+    <div class="actions">
+        <a class="btn primary" asp-action="CreateEmployee"><i data-lucide="user-plus"></i>Create account</a>
+    </div>
+</section>
 
-    @if (TempData["Success"] != null)
+<article class="card">
+    @if (!Model.Any())
     {
-        <div class="alert alert-success">@TempData["Success"]</div>
+        <div class="empty-state">No employee accounts found.</div>
     }
-    @if (TempData["Error"] != null)
+    else
     {
-        <div class="alert alert-danger">@TempData["Error"]</div>
+        <div class="table-scroll">
+            <table class="data-table">
+                <thead>
+                    <tr>
+                        <th>Full name</th>
+                        <th>Email</th>
+                        <th>Account type</th>
+                        <th>Created</th>
+                        <th>Status</th>
+                        <th></th>
+                    </tr>
+                </thead>
+                <tbody>
+                @foreach (var emp in Model)
+                {
+                    <tr>
+                        <td>
+                            <b>@emp.FullName</b>
+                            @if (!string.IsNullOrWhiteSpace(emp.PhoneNumber))
+                            {
+                                <small>@emp.PhoneNumber</small>
+                            }
+                        </td>
+                        <td>@emp.Email</td>
+                        <td><span class="chip">@emp.AccountType</span></td>
+                        <td>@emp.CreatedAt.ToString("dd MMM yyyy")</td>
+                        <td>
+                            <span class="status @(emp.IsActive ? "done" : "muted")">
+                                @(emp.IsActive ? "Active" : "Inactive")
+                            </span>
+                        </td>
+                        <td>
+                            <div class="row-actions">
+                                <form asp-controller="Admin" asp-action="ToggleStatus" asp-route-id="@emp.Id" method="post" class="inline-form">
+                                    <button type="submit" class="btn sm @(emp.IsActive ? "" : "primary")">
+                                        @(emp.IsActive ? "Deactivate" : "Activate")
+                                    </button>
+                                </form>
+                            </div>
+                        </td>
+                    </tr>
+                }
+                </tbody>
+            </table>
+        </div>
     }
-
-    <table class="table table-bordered table-striped">
-        <thead>
-            <tr>
-                <th>Full Name</th>
-                <th>Email</th>
-                <th>Phone</th>
-                <th>Status</th>
-                <th>Action</th>
-            </tr>
-        </thead>
-        <tbody>
-            @foreach (var emp in Model)
-            {
-                <tr>
-                    <td>@emp.FullName</td>
-                    <td>@emp.Email</td>
-                    <td>@(emp.PhoneNumber ?? "-")</td>
-                    <td>@(emp.IsActive ? "Active" : "Inactive")</td>
-                    <td>
-                        <form asp-action="ToggleStatus" asp-route-id="@emp.Id" method="post">
-                            <button type="submit" class="btn btn-sm @(emp.IsActive ? "btn-warning" : "btn-success")">
-                                @(emp.IsActive ? "Deactivate" : "Activate")
-                            </button>
-                        </form>
-                    </td>
-                </tr>
-            }
-        </tbody>
-    </table>
-</div>
-<h2>Employee Management</h2>
-
-<a asp-controller="Admin" asp-action="CreateEmployee">
-    Create New Employee
-</a>
-
-<table class="table">
-    <thead>
-        <tr>
-            <th>Full Name</th>
-            <th>Email</th>
-            <th>Account Status</th>
-            <th>Created At</th>
-            <th>Actions</th>
-        </tr>
-    </thead>
-
-    <tbody>
-        @foreach (var employee in Model)
-        {
-            <tr>
-                <td>@employee.FullName</td>
-                <td>@employee.Email</td>
-                <td>@(employee.IsActive ? "Active" : "Inactive")</td>
-                <td>@employee.CreatedAt.ToShortDateString()</td>
-
-                <td>
-                    <form asp-controller="Admin"
-                          asp-action="ToggleStatus"
-                          method="post">
-
-                        <input type="hidden" name="id" value="@employee.Id" />
-
-                        <button type="submit"
-                                class="btn @(employee.IsActive ? "btn-danger" : "btn-success")">
-                            @(employee.IsActive ? "Deactivate" : "Activate")
-                        </button>
-
-                    </form>
-                </td>
-            </tr>
-        }
-    </tbody>
-</table>
-
+</article>

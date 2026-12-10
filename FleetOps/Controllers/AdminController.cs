@@ -84,7 +84,6 @@ public class AdminController : Controller
             }
         }
 
-        var password = PasswordGenerator.Generate();
         var accountType = model.SelectedRole switch
         {
             FleetRoles.Driver => AccountType.Driver,
@@ -98,13 +97,15 @@ public class AdminController : Controller
             Email = model.Email,
             FullName = model.FullName,
             EmailConfirmed = true,
+            IsActive = true,
+            MustChangePassword = true,
             AccountType = accountType
         };
 
         await using var transaction = await _db.Database.BeginTransactionAsync();
 
         var result = await _userManager.CreateAsync(
-            user, password);
+            user, model.Password);
 
         if (!result.Succeeded)
         {
@@ -153,7 +154,7 @@ public class AdminController : Controller
         ViewBag.FullName = model.FullName;
         ViewBag.Email = model.Email;
         ViewBag.Role = model.SelectedRole;
-        ViewBag.Password = password;
+        ViewBag.Password = model.Password;
 
         return View("EmployeeCreated");
     }

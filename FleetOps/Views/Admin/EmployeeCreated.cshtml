@@ -1,22 +1,42 @@
 ﻿@{
-    ViewData["Title"] = "Employee Created";
+    ViewData["Title"] = "Employee created";
+    ViewData["Section"] = "Administration";
 }
+<partial name="_FleetPageStart" />
 
-<h2>Employee created successfully</h2>
+<section class="page-head">
+    <div>
+        <h1>Employee account created</h1>
+        <p>Share the initial credentials with the employee. They will be asked to change their password on first login.</p>
+    </div>
+    <div class="actions">
+        <a class="btn primary" asp-action="CreateEmployee"><i data-lucide="user-plus"></i>Create another</a>
+        <a class="btn" asp-action="Employees"><i data-lucide="arrow-left"></i>Back to employees</a>
+    </div>
+</section>
 
-<p><strong>Name:</strong> @ViewBag.FullName</p>
-<p><strong>Email:</strong> @ViewBag.Email</p>
-<p><strong>Role:</strong> @ViewBag.Role</p>
+<article class="card">
+    <div class="flash success">
+        <i data-lucide="check-circle-2"></i>
+        Account created successfully for @ViewBag.FullName.
+    </div>
 
-<div style="border:2px solid #3B2D80; padding:16px; border-radius:8px; max-width:420px;">
-    <p style="margin:0 0 6px;"><strong>Temporary password</strong></p>
-    <code style="font-size:1.3em;">@ViewBag.Password</code>
-    <p style="margin:10px 0 0; color:#b00;">
-        Copy it now and give it to the employee. It will not be shown again.
-    </p>
-</div>
-
-<p style="margin-top:20px;">
-    <a asp-action="CreateEmployee">Create another</a> |
-    <a asp-action="Employees">Back to employees</a>
-</p>
+    <dl class="facts-grid">
+        <div>
+            <dt>Full name</dt>
+            <dd>@ViewBag.FullName</dd>
+        </div>
+        <div>
+            <dt>Email</dt>
+            <dd>@ViewBag.Email</dd>
+        </div>
+        <div>
+            <dt>Role</dt>
+            <dd><span class="chip violet">@ViewBag.Role</span></dd>
+        </div>
+        <div>
+            <dt>Temporary password</dt>
+            <dd><code>@ViewBag.Password</code></dd>
+        </div>
+    </dl>
+</article>
