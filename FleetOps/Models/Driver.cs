@@ -8,8 +8,9 @@ public class Driver
 
     [Required(ErrorMessage = "Please choose the user account for this driver.")]
     [Display(Name = "User account")]
-    public string UserId { get; set; } = string.Empty;
-    public ApplicationUser? User { get; set; }
+    public string ApplicationUserId { get; set; } = string.Empty;
+
+    public ApplicationUser? ApplicationUser { get; set; }
 
     [Required, StringLength(150)]
     [Display(Name = "Full name")]
@@ -37,9 +38,9 @@ public class Driver
 
     public ICollection<DriverShift> Shifts { get; set; } = new List<DriverShift>();
 
-    // Read-only helpers (not stored in the database).
     public bool IsLicenseExpired => LicenseExpiryDate < FleetRules.Today;
 
     public bool IsLicenseExpiringSoon =>
-        !IsLicenseExpired && LicenseExpiryDate <= FleetRules.Today.AddDays(FleetRules.ExpiryWarningDays);
+        !IsLicenseExpired &&
+        LicenseExpiryDate <= FleetRules.Today.AddDays(FleetRules.ExpiryWarningDays);
 }

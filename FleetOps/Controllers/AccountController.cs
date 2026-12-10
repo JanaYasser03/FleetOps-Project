@@ -32,6 +32,8 @@ public class AccountController : Controller
         _logger = logger;
     }
 
+    // CUSTOMER LOGIN
+
     [HttpGet]
     public IActionResult Login()
     {
@@ -74,6 +76,7 @@ public class AccountController : Controller
         return View();
     }
 
+
     [HttpGet]
     public IActionResult EmployeeLogin()
     {
@@ -104,12 +107,17 @@ public class AccountController : Controller
         if (result.Succeeded)
         {
             var dashboard = await ResolveDashboardAsync(user);
-            return RedirectToAction(dashboard.Action, dashboard.Controller);
+
+            return RedirectToAction(
+                dashboard.Action,
+                dashboard.Controller);
         }
 
         ViewBag.Error = "Invalid email or password.";
         return View();
     }
+
+    // CUSTOMER REGISTRATION
 
     [HttpGet]
     public IActionResult Register()
@@ -132,7 +140,8 @@ public class AccountController : Controller
             IsActive = true
         };
 
-        var createResult = await _userManager.CreateAsync(user, model.Password);
+        var createResult = await _userManager.CreateAsync(
+            user, model.Password);
 
         if (!createResult.Succeeded)
         {
@@ -168,11 +177,15 @@ public class AccountController : Controller
             _context.Customers.Add(customer);
             await _context.SaveChangesAsync();
 
-            TempData["Success"] = "Your account has been created. You can now log in.";
+            TempData["Success"] =
+                "Your account has been created. You can now log in.";
+
             return RedirectToAction(nameof(Login));
         }
-        catch
+        catch (Exception ex)
         {
+            _logger.LogError(ex, "Customer registration failed.");
+
             await _userManager.DeleteAsync(user);
 
             ModelState.AddModelError(
@@ -183,6 +196,8 @@ public class AccountController : Controller
         }
     }
 
+    // LOGOUT
+
     [HttpPost]
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> Logout()
@@ -192,11 +207,15 @@ public class AccountController : Controller
         return RedirectToAction("Login", "Account");
     }
 
+    // ACCESS DENIED
+
     [HttpGet]
     public IActionResult AccessDenied()
     {
         return View();
     }
+
+    // CHANGE PASSWORD
 
     [Authorize]
     [HttpGet]
@@ -208,7 +227,8 @@ public class AccountController : Controller
     [Authorize]
     [HttpPost]
     [ValidateAntiForgeryToken]
-    public async Task<IActionResult> ChangePassword(ChangePasswordViewModel model)
+    public async Task<IActionResult> ChangePassword(
+        ChangePasswordViewModel model)
     {
         if (!ModelState.IsValid)
             return View(model);
@@ -221,8 +241,7 @@ public class AccountController : Controller
         var result = await _userManager.ChangePasswordAsync(
             user,
             model.CurrentPassword,
-            model.NewPassword
-        );
+            model.NewPassword);
 
         if (!result.Succeeded)
         {
@@ -240,8 +259,13 @@ public class AccountController : Controller
         TempData["Success"] = "Password changed successfully.";
 
         var dashboard = await ResolveDashboardAsync(user);
-        return RedirectToAction(dashboard.Action, dashboard.Controller);
+
+        return RedirectToAction(
+            dashboard.Action,
+            dashboard.Controller);
     }
+
+    // FORGOT PASSWORD
 
     [HttpGet]
     public IActionResult ForgotPassword()
@@ -251,7 +275,8 @@ public class AccountController : Controller
 
     [HttpPost]
     [ValidateAntiForgeryToken]
-    public async Task<IActionResult> ForgotPassword(ForgotPasswordViewModel model)
+    public async Task<IActionResult> ForgotPassword(
+        ForgotPasswordViewModel model)
     {
         if (!ModelState.IsValid)
             return View(model);
@@ -298,8 +323,11 @@ public class AccountController : Controller
     [HttpGet]
     public IActionResult ResetPassword(string? email, string? token)
     {
-        if (string.IsNullOrEmpty(email) || string.IsNullOrEmpty(token))
+        if (string.IsNullOrWhiteSpace(email) ||
+            string.IsNullOrWhiteSpace(token))
+        {
             return BadRequest("Invalid reset link.");
+        }
 
         return View(new ResetPasswordViewModel
         {
@@ -310,7 +338,8 @@ public class AccountController : Controller
 
     [HttpPost]
     [ValidateAntiForgeryToken]
-    public async Task<IActionResult> ResetPassword(ResetPasswordViewModel model)
+    public async Task<IActionResult> ResetPassword(
+        ResetPasswordViewModel model)
     {
         if (!ModelState.IsValid)
             return View(model);

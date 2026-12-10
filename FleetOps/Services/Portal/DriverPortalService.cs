@@ -34,7 +34,7 @@ public class DriverPortalService : IDriverPortalService
     }
 
     public Task<Driver?> GetDriverAsync(string userId)
-        => _db.Drivers.AsNoTracking().FirstOrDefaultAsync(d => d.UserId == userId);
+        => _db.Drivers.AsNoTracking().FirstOrDefaultAsync(d => d.ApplicationUserId == userId);
 
     private IQueryable<DeliveryAssignment> WithDetails(IQueryable<DeliveryAssignment> q) => q
         .Include(a => a.Delivery).ThenInclude(d => d!.Customer)

@@ -16,7 +16,6 @@ public class DriversController : Controller
         _drivers = drivers;
     }
 
-    // GET /Drivers
     public async Task<IActionResult> Index(string? search, EmploymentStatus? status)
     {
         ViewData["Search"] = search;
@@ -26,7 +25,6 @@ public class DriversController : Controller
         return View(drivers);
     }
 
-    // GET /Drivers/Details/5
     public async Task<IActionResult> Details(int id)
     {
         var driver = await _drivers.GetByIdAsync(id);
@@ -35,14 +33,12 @@ public class DriversController : Controller
         return View(driver);
     }
 
-    // GET /Drivers/Create
     public async Task<IActionResult> Create()
     {
         await LoadUserAccountsAsync(null);
         return View(new Driver { LicenseExpiryDate = FleetRules.Today.AddYears(1) });
     }
 
-    // POST /Drivers/Create
     [HttpPost, ValidateAntiForgeryToken]
     public async Task<IActionResult> Create(
         [Bind("UserId,FullName,PhoneNumber,Email,LicenseNumber,LicenseExpiryDate,EmploymentStatus")] Driver driver)
@@ -51,7 +47,7 @@ public class DriversController : Controller
 
         if (!ModelState.IsValid)
         {
-            await LoadUserAccountsAsync(driver.UserId);
+            await LoadUserAccountsAsync(driver.ApplicationUserId);
             return View(driver);
         }
 
@@ -60,17 +56,15 @@ public class DriversController : Controller
         return RedirectToAction(nameof(Details), new { id = driver.DriverId });
     }
 
-    // GET /Drivers/Edit/5
     public async Task<IActionResult> Edit(int id)
     {
         var driver = await _drivers.GetByIdAsync(id);
         if (driver == null) return NotFound();
 
-        await LoadUserAccountsAsync(driver.UserId);
+        await LoadUserAccountsAsync(driver.ApplicationUserId);
         return View(driver);
     }
 
-    // POST /Drivers/Edit/5
     [HttpPost, ValidateAntiForgeryToken]
     public async Task<IActionResult> Edit(int id,
         [Bind("DriverId,UserId,FullName,PhoneNumber,Email,LicenseNumber,LicenseExpiryDate,EmploymentStatus")] Driver driver)
@@ -81,7 +75,7 @@ public class DriversController : Controller
 
         if (!ModelState.IsValid)
         {
-            await LoadUserAccountsAsync(driver.UserId);
+            await LoadUserAccountsAsync(driver.ApplicationUserId);
             return View(driver);
         }
 
@@ -90,7 +84,6 @@ public class DriversController : Controller
         return RedirectToAction(nameof(Details), new { id });
     }
 
-    // POST /Drivers/Delete/5
     [HttpPost, ValidateAntiForgeryToken]
     public async Task<IActionResult> Delete(int id)
     {
@@ -107,9 +100,6 @@ public class DriversController : Controller
         return RedirectToAction(nameof(Details), new { id });
     }
 
-    // ----- private helpers -----
-
-    // Licence number and user account must be unique (rules from the ERD).
     private async Task CheckUniqueFieldsAsync(Driver driver, int? excludeDriverId)
     {
         if (await _drivers.LicenseNumberExistsAsync(driver.LicenseNumber, excludeDriverId))
@@ -117,14 +107,13 @@ public class DriversController : Controller
             ModelState.AddModelError(nameof(Driver.LicenseNumber), "Another driver already has this licence number.");
         }
 
-        if (!string.IsNullOrEmpty(driver.UserId) &&
-            await _drivers.UserAlreadyLinkedAsync(driver.UserId, excludeDriverId))
+        if (!string.IsNullOrEmpty(driver.ApplicationUserId) &&
+            await _drivers.UserAlreadyLinkedAsync(driver.ApplicationUserId, excludeDriverId))
         {
-            ModelState.AddModelError(nameof(Driver.UserId), "This user account is already linked to another driver.");
+            ModelState.AddModelError(nameof(Driver.ApplicationUserId), "This user account is already linked to another driver.");
         }
     }
 
-    // Fills the "User account" dropdown on the Create/Edit form.
     private async Task LoadUserAccountsAsync(string? currentUserId)
     {
         var users = await _drivers.GetUnlinkedUserAccountsAsync(currentUserId);

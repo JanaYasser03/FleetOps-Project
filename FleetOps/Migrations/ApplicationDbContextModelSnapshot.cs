@@ -17,7 +17,7 @@ namespace FleetOps.Migrations
         {
 #pragma warning disable 612, 618
             modelBuilder
-                .HasAnnotation("ProductVersion", "10.0.0")
+                .HasAnnotation("ProductVersion", "10.0.16")
                 .HasAnnotation("Relational:MaxIdentifierLength", 128);
 
             SqlServerModelBuilderExtensions.UseIdentityColumns(modelBuilder);
@@ -90,9 +90,6 @@ namespace FleetOps.Migrations
                     b.Property<bool>("TwoFactorEnabled")
                         .HasColumnType("bit");
 
-                    b.Property<int>("UserId")
-                        .HasColumnType("int");
-
                     b.Property<string>("UserName")
                         .HasMaxLength(256)
                         .HasColumnType("nvarchar(256)");
@@ -123,6 +120,10 @@ namespace FleetOps.Migrations
                         .HasMaxLength(300)
                         .HasColumnType("nvarchar(300)");
 
+                    b.Property<string>("ApplicationUserId")
+                        .HasMaxLength(450)
+                        .HasColumnType("nvarchar(450)");
+
                     b.Property<DateTime>("CreatedAt")
                         .ValueGeneratedOnAdd()
                         .HasColumnType("datetime2")
@@ -142,15 +143,11 @@ namespace FleetOps.Migrations
                         .HasMaxLength(30)
                         .HasColumnType("nvarchar(30)");
 
-                    b.Property<string>("UserId")
-                        .HasMaxLength(450)
-                        .HasColumnType("nvarchar(450)");
-
                     b.HasKey("CustomerId");
 
-                    b.HasIndex("UserId")
+                    b.HasIndex("ApplicationUserId")
                         .IsUnique()
-                        .HasFilter("[UserId] IS NOT NULL");
+                        .HasFilter("[ApplicationUserId] IS NOT NULL");
 
                     b.ToTable("Customer", (string)null);
                 });
@@ -184,7 +181,8 @@ namespace FleetOps.Migrations
                         .HasColumnType("nvarchar(300)");
 
                     b.Property<decimal>("DurationHours")
-                        .HasColumnType("decimal(18,2)");
+                        .HasPrecision(6, 2)
+                        .HasColumnType("decimal(6,2)");
 
                     b.Property<string>("PickupAddress")
                         .IsRequired()
@@ -364,6 +362,11 @@ namespace FleetOps.Migrations
 
                     SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("DriverId"));
 
+                    b.Property<string>("ApplicationUserId")
+                        .IsRequired()
+                        .HasMaxLength(450)
+                        .HasColumnType("nvarchar(450)");
+
                     b.Property<DateTime>("CreatedAt")
                         .ValueGeneratedOnAdd()
                         .HasColumnType("datetime2")
@@ -396,17 +399,12 @@ namespace FleetOps.Migrations
                         .HasMaxLength(30)
                         .HasColumnType("nvarchar(30)");
 
-                    b.Property<string>("UserId")
-                        .IsRequired()
-                        .HasMaxLength(450)
-                        .HasColumnType("nvarchar(450)");
-
                     b.HasKey("DriverId");
 
-                    b.HasIndex("LicenseNumber")
+                    b.HasIndex("ApplicationUserId")
                         .IsUnique();
 
-                    b.HasIndex("UserId")
+                    b.HasIndex("LicenseNumber")
                         .IsUnique();
 
                     b.ToTable("Driver", (string)null);
@@ -1059,12 +1057,12 @@ namespace FleetOps.Migrations
 
             modelBuilder.Entity("FleetOps.Models.Customer", b =>
                 {
-                    b.HasOne("FleetOps.Models.ApplicationUser", "User")
+                    b.HasOne("FleetOps.Models.ApplicationUser", "ApplicationUser")
                         .WithOne()
-                        .HasForeignKey("FleetOps.Models.Customer", "UserId")
+                        .HasForeignKey("FleetOps.Models.Customer", "ApplicationUserId")
                         .OnDelete(DeleteBehavior.Restrict);
 
-                    b.Navigation("User");
+                    b.Navigation("ApplicationUser");
                 });
 
             modelBuilder.Entity("FleetOps.Models.Delivery", b =>
@@ -1153,13 +1151,13 @@ namespace FleetOps.Migrations
 
             modelBuilder.Entity("FleetOps.Models.Driver", b =>
                 {
-                    b.HasOne("FleetOps.Models.ApplicationUser", "User")
+                    b.HasOne("FleetOps.Models.ApplicationUser", "ApplicationUser")
                         .WithOne()
-                        .HasForeignKey("FleetOps.Models.Driver", "UserId")
+                        .HasForeignKey("FleetOps.Models.Driver", "ApplicationUserId")
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
 
-                    b.Navigation("User");
+                    b.Navigation("ApplicationUser");
                 });
 
             modelBuilder.Entity("FleetOps.Models.DriverComplaint", b =>

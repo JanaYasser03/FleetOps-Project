@@ -33,11 +33,11 @@ public class ProfileController : Controller
 
         var driverProfile = await _db.Drivers
             .AsNoTracking()
-            .FirstOrDefaultAsync(d => d.UserId == user.Id);
+            .FirstOrDefaultAsync(d => d.ApplicationUserId == user.Id);
 
         var customerProfile = await _db.Customers
             .AsNoTracking()
-            .FirstOrDefaultAsync(c => c.UserId == user.Id);
+            .FirstOrDefaultAsync(c => c.ApplicationUserId == user.Id);
 
         var model = new ProfileViewModel
         {
