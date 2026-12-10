@@ -1,6 +1,7 @@
 using FleetOps.Data;
 using FleetOps.Models;
 using FleetOps.Security;
+using FleetOps.Services;
 using FleetOps.Services.Fleet;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
@@ -12,6 +13,7 @@ var builder = WebApplication.CreateBuilder(args);
 builder.Services.AddScoped<IDriverShiftService, DriverShiftService>();
 builder.Services.AddScoped<IDriverService, DriverService>();
 builder.Services.AddScoped<IVehicleService, VehicleService>();
+builder.Services.AddScoped<IEmailService, SmtpEmailService>();
 
 builder.Services.AddControllersWithViews()
     .AddJsonOptions(o =>

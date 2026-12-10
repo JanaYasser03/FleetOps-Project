@@ -1,0 +1,77 @@
+﻿@model IEnumerable<FleetOps.Models.Payment>
+
+@{
+    ViewData["Title"] = "Payments";
+    ViewData["Section"] = "Payments";
+}
+
+<partial name="_FleetPageStart" />
+
+<section class="page-head">
+    <div>
+        <h1>Payments</h1>
+        <p>Manage delivery payments and payment records.</p>
+    </div>
+    <div class="actions">
+        <a class="btn primary" asp-action="Create">
+            <i data-lucide="plus"></i>Record Payment
+        </a>
+    </div>
+</section>
+
+@if (TempData["Success"] != null)
+{
+    <div class="alert alert-success">@TempData["Success"]</div>
+}
+
+<article class="card">
+    @if (!Model.Any())
+    {
+        <div class="empty-state">No payment records found.</div>
+    }
+    else
+    {
+        <div class="table-scroll">
+            <table class="data-table">
+                <thead>
+                    <tr>
+                        <th>Payment ID</th>
+                        <th>Delivery</th>
+                        <th>Customer</th>
+                        <th>Amount</th>
+                        <th>Method</th>
+                        <th>Status</th>
+                        <th>Date</th>
+                        <th>Actions</th>
+                    </tr>
+                </thead>
+                <tbody>
+                @foreach (var p in Model)
+                {
+                    <tr>
+                        <td>#@p.PaymentId</td>
+                        <td>#@p.DeliveryId</td>
+                        <td>@p.Delivery?.Customer?.FullName</td>
+                        <td>@p.Amount.ToString("N2")</td>
+                        <td>@p.Method</td>
+                        <td>
+                            <span class="status">@p.Status</span>
+                        </td>
+                        <td>@p.PaymentDate.ToString("dd MMM yyyy")</td>
+                        <td>
+                            <div class="row-actions">
+                                <a class="btn sm" asp-action="Details"
+                                   asp-route-id="@p.PaymentId">View</a>
+                                <a class="btn sm" asp-action="Edit"
+                                   asp-route-id="@p.PaymentId">Edit</a>
+                                <a class="btn sm" asp-action="Delete"
+                                   asp-route-id="@p.PaymentId">Delete</a>
+                            </div>
+                        </td>
+                    </tr>
+                }
+                </tbody>
+            </table>
+        </div>
+    }
+</article>

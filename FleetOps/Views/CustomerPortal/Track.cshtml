@@ -1,0 +1,42 @@
+﻿@model IEnumerable<FleetOps.Models.DeliveryStatusHistory>
+
+@{
+    ViewData["Title"] = "Track Delivery";
+}
+
+<div class="container mt-4">
+    <h2>Delivery Status Timeline</h2>
+    <p class="text-muted">Follow the progress of your delivery.</p>
+
+    <a asp-action="Index" class="btn btn-outline-secondary mb-4">
+        Back to My Deliveries
+    </a>
+
+    @if (!Model.Any())
+    {
+        <div class="alert alert-info">
+            No tracking updates are available yet.
+        </div>
+    }
+    else
+    {
+        <div class="list-group">
+            @foreach (var item in Model)
+            {
+                <div class="list-group-item py-3">
+                    <div class="d-flex justify-content-between">
+                        <h5 class="mb-1">@item.NewStatus</h5>
+                        <small class="text-muted">
+                            @item.ChangedAt.ToLocalTime().ToString("dd MMM yyyy, hh:mm tt")
+                        </small>
+                    </div>
+
+                    @if (!string.IsNullOrWhiteSpace(item.Notes))
+                    {
+                        <p class="mb-0 mt-2">@item.Notes</p>
+                    }
+                </div>
+            }
+        </div>
+    }
+</div>

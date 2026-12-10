@@ -1,0 +1,60 @@
+﻿@model FleetOps.Models.ViewModels.CustomerDeliveryRequestViewModel
+
+@{
+    ViewData["Title"] = "Request Delivery";
+}
+
+<div class="container mt-4" style="max-width: 700px;">
+    <h2>Request a Delivery</h2>
+    <p class="text-muted">Enter the details of your delivery.</p>
+
+    <form asp-action="Create" method="post">
+        @Html.AntiForgeryToken()
+
+        <div asp-validation-summary="ModelOnly" class="text-danger mb-3"></div>
+
+        <div class="mb-3">
+            <label asp-for="PickupAddress" class="form-label"></label>
+            <input asp-for="PickupAddress" class="form-control" />
+            <span asp-validation-for="PickupAddress" class="text-danger"></span>
+        </div>
+
+        <div class="mb-3">
+            <label asp-for="DeliveryAddress" class="form-label"></label>
+            <input asp-for="DeliveryAddress" class="form-control" />
+            <span asp-validation-for="DeliveryAddress" class="text-danger"></span>
+        </div>
+
+        <div class="mb-3">
+            <label asp-for="ScheduledDate" class="form-label"></label>
+            <input asp-for="ScheduledDate" type="date" class="form-control" />
+            <span asp-validation-for="ScheduledDate" class="text-danger"></span>
+        </div>
+
+        <div class="mb-3">
+            <label asp-for="DurationHours" class="form-label"></label>
+            <input asp-for="DurationHours" type="number" step="0.1" class="form-control" />
+            <span asp-validation-for="DurationHours" class="text-danger"></span>
+        </div>
+
+        <div class="mb-3">
+            <label asp-for="RequiredCapacity" class="form-label"></label>
+            <input asp-for="RequiredCapacity" type="number" step="0.01" class="form-control" />
+            <span asp-validation-for="RequiredCapacity" class="text-danger"></span>
+        </div>
+
+        <div class="mb-3">
+            <label asp-for="Priority" class="form-label"></label>
+            <select asp-for="Priority"
+                    asp-items="Html.GetEnumSelectList<FleetOps.Models.DeliveryPriority>()"
+                    class="form-select"></select>
+        </div>
+
+        <button type="submit" class="btn btn-primary">Submit Request</button>
+        <a asp-action="Index" class="btn btn-secondary">Cancel</a>
+    </form>
+</div>
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+}

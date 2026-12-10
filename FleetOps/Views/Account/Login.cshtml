@@ -1,26 +1,46 @@
 @{
     Layout = "_AccountLayout";
-    ViewData["Title"] = "Login";
+    ViewData["Title"] = "Customer Login";
 }
 
-<h2>FleetOps Login</h2>
+<h2>Welcome to FleetOps</h2>
+<p class="auth-subtitle">Log in to manage and track your deliveries.</p>
+
 @if (ViewBag.Error != null)
 {
-    <p style="color: red;">@ViewBag.Error</p>
+    <div class="alert alert-danger">@ViewBag.Error</div>
 }
 
 <form method="post" asp-controller="Account" asp-action="Login">
+    @Html.AntiForgeryToken()
 
-    <div>
-        <label for="email">Email</label>
-        <input type="email" id="email" name="email" required />
+    <div class="mb-3">
+        <label for="email" class="form-label">Email</label>
+        <input type="email" id="email" name="email"
+               class="form-control" required />
     </div>
 
-    <div>
-        <label for="password">Password</label>
-        <input type="password" id="password" name="password" required />
+    <div class="mb-3">
+        <label for="password" class="form-label">Password</label>
+        <input type="password" id="password" name="password"
+               class="form-control" required />
     </div>
 
-    <button type="submit">Login</button>
+    <div class="text-end mb-3">
+        <a asp-action="ForgotPassword">Forgot password?</a>
+    </div>
 
+    <button type="submit" class="btn btn-primary w-100">
+        Login
+    </button>
 </form>
+
+<p class="text-center mt-4">
+    Don't have an account?
+    <a asp-action="Register">Sign up</a>
+</p>
+
+<div class="text-center mt-3">
+    <a asp-action="EmployeeLogin">Employee login</a>
+</div>
+

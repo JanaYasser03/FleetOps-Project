@@ -1,12 +1,16 @@
+using FleetOps.Constants;
 using FleetOps.Data;
 using FleetOps.Models;
+using FleetOps.Models.ViewModels;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.Mvc.Rendering;
 using Microsoft.EntityFrameworkCore;
+using System.Security.Claims;
 
 namespace FleetOps.Controllers;
 
-[Authorize]
+[Authorize(Roles = FleetRoles.Admin + "," +FleetRoles.FleetManager + "," +FleetRoles.Dispatcher)]
 public class DeliveriesController : Controller
 {
     private readonly ApplicationDbContext _context;
@@ -44,4 +48,82 @@ public class DeliveriesController : Controller
 
         return View(result);
     }
+
+
+    private async Task LoadCustomersAsync()
+    {
+        ViewBag.Customers = new SelectList(
+            await _context.Customers
+                .OrderBy(c => c.FullName)
+                .ToListAsync(),
+            "CustomerId",
+            "FullName");
+    }
+
+    [HttpGet]
+    public async Task<IActionResult> Create()
+    {
+        await LoadCustomersAsync();
+        return View(new StaffCreateDeliveryViewModel());
+    }
+
+    [HttpPost]
+    [ValidateAntiForgeryToken]
+    public async Task<IActionResult> Create(StaffCreateDeliveryViewModel model)
+    {
+        if (model.ScheduledDate.Date < DateTime.Today)
+        {
+            ModelState.AddModelError(
+                nameof(model.ScheduledDate),
+                "Scheduled date cannot be in the past.");
+        }
+
+        var customerExists = await _context.Customers
+            .AnyAsync(c => c.CustomerId == model.CustomerId);
+
+        if (!customerExists)
+        {
+            ModelState.AddModelError(
+                nameof(model.CustomerId), "Please select a valid customer.");
+        }
+
+        if (!ModelState.IsValid)
+        {
+            await LoadCustomersAsync();
+            return View(model);
+        }
+
+        var userId = User.FindFirstValue(ClaimTypes.NameIdentifier);
+
+        var delivery = new Delivery
+        {
+            CustomerId = model.CustomerId,
+            CreatedByUserId = userId!,
+            PickupAddress = model.PickupAddress,
+            DeliveryAddress = model.DeliveryAddress,
+            ScheduledDate = model.ScheduledDate,
+            DurationHours = model.DurationHours,
+            RequiredCapacity = model.RequiredCapacity,
+            Priority = model.Priority,
+            Status = DeliveryStatus.Pending,
+            CreatedAt = DateTime.UtcNow
+        };
+
+        delivery.StatusHistory.Add(new DeliveryStatusHistory
+        {
+            Delivery = delivery,
+            ChangedByUserId = userId!,
+            PreviousStatus = null,
+            NewStatus = DeliveryStatus.Pending,
+            ChangedAt = DateTime.UtcNow,
+            Notes = "Delivery created by staff."
+        });
+
+        _context.Deliveries.Add(delivery);
+        await _context.SaveChangesAsync();
+
+        TempData["Success"] = "Delivery created successfully.";
+        return RedirectToAction(nameof(Index));
+    }
+
 }

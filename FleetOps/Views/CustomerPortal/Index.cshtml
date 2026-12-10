@@ -1,0 +1,63 @@
+﻿@model IEnumerable<FleetOps.Models.Delivery>
+
+@{
+    ViewData["Title"] = "My Deliveries";
+}
+
+<div class="container mt-4">
+    <div class="d-flex justify-content-between align-items-center mb-4">
+        <div>
+            <h2>My Deliveries</h2>
+            <p class="text-muted">View and track your delivery requests.</p>
+        </div>
+        <a asp-action="Create" class="btn btn-primary">Request a Delivery</a>
+    </div>
+
+    @if (TempData["Success"] != null)
+    {
+        <div class="alert alert-success">@TempData["Success"]</div>
+    }
+
+    @if (!Model.Any())
+    {
+        <div class="alert alert-info">
+            You haven't requested any deliveries yet.
+        </div>
+    }
+    else
+    {
+        <div class="table-responsive">
+            <table class="table table-hover align-middle">
+                <thead>
+                    <tr>
+                        <th>Delivery ID</th>
+                        <th>Pickup</th>
+                        <th>Destination</th>
+                        <th>Scheduled Date</th>
+                        <th>Status</th>
+                        <th></th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @foreach (var delivery in Model)
+                    {
+                        <tr>
+                            <td>#@delivery.DeliveryId</td>
+                            <td>@delivery.PickupAddress</td>
+                            <td>@delivery.DeliveryAddress</td>
+                            <td>@delivery.ScheduledDate.ToString("dd MMM yyyy")</td>
+                            <td><span class="badge bg-secondary">@delivery.Status</span></td>
+                            <td>
+                                <a asp-action="Track"
+                                   asp-route-id="@delivery.DeliveryId"
+                                   class="btn btn-sm btn-outline-primary">
+                                    Track
+                                </a>
+                            </td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    }
+</div>

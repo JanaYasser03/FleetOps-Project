@@ -9,6 +9,11 @@ public class CustomerConfiguration : IEntityTypeConfiguration<Customer>
     public void Configure(EntityTypeBuilder<Customer> builder)
     {
         builder.ToTable("Customer");
+        builder.HasOne(x => x.ApplicationUser)
+            .WithOne()
+            .HasForeignKey<Customer>(x => x.ApplicationUserId)
+            .IsRequired(false)
+            .OnDelete(DeleteBehavior.Restrict);
         builder.HasKey(x => x.CustomerId);
         builder.Property(x => x.FullName).IsRequired().HasMaxLength(150);
         builder.Property(x => x.PhoneNumber).IsRequired().HasMaxLength(30);
