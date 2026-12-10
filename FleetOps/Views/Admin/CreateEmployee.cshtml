@@ -5,6 +5,8 @@
 }
 
 <h2>Create Employee Account</h2>
+<p>A temporary password is generated automatically. The employee must change it at first login.</p>
+
 <div asp-validation-summary="All" style="color: red;"></div>
 
 <form asp-controller="Admin" asp-action="CreateEmployee" method="post">
@@ -22,12 +24,13 @@
     </div>
 
     <div>
-        <label asp-for="SelectedRole">Employee Role</label>
+        <label asp-for="SelectedRole">Account Role</label>
         <select asp-for="SelectedRole">
             <option value="">-- Select Role --</option>
             <option value="FleetManager">Fleet Manager</option>
             <option value="Dispatcher">Dispatcher</option>
             <option value="Driver">Driver</option>
+            <option value="Customer">Customer</option>
         </select>
         <span asp-validation-for="SelectedRole"></span>
     </div>

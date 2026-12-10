@@ -11,6 +11,7 @@ namespace FleetOps.Models
 
         public DateTime CreatedAt { get; set; } = DateTime.UtcNow;
         public bool MustChangePassword { get; set; }
+
+        public AccountType AccountType { get; set; } = AccountType.Staff;
     }
 }
-

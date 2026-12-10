@@ -13,7 +13,8 @@ public class EmployeeService : IEmployeeService
     {
         FleetRoles.FleetManager,
         FleetRoles.Dispatcher,
-        FleetRoles.Driver
+        FleetRoles.Driver,
+        FleetRoles.Customer
     };
 
     private readonly UserManager<ApplicationUser> _users;
@@ -47,6 +48,13 @@ public class EmployeeService : IEmployeeService
             return Fail("A driver with this licence number already exists.");
         }
 
+        var accountType = model.SelectedRole switch
+        {
+            FleetRoles.Driver => AccountType.Driver,
+            FleetRoles.Customer => AccountType.Customer,
+            _ => AccountType.Staff
+        };
+
         // User, role and driver record are saved together or not at all
         // (returning early without CommitAsync rolls everything back).
         await using var tx = await _db.Database.BeginTransactionAsync();
@@ -61,7 +69,8 @@ public class EmployeeService : IEmployeeService
             PhoneNumber = isDriver ? model.PhoneNumber?.Trim() : null,
             EmailConfirmed = true,
             IsActive = true,
-            MustChangePassword = true
+            MustChangePassword = true,
+            AccountType = accountType
         };
 
         var created = await _users.CreateAsync(user, password);

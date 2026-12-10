@@ -16,6 +16,7 @@ public class Expense
     [StringLength(50)]
     public string ExpenseType { get; set; } = string.Empty;
 
+    [Range(0.01, 99999999.99, ErrorMessage = "Amount must be greater than zero.")]
     [Column(TypeName = "decimal(10,2)")]
     public decimal Amount { get; set; }
 
@@ -23,8 +24,8 @@ public class Expense
 
     public string? Description { get; set; }
 
-    public Vehicle Vehicle { get; set; } = null!;
-    public Driver Driver { get; set; } = null!;
-    public Delivery Delivery { get; set; } = null!;
-    public ApplicationUser ApplicationUser { get; set; } = null!;
+    public Vehicle? Vehicle { get; set; }
+    public Driver? Driver { get; set; }
+    public Delivery? Delivery { get; set; }
+    public ApplicationUser? ApplicationUser { get; set; }
 }

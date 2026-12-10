@@ -30,4 +30,11 @@ public static class StatusStyle
         ShiftStatus.Completed => "done",
         _ => "muted"
     };
+    public static string For(MaintenanceStatus status) => status switch
+    {
+        MaintenanceStatus.Scheduled => "pending",
+        MaintenanceStatus.InProgress => "progress",
+        MaintenanceStatus.Completed => "done",
+        _ => "muted"
+    };
 }

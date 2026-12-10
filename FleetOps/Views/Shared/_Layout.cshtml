@@ -1,22 +1,47 @@
+@using FleetOps.Security
 @inject Microsoft.AspNetCore.Identity.UserManager<FleetOps.Models.ApplicationUser> UserManager
 
 @{
     var ctrl = ViewContext.RouteData.Values["controller"]?.ToString() ?? "";
 
-    var nav = new[]
+    // Staff see the full menu. Customers and drivers get their own short sidebar (My profile / Logout stay below it).
+    var staffRole = User.IsInRole("Admin") || User.IsInRole("FleetManager") || User.IsInRole("Dispatcher");
+    var isCustomer = !staffRole && User.IsInRole("Customer");
+    var isDriver = !staffRole && User.IsInRole("Driver");
+
+    var staffNav = new[]
     {
-        (grp: "Workspace", c: "Dashboard", icon: "layout-dashboard", label: "Overview", badge: "", warn: false),
-        (grp: "Fleet management", c: "Vehicles", icon: "truck", label: "Vehicles", badge: "", warn: false),
-        (grp: "Fleet management", c: "Drivers", icon: "users", label: "Drivers", badge: "", warn: false),
-        (grp: "Fleet management", c: "Customers", icon: "contact-round", label: "Customers", badge: "", warn: false),
-        (grp: "Delivery operations", c: "Deliveries", icon: "package", label: "Deliveries", badge: "6", warn: false),
-        (grp: "Delivery operations", c: "Assignments", icon: "container", label: "Cargo loading", badge: "", warn: false),
-        (grp: "Delivery operations", c: "Routes", icon: "route", label: "Route planning", badge: "", warn: false),
-        (grp: "Delivery operations", c: "Shifts", icon: "calendar-clock", label: "Driver shifts", badge: "", warn: false),
-        (grp: "Cost & care", c: "Maintenance", icon: "wrench", label: "Maintenance", badge: "3", warn: true),
-        (grp: "Cost & care", c: "FuelRecords", icon: "fuel", label: "Fuel records", badge: "", warn: false),
-        (grp: "Cost & care", c: "Expenses", icon: "wallet", label: "Expenses", badge: "", warn: false)
+        (grp: "Workspace", href: "", c: "Dashboard", icon: "layout-dashboard", label: "Overview", badge: "", warn: false),
+        (grp: "Fleet management", href: "", c: "Vehicles", icon: "truck", label: "Vehicles", badge: "", warn: false),
+        (grp: "Fleet management", href: "", c: "Drivers", icon: "users", label: "Drivers", badge: "", warn: false),
+        (grp: "Fleet management", href: "", c: "Customers", icon: "contact-round", label: "Customers", badge: "", warn: false),
+        (grp: "Delivery operations", href: "", c: "Deliveries", icon: "package", label: "Deliveries", badge: "6", warn: false),
+        (grp: "Delivery operations", href: "", c: "Assignments", icon: "container", label: "Cargo loading", badge: "", warn: false),
+        (grp: "Delivery operations", href: "", c: "Routes", icon: "route", label: "Route planning", badge: "", warn: false),
+        (grp: "Delivery operations", href: "", c: "Shifts", icon: "calendar-clock", label: "Driver shifts", badge: "", warn: false),
+        (grp: "Cost & care", href: "", c: "Maintenance", icon: "wrench", label: "Maintenance", badge: "3", warn: true),
+        (grp: "Cost & care", href: "", c: "Complaints", icon: "alert-triangle", label: "Vehicle issues", badge: "", warn: false),
+        (grp: "Cost & care", href: "", c: "MaintenanceProviders", icon: "building-2", label: "Service providers", badge: "", warn: false),
+        (grp: "Cost & care", href: "", c: "FuelRecords", icon: "fuel", label: "Fuel records", badge: "", warn: false),
+        (grp: "Cost & care", href: "", c: "Expenses", icon: "wallet", label: "Expenses", badge: "", warn: false)
     };
+
+    var customerNav = new[]
+    {
+        (grp: "My account", href: "/customer", c: "", icon: "layout-dashboard", label: "Dashboard", badge: "", warn: false),
+        (grp: "My account", href: "/customer/deliveries", c: "", icon: "package", label: "My deliveries", badge: "", warn: false)
+    };
+
+    var driverNav = new[]
+    {
+        (grp: "My work", href: "/driver", c: "", icon: "layout-dashboard", label: "Dashboard", badge: "", warn: false),
+        (grp: "My work", href: "/driver/deliveries", c: "", icon: "package", label: "My deliveries", badge: "", warn: false),
+        (grp: "My work", href: "/driver/shifts", c: "", icon: "calendar-clock", label: "My shifts", badge: "", warn: false),
+        (grp: "My work", href: "/driver/report-issue", c: "", icon: "alert-triangle", label: "Report an issue", badge: "", warn: false)
+    };
+
+    var nav = isCustomer ? customerNav : isDriver ? driverNav : staffNav;
+    var path = (Context.Request.Path.Value ?? "").TrimEnd('/');
 
     var lastGroup = "";
 
@@ -34,8 +59,22 @@
         "FleetManager" => "Fleet Manager",
         "Dispatcher" => "Dispatcher",
         "Driver" => "Driver",
+        "Customer" => "Customer",
         _ => "Employee"
     };
+
+    var isStaff = roles.Any(r =>
+        r == FleetRoles.Admin ||
+        r == FleetRoles.FleetManager ||
+        r == FleetRoles.Dispatcher);
+
+    var canManageProviders = roles.Any(r =>
+        r == FleetRoles.Admin ||
+        r == FleetRoles.FleetManager);
+
+    var navLinks = canManageProviders
+        ? nav
+        : nav.Where(n => n.c != "MaintenanceProviders").ToArray();
 
     var fullName = currentUser?.FullName ?? User.Identity?.Name ?? "Employee";
 
@@ -62,6 +101,7 @@
           as="font" type="font/woff2" crossorigin="anonymous" />
 
     <link rel="stylesheet" href="~/css/fleetops.css" asp-append-version="true" />
+    <link rel="stylesheet" href="~/css/portal.css" asp-append-version="true" />
     <script src="~/lib/lucide/lucide.min.js"></script>
 </head>
 
@@ -76,33 +116,37 @@
                 <span class="wordmark">Fleet<b>Ops</b></span>
             </a>
 
-            <nav aria-label="Main">
-                @foreach (var n in nav)
-                {
-                    if (n.grp != lastGroup)
+            @if (isStaff)
+            {
+                <nav aria-label="Main">
+                    @foreach (var n in navLinks)
                     {
-                        lastGroup = n.grp;
-                        <div class="nav-label">@n.grp</div>
-                    }
-
-                    var active = string.Equals(
-                        ctrl, n.c, StringComparison.OrdinalIgnoreCase);
-
-                    <a class="nav-link @(active ? "active" : "")"
-                       asp-controller="@n.c"
-                       asp-action="Index"
-                       aria-label="@n.label">
-
-                        <i data-lucide="@n.icon"></i>
-                        <span>@n.label</span>
-
-                        @if (n.badge != "")
+                        if (n.grp != lastGroup)
                         {
-                            <em class="@(n.warn ? "warn" : "")">@n.badge</em>
+                            lastGroup = n.grp;
+                            <div class="nav-label">@n.grp</div>
                         }
-                    </a>
-                }
-            </nav>
+
+                        var portalItem = n.href != "";
+                        var href = portalItem ? Url.Content("~" + n.href) : Url.Action("Index", n.c);
+                        var active = portalItem
+                            ? (path == n.href || (n.href.Count(ch => ch == '/') > 1 && path.StartsWith(n.href + "/")))
+                            : string.Equals(ctrl, n.c, StringComparison.OrdinalIgnoreCase);
+
+                        <a class="nav-link @(active ? "active" : "")"
+                           href="@href"
+                           aria-label="@n.label">
+                            <i data-lucide="@n.icon"></i>
+                            <span>@n.label</span>
+
+                            @if (n.badge != "")
+                            {
+                                <em class="@(n.warn ? "warn" : "")">@n.badge</em>
+                            }
+                        </a>
+                    }
+                </nav>
+            }
 
             <div class="rail-user">
                 <span class="avatar">@initials</span>
@@ -113,10 +157,13 @@
                 </div>
             </div>
 
-            <a class="nav-link" asp-controller="Profile" asp-action="Index">
-                <i data-lucide="user-round"></i>
-                <span>My Profile</span>
-            </a>
+            @if (isStaff)
+            {
+                <a class="nav-link" asp-controller="Profile" asp-action="Index">
+                    <i data-lucide="user-round"></i>
+                    <span>My Profile</span>
+                </a>
+            }
 
             <form asp-controller="Account" asp-action="Logout" method="post">
                 <button type="submit" class="nav-link">
@@ -137,7 +184,7 @@
                         <i data-lucide="menu"></i>
                     </button>
 
-                    <span>Workspace</span>
+                    <span>@(isCustomer ? "My account" : isDriver ? "My work" : "Workspace")</span>
                     <i data-lucide="chevron-right"></i>
                     <b>@(ViewData["Section"] ?? "Overview")</b>
                 </div>
@@ -155,10 +202,17 @@
                         <span class="dot"></span>
                     </button>
 
-                    <a asp-controller="Profile" asp-action="Index"
-                       class="avatar" title="@fullName">
-                        @initials
-                    </a>
+                    @if (isStaff)
+                    {
+                        <a asp-controller="Profile" asp-action="Index"
+                           class="avatar" title="@fullName">
+                            @initials
+                        </a>
+                    }
+                    else
+                    {
+                        <span class="avatar" title="@fullName">@initials</span>
+                    }
 
                 </div>
             </header>
@@ -168,7 +222,7 @@
                 @RenderBody()
 
                 <footer>
-                    © 2026 FleetOps
+                    &copy; 2026 FleetOps
                     <span>Move smarter. Deliver better.</span>
                     <span class="system">
                         <i></i> All systems operational

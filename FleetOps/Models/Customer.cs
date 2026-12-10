@@ -26,8 +26,15 @@ public class Customer
     [Display(Name = "Address")]
     public string Address { get; set; } = string.Empty;
 
+    /// <summary>Login account of this customer (null until linked). Used by the customer dashboard.</summary>
+    [StringLength(450)]
+    [Display(Name = "User account")]
+    public string? UserId { get; set; }
+
     [Display(Name = "Created at")]
     public DateTime CreatedAt { get; set; }
+
+    public ApplicationUser? User { get; set; }
 
     public ICollection<Delivery> Deliveries { get; set; } = new List<Delivery>();
 }
