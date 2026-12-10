@@ -1,9 +1,12 @@
 using FleetOps.Data;
 using FleetOps.Models;
-using Microsoft.AspNetCore.Authorization;
-using Microsoft.AspNetCore.Mvc;
-using Microsoft.EntityFrameworkCore;
 using FleetOps.Security;
+using FleetOps.Services.Deliveries;
+using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.Identity;
+using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.Mvc.Rendering;
+using Microsoft.EntityFrameworkCore;
 
 namespace FleetOps.Controllers;
 
@@ -11,10 +14,17 @@ namespace FleetOps.Controllers;
 public class AssignmentsController : Controller
 {
     private readonly ApplicationDbContext _context;
+    private readonly IDeliveryService _deliveries;
+    private readonly UserManager<ApplicationUser> _userManager;
 
-    public AssignmentsController(ApplicationDbContext context)
+    public AssignmentsController(
+        ApplicationDbContext context,
+        IDeliveryService deliveries,
+        UserManager<ApplicationUser> userManager)
     {
         _context = context;
+        _deliveries = deliveries;
+        _userManager = userManager;
     }
 
     public async Task<IActionResult> Index(AssignmentStatus? status)
@@ -37,5 +47,76 @@ public class AssignmentsController : Controller
             .ToListAsync();
 
         return View(result);
+    }
+
+    public async Task<IActionResult> Assign(int deliveryId)
+    {
+        var delivery = await _context.Deliveries
+            .FirstOrDefaultAsync(d => d.DeliveryId == deliveryId);
+
+        if (delivery == null)
+            return NotFound();
+
+        await LoadOptionsAsync(delivery);
+
+        return View(delivery);
+    }
+
+    [HttpPost]
+    [ValidateAntiForgeryToken]
+    public async Task<IActionResult> Assign(int deliveryId, int vehicleId, int driverId)
+    {
+        var delivery = await _context.Deliveries
+            .FirstOrDefaultAsync(d => d.DeliveryId == deliveryId);
+
+        if (delivery == null)
+            return NotFound();
+
+        var error = await _deliveries.AssignAsync(
+            deliveryId, vehicleId, driverId, _userManager.GetUserId(User)!);
+
+        if (error != null)
+        {
+            ModelState.AddModelError(string.Empty, error);
+            await LoadOptionsAsync(delivery);
+            return View(delivery);
+        }
+
+        TempData["Success"] = "Vehicle and driver assigned.";
+
+        return RedirectToAction(nameof(Index));
+    }
+
+    [HttpPost]
+    [ValidateAntiForgeryToken]
+    public async Task<IActionResult> Unassign(int deliveryId, string? reason)
+    {
+        var delivery = await _context.Deliveries
+            .FirstOrDefaultAsync(d => d.DeliveryId == deliveryId);
+
+        if (delivery == null)
+            return NotFound();
+
+        var error = await _deliveries.ChangeStatusAsync(
+            deliveryId,
+            DeliveryStatus.Pending,
+            _userManager.GetUserId(User)!,
+            string.IsNullOrWhiteSpace(reason) ? "Unassigned" : reason.Trim());
+
+        if (error != null)
+            TempData["Error"] = error;
+        else
+            TempData["Success"] = "Assignment removed.";
+
+        return RedirectToAction(nameof(Index));
+    }
+
+    private async Task LoadOptionsAsync(Delivery delivery)
+    {
+        ViewData["Vehicles"] = new SelectList(
+            await _deliveries.GetAvailableVehiclesAsync(delivery.DeliveryId), "VehicleId", "PlateNumber");
+
+        ViewData["Drivers"] = new SelectList(
+            await _deliveries.GetAvailableDriversAsync(delivery.DeliveryId), "DriverId", "FullName");
     }
 }
