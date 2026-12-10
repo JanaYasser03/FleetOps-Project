@@ -41,9 +41,21 @@ public class ExpensesController : Controller
 
         ViewData["Search"] = search;
 
-        return View(await expenses
+        var list = await expenses
             .OrderByDescending(e => e.ExpenseDate)
-            .ToListAsync());
+            .ToListAsync();
+
+        var monthStart = new DateTime(DateTime.Today.Year, DateTime.Today.Month, 1);
+
+        ViewData["TotalAmount"] = list.Sum(e => e.Amount);
+        ViewData["MonthAmount"] = list
+            .Where(e => e.ExpenseDate >= monthStart && e.ExpenseDate < monthStart.AddMonths(1))
+            .Sum(e => e.Amount);
+        ViewData["ByType"] = list
+            .GroupBy(e => e.ExpenseType)
+            .ToDictionary(g => g.Key, g => g.Sum(e => e.Amount));
+
+        return View(list);
     }
 
     public async Task<IActionResult> Details(int id)

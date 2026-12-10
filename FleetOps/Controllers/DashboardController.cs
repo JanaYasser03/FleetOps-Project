@@ -89,6 +89,12 @@ public class DashboardController : Controller
             model.MaintenanceDueNext7Days = await _db.MaintenanceRecords.CountAsync(m =>
                 (m.Status == MaintenanceStatus.Scheduled || m.Status == MaintenanceStatus.InProgress) &&
                 m.ScheduledDate <= nextWeek);
+
+            var monthStart = new DateTime(today.Year, today.Month, 1);
+
+            model.MonthlyCostTotal = await _db.Expenses
+                .Where(e => e.ExpenseDate >= monthStart && e.ExpenseDate < monthStart.AddMonths(1))
+                .SumAsync(e => (decimal?)e.Amount) ?? 0m;
         }
 
         // Last 7 days delivery activity
