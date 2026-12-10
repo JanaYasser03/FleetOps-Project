@@ -113,6 +113,9 @@ public class DeliveriesApiController : ControllerBase
         if (!await _db.Customers.AnyAsync(c => c.CustomerId == input.CustomerId))
             ModelState.AddModelError(nameof(DeliveryApiRequest.CustomerId), "Customer not found.");
 
+        if (input.Items is null || input.Items.Count == 0)
+            ModelState.AddModelError(nameof(DeliveryApiRequest.Items), "Add at least one item.");
+
         if (!ModelState.IsValid) return ValidationProblem(ModelState);
 
         var delivery = new Delivery
