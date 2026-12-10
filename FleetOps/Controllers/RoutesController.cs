@@ -115,11 +115,19 @@ public class RoutesController : Controller
             return RedirectToAction(nameof(Details), new { id = routeId });
         }
 
+        location = location.Trim();
+
+        if (location.Length > 300)
+        {
+            TempData["Error"] = "Stop location cannot be longer than 300 characters.";
+            return RedirectToAction(nameof(Details), new { id = routeId });
+        }
+
         _context.RouteStops.Add(new RouteStop
         {
             RouteId = route.RouteId,
             StopOrder = route.Stops.Count == 0 ? 1 : route.Stops.Max(s => s.StopOrder) + 1,
-            Location = location.Trim(),
+            Location = location,
             StopType = stopType,
             EstimatedArrival = estimatedArrival
         });
