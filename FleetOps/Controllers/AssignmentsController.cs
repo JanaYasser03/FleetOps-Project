@@ -84,7 +84,7 @@ public class AssignmentsController : Controller
 
         TempData["Success"] = "Vehicle and driver assigned.";
 
-        return RedirectToAction(nameof(Index));
+        return RedirectToAction("Details", "Deliveries", new { id = deliveryId });
     }
 
     [HttpPost]
@@ -108,7 +108,7 @@ public class AssignmentsController : Controller
         else
             TempData["Success"] = "Assignment removed.";
 
-        return RedirectToAction(nameof(Index));
+        return RedirectToAction("Details", "Deliveries", new { id = deliveryId });
     }
 
     private async Task LoadOptionsAsync(Delivery delivery)
