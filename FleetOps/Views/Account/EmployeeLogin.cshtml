@@ -1,0 +1,40 @@
+﻿@{
+    Layout = "_AccountLayout";
+    ViewData["Title"] = "Employee Login";
+}
+
+<h2>Employee Login</h2>
+<p class="auth-subtitle">Sign in to access your FleetOps workspace.</p>
+
+@if (ViewBag.Error != null)
+{
+    <div class="alert alert-danger">@ViewBag.Error</div>
+}
+
+<form method="post" asp-controller="Account" asp-action="EmployeeLogin">
+    @Html.AntiForgeryToken()
+
+    <div class="mb-3">
+        <label for="email" class="form-label">Work Email</label>
+        <input type="email" id="email" name="email"
+               class="form-control" required />
+    </div>
+
+    <div class="mb-3">
+        <label for="password" class="form-label">Password</label>
+        <input type="password" id="password" name="password"
+               class="form-control" required />
+    </div>
+
+    <div class="text-end mb-3">
+        <a asp-action="ForgotPassword">Forgot password?</a>
+    </div>
+
+    <button type="submit" class="btn btn-primary w-100">
+        Employee Login
+    </button>
+</form>
+
+<p class="text-center mt-4 mb-0">
+    <a asp-action="Login">Customer login</a>
+</p>

@@ -21,6 +21,7 @@ public class IdentitySeeder
             FleetRoles.Customer
         };
 
+
         foreach (string role in roles)
         {
             if (await roleManager.RoleExistsAsync(role))
@@ -140,13 +141,13 @@ public class IdentitySeeder
             }
         }
 
-        var driver = await db.Drivers.FirstOrDefaultAsync(d => d.UserId == driverUser.Id);
+        var driver = await db.Drivers.FirstOrDefaultAsync(d => d.ApplicationUserId == driverUser.Id);
 
         if (driver == null)
         {
             driver = new Driver
             {
-                UserId = driverUser.Id,
+                ApplicationUserId = driverUser.Id,
                 FullName = driverUser.FullName,
                 PhoneNumber = "01000000001",
                 Email = driverUser.Email,
@@ -210,7 +211,7 @@ public class IdentitySeeder
             }
         }
 
-        if (!await db.Customers.AnyAsync(c => c.UserId == customerUser.Id))
+        if (!await db.Customers.AnyAsync(c => c.ApplicationUserId == customerUser.Id))
         {
             db.Customers.Add(new Customer
             {
@@ -218,7 +219,7 @@ public class IdentitySeeder
                 PhoneNumber = "01000000002",
                 Email = customerUser.Email,
                 Address = "Cairo",
-                UserId = customerUser.Id,
+                ApplicationUserId = customerUser.Id,
                 CreatedAt = DateTime.UtcNow
             });
 

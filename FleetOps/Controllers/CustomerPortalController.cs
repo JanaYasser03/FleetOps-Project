@@ -8,18 +8,15 @@ using Microsoft.AspNetCore.Mvc;
 
 namespace FleetOps.Controllers;
 
-/// <summary>Customer dashboard. A customer only ever sees deliveries that belong to their own customer record.</summary>
 [Authorize(Roles = FleetRoles.Customer)]
 [Route("customer")]
 public class CustomerPortalController : Controller
 {
     private readonly ICustomerPortalService _portal;
-    private readonly UserManager<ApplicationUser> _users;
 
     public CustomerPortalController(ICustomerPortalService portal, UserManager<ApplicationUser> users)
     {
         _portal = portal;
-        _users = users;
     }
 
     private async Task<(Customer? customer, string userId)> GetCustomerAsync()
@@ -45,7 +42,9 @@ public class CustomerPortalController : Controller
         if (customer == null) return View("NotLinked");
 
         ViewData["Status"] = status;
-        return View(await _portal.GetDeliveriesAsync(customer.CustomerId, status));
+
+        return View(await _portal.GetDeliveriesAsync(
+            customer.CustomerId, status));
     }
 
     [HttpGet("deliveries/{id:int}")]
@@ -87,6 +86,56 @@ public class CustomerPortalController : Controller
 
         var id = await _portal.RequestDeliveryAsync(customer, model, userId);
         TempData["Success"] = "Your delivery request was sent. We will assign a driver soon.";
+        return RedirectToAction(nameof(Details), new { id });
+    }
+
+    [HttpGet("request")]
+    public async Task<IActionResult> RequestDelivery()
+    {
+        var customer = await GetCurrentCustomerAsync();
+
+        if (customer == null)
+            return View("NotLinked");
+
+        return View(new RequestDeliveryViewModel
+        {
+            PickupAddress = customer.Address,
+            ScheduledDate = DateTime.Today.AddDays(1).AddHours(9)
+        });
+    }
+
+    [HttpPost("request")]
+    [ValidateAntiForgeryToken]
+    public async Task<IActionResult> RequestDelivery(
+        RequestDeliveryViewModel model)
+    {
+        var customer = await GetCurrentCustomerAsync();
+
+        if (customer == null)
+            return View("NotLinked");
+
+        if (model.ScheduledDate.HasValue &&
+            model.ScheduledDate.Value < DateTime.Now.AddMinutes(-5))
+        {
+            ModelState.AddModelError(
+                nameof(model.ScheduledDate),
+                "The pickup time cannot be in the past.");
+        }
+
+        if (!ModelState.IsValid)
+            return View(model);
+
+        var userId = _userManager.GetUserId(User);
+
+        if (string.IsNullOrEmpty(userId))
+            return Unauthorized();
+
+        var id = await _portal.RequestDeliveryAsync(
+            customer, model, userId);
+
+        TempData["Success"] =
+            "Your delivery request was sent. We will assign a driver soon.";
+
         return RedirectToAction(nameof(Details), new { id });
     }
 }

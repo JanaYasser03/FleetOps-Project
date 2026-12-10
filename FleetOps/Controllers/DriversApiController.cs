@@ -29,7 +29,7 @@ public class DriversApiController : ControllerBase
     public async Task<ActionResult<Driver>> Create(Driver driver)
     {
         driver.DriverId = 0;
-        driver.User = null;
+        driver.ApplicationUser = null;
         driver.Shifts.Clear();
 
         await ValidateAsync(driver, excludeDriverId: null);
@@ -44,7 +44,7 @@ public class DriversApiController : ControllerBase
     {
         if (await _drivers.GetByIdAsync(id) is null) return NotFound();
         driver.DriverId = id;
-        driver.User = null;
+        driver.ApplicationUser = null;
         driver.Shifts.Clear();
 
         await ValidateAsync(driver, excludeDriverId: id);
@@ -68,12 +68,12 @@ public class DriversApiController : ControllerBase
         if (await _drivers.LicenseNumberExistsAsync(driver.LicenseNumber, excludeDriverId))
             ModelState.AddModelError(nameof(Driver.LicenseNumber), "Another driver already has this licence number.");
 
-        if (!string.IsNullOrEmpty(driver.UserId))
+        if (!string.IsNullOrEmpty(driver.ApplicationUserId))
         {
-            if (await _drivers.UserAlreadyLinkedAsync(driver.UserId, excludeDriverId))
-                ModelState.AddModelError(nameof(Driver.UserId), "This user account is already linked to another driver.");
-            else if (!(await _drivers.GetUnlinkedUserAccountsAsync(driver.UserId)).Any(u => u.Id == driver.UserId))
-                ModelState.AddModelError(nameof(Driver.UserId), "User account not found.");
+            if (await _drivers.UserAlreadyLinkedAsync(driver.ApplicationUserId, excludeDriverId))
+                ModelState.AddModelError(nameof(Driver.ApplicationUserId), "This user account is already linked to another driver.");
+            else if (!(await _drivers.GetUnlinkedUserAccountsAsync(driver.ApplicationUserId)).Any(u => u.Id == driver.ApplicationUserId))
+                ModelState.AddModelError(nameof(Driver.ApplicationUserId), "User account not found.");
         }
     }
 }

@@ -2,7 +2,6 @@
 
 namespace FleetOps.Helpers;
 
-/// Picks the CSS class of the coloured status pill for the delivery feature (same classes as StatusStyle).
 public static class DeliveryStatusStyle
 {
     public static string For(DeliveryStatus status) => status switch

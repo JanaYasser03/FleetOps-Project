@@ -135,7 +135,7 @@ public class AdminController : Controller
         {
             var driver = new Driver
             {
-                UserId = user.Id,
+                ApplicationUserId = user.Id,
                 FullName = model.FullName.Trim(),
                 PhoneNumber = model.PhoneNumber!.Trim(),
                 Email = model.Email,

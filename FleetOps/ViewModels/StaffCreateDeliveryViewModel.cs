@@ -1,0 +1,27 @@
+﻿using System.ComponentModel.DataAnnotations;
+
+namespace FleetOps.Models.ViewModels;
+
+public class StaffCreateDeliveryViewModel
+{
+    [Required]
+    [Display(Name = "Customer")]
+    public int CustomerId { get; set; }
+
+    [Required, StringLength(300)]
+    public string PickupAddress { get; set; } = string.Empty;
+
+    [Required, StringLength(300)]
+    public string DeliveryAddress { get; set; } = string.Empty;
+
+    [DataType(DataType.Date)]
+    public DateTime ScheduledDate { get; set; } = DateTime.Today.AddDays(1);
+
+    [Range(0.1, 1000)]
+    public decimal DurationHours { get; set; }
+
+    [Range(0.01, 99999999.99)]
+    public decimal RequiredCapacity { get; set; }
+
+    public DeliveryPriority Priority { get; set; } = DeliveryPriority.Normal;
+}

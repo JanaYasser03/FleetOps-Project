@@ -27,7 +27,7 @@ public class DriverDashboardController : Controller
         var userId = _userManager.GetUserId(User)!;
 
         var driver = await _context.Drivers
-            .FirstOrDefaultAsync(d => d.UserId == userId);
+            .FirstOrDefaultAsync(d => d.ApplicationUserId == userId);
 
         var assignments = new List<DeliveryAssignment>();
 
