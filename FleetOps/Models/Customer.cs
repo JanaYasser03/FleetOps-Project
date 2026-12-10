@@ -4,8 +4,6 @@ namespace FleetOps.Models;
 
 public class Customer
 {
-    public string? ApplicationUserId { get; set; }
-    public ApplicationUser? ApplicationUser { get; set; }
     public int CustomerId { get; set; }
 
     [Required(ErrorMessage = "Please enter the customer name.")]
