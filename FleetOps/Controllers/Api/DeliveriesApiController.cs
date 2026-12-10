@@ -116,6 +116,9 @@ public class DeliveriesApiController : ControllerBase
         if (input.Items is null || input.Items.Count == 0)
             ModelState.AddModelError(nameof(DeliveryApiRequest.Items), "Add at least one item.");
 
+        if (DateOnly.FromDateTime(input.ScheduledDate) < FleetRules.Today)
+            ModelState.AddModelError(nameof(DeliveryApiRequest.ScheduledDate), "Choose today or a later date.");
+
         if (!ModelState.IsValid) return ValidationProblem(ModelState);
 
         var delivery = new Delivery
