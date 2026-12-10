@@ -1,0 +1,42 @@
+﻿@{
+    ViewData["Title"] = "Employee created";
+    ViewData["Section"] = "Administration";
+}
+<partial name="_FleetPageStart" />
+
+<section class="page-head">
+    <div>
+        <h1>Employee account created</h1>
+        <p>Share the initial credentials with the employee. They will be asked to change their password on first login.</p>
+    </div>
+    <div class="actions">
+        <a class="btn primary" asp-action="CreateEmployee"><i data-lucide="user-plus"></i>Create another</a>
+        <a class="btn" asp-action="Employees"><i data-lucide="arrow-left"></i>Back to employees</a>
+    </div>
+</section>
+
+<article class="card">
+    <div class="flash success">
+        <i data-lucide="check-circle-2"></i>
+        Account created successfully for @ViewBag.FullName.
+    </div>
+
+    <dl class="facts-grid">
+        <div>
+            <dt>Full name</dt>
+            <dd>@ViewBag.FullName</dd>
+        </div>
+        <div>
+            <dt>Email</dt>
+            <dd>@ViewBag.Email</dd>
+        </div>
+        <div>
+            <dt>Role</dt>
+            <dd><span class="chip violet">@ViewBag.Role</span></dd>
+        </div>
+        <div>
+            <dt>Temporary password</dt>
+            <dd><code>@ViewBag.Password</code></dd>
+        </div>
+    </dl>
+</article>

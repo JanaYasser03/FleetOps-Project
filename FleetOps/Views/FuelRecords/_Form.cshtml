@@ -10,9 +10,9 @@
     </div>
 
     <div class="form-field">
-        <label asp-for="DriverID">Driver (optional)</label>
-        <select asp-for="DriverID" asp-items="ViewBag.Drivers" class="form-control">
-            <option value="">No driver assigned</option>
+        <label asp-for="DriverID">Driver</label>
+        <select asp-for="DriverID" asp-items="ViewBag.Drivers" class="form-control" required>
+            <option value="">Select driver</option>
         </select>
         <span asp-validation-for="DriverID" class="field-error"></span>
     </div>

@@ -10,7 +10,7 @@ public class ApplicationDbContext : IdentityDbContext<ApplicationUser>
         : base(options)
     {
     }
-    
+
     public DbSet<Vehicle> Vehicles { get; set; }
     public DbSet<Driver> Drivers { get; set; }
     public DbSet<VehicleDocument> VehicleDocuments { get; set; }
@@ -26,7 +26,7 @@ public class ApplicationDbContext : IdentityDbContext<ApplicationUser>
     public DbSet<MaintenanceRecord> MaintenanceRecords { get; set; }
     public DbSet<FuelRecord> FuelRecords { get; set; }
     public DbSet<Expense> Expenses { get; set; }
-    public DbSet<Payment> Payments { get; set; }
+    public DbSet<DriverComplaint> DriverComplaints { get; set; }
 
     protected override void OnModelCreating(ModelBuilder builder)
     {

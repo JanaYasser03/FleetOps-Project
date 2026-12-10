@@ -1,3 +1,4 @@
+using FleetOps.Data;
 using FleetOps.Models;
 using FleetOps.Security;
 using FleetOps.ViewModels;
@@ -13,13 +14,16 @@ public class AdminController : Controller
 {
     private readonly UserManager<ApplicationUser> _userManager;
     private readonly RoleManager<IdentityRole> _roleManager;
+    private readonly ApplicationDbContext _db;
 
     public AdminController(
         UserManager<ApplicationUser> userManager,
-        RoleManager<IdentityRole> roleManager)
+        RoleManager<IdentityRole> roleManager,
+        ApplicationDbContext db)
     {
         _userManager = userManager;
         _roleManager = roleManager;
+        _db = db;
     }
 
     [HttpGet]
@@ -40,7 +44,8 @@ public class AdminController : Controller
         {
             FleetRoles.FleetManager,
             FleetRoles.Dispatcher,
-            FleetRoles.Driver
+            FleetRoles.Driver,
+            FleetRoles.Customer
         };
 
         if (!allowedRoles.Contains(model.SelectedRole))
@@ -61,19 +66,51 @@ public class AdminController : Controller
             return View(model);
         }
 
+        var isDriver = model.SelectedRole == FleetRoles.Driver;
+        var normalizedLicense = model.LicenseNumber?.Trim();
+
+        if (isDriver && !string.IsNullOrWhiteSpace(normalizedLicense))
+        {
+            var licenseExists = await _db.Drivers
+                .AnyAsync(d => d.LicenseNumber == normalizedLicense);
+
+            if (licenseExists)
+            {
+                ModelState.AddModelError(
+                    nameof(model.LicenseNumber),
+                    "A driver with this licence number already exists.");
+
+                return View(model);
+            }
+        }
+
+        var accountType = model.SelectedRole switch
+        {
+            FleetRoles.Driver => AccountType.Driver,
+            FleetRoles.Customer => AccountType.Customer,
+            _ => AccountType.Staff
+        };
+
         var user = new ApplicationUser
         {
             UserName = model.Email,
             Email = model.Email,
             FullName = model.FullName,
-            EmailConfirmed = true
+            EmailConfirmed = true,
+            IsActive = true,
+            MustChangePassword = true,
+            AccountType = accountType
         };
+
+        await using var transaction = await _db.Database.BeginTransactionAsync();
 
         var result = await _userManager.CreateAsync(
             user, model.Password);
 
         if (!result.Succeeded)
         {
+            await transaction.RollbackAsync();
+
             foreach (var error in result.Errors)
                 ModelState.AddModelError(string.Empty, error.Description);
 
@@ -85,6 +122,7 @@ public class AdminController : Controller
 
         if (!roleResult.Succeeded)
         {
+            await transaction.RollbackAsync();
             await _userManager.DeleteAsync(user);
 
             foreach (var error in roleResult.Errors)
@@ -93,9 +131,32 @@ public class AdminController : Controller
             return View(model);
         }
 
-        TempData["Success"] = "Employee created successfully.";
+        if (isDriver)
+        {
+            var driver = new Driver
+            {
+                UserId = user.Id,
+                FullName = model.FullName.Trim(),
+                PhoneNumber = model.PhoneNumber!.Trim(),
+                Email = model.Email,
+                LicenseNumber = normalizedLicense!,
+                LicenseExpiryDate = model.LicenseExpiryDate!.Value,
+                EmploymentStatus = EmploymentStatus.Active,
+                CreatedAt = DateTime.UtcNow
+            };
 
-        return RedirectToAction(nameof(Employees));
+            _db.Drivers.Add(driver);
+            await _db.SaveChangesAsync();
+        }
+
+        await transaction.CommitAsync();
+
+        ViewBag.FullName = model.FullName;
+        ViewBag.Email = model.Email;
+        ViewBag.Role = model.SelectedRole;
+        ViewBag.Password = model.Password;
+
+        return View("EmployeeCreated");
     }
 
     [HttpGet]
@@ -135,4 +196,3 @@ public class AdminController : Controller
         return RedirectToAction(nameof(Employees));
     }
 }
-

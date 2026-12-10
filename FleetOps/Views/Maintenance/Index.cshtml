@@ -7,6 +7,7 @@
 
     var selectedVehicleId = ViewData["VehicleId"] as int?;
     var selectedStatus = ViewData["Status"] as MaintenanceStatus?;
+    var search = ViewData["Search"] as string;
 
     var vehicles = ViewData["Vehicles"] as IEnumerable<SelectListItem>
         ?? Enumerable.Empty<SelectListItem>();
@@ -30,6 +31,12 @@
 
 <article class="card">
     <form method="get" class="filters">
+        <label class="field">
+            <i data-lucide="search"></i>
+            <input name="search" value="@search"
+                   placeholder="Search description, plate or provider" />
+        </label>
+
         <label class="field">
             <select name="vehicleId">
                 <option value="">All vehicles</option>

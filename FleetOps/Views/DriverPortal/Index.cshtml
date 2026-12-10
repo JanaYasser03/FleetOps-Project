@@ -1,0 +1,224 @@
+@using FleetOps.Helpers
+@model FleetOps.ViewModels.DriverDashboardViewModel
+@{
+    ViewData["Title"] = "My dashboard";
+    ViewData["Section"] = "Dashboard";
+    var d = Model.Driver;
+    var cur = Model.Current?.Delivery;
+    var v = Model.Vehicle;
+    var nothingToday = Model.TodayList.Count == 0 && cur == null;
+}
+<partial name="_FleetPageStart" />
+
+<section class="page-head">
+    <div>
+        <h1>Welcome, @d.FullName</h1>
+        <div class="sub">
+            <span>@Model.Today.ToString("dddd, d MMMM yyyy", System.Globalization.CultureInfo.GetCultureInfo("en-US"))</span>
+            <span class="status @StatusStyle.For(d.EmploymentStatus)">@d.EmploymentStatus.GetDisplayName()</span>
+        </div>
+    </div>
+    <div class="actions">
+        <a class="btn primary" asp-action="ReportIssue"><i data-lucide="alert-triangle"></i>Report an issue</a>
+    </div>
+</section>
+
+@if (d.IsLicenseExpired)
+{
+    <div class="banner bad" role="alert"><i data-lucide="octagon-alert"></i><span>Your licence expired on @d.LicenseExpiryDate.ToString("dd MMM yyyy"). You cannot start deliveries until it is renewed.</span></div>
+}
+else if (d.IsLicenseExpiringSoon)
+{
+    <div class="banner warn" role="alert"><i data-lucide="alert-triangle"></i><span>Your licence expires in @Model.LicenseDaysLeft day@(Model.LicenseDaysLeft == 1 ? "" : "s") (@d.LicenseExpiryDate.ToString("dd MMM yyyy")). Please renew it soon.</span></div>
+}
+
+<section class="stats">
+    <article class="card stat">
+        <div class="stat-top">Today's deliveries <span class="tile"><i data-lucide="package"></i></span></div>
+        <strong>@Model.TodayCount</strong>
+    </article>
+    <article class="card stat">
+        <div class="stat-top">Completed today <span class="tile cyan"><i data-lucide="package-check"></i></span></div>
+        <strong>@Model.CompletedToday</strong>
+    </article>
+    <article class="card stat">
+        <div class="stat-top">Remaining <span class="tile yellow"><i data-lucide="timer"></i></span></div>
+        <strong>@Model.Remaining</strong>
+    </article>
+    <article class="card stat">
+        <div class="stat-top">Today's shift <span class="tile grey"><i data-lucide="calendar-clock"></i></span></div>
+        @if (Model.TodayShift != null)
+        {
+            <strong style="font-size:24px">@Model.TodayShift.StartTime.ToString("HH:mm") - @Model.TodayShift.EndTime.ToString("HH:mm")</strong>
+        }
+        else
+        {
+            <strong style="font-size:24px">No shift</strong>
+        }
+    </article>
+</section>
+
+<section class="portal-grid">
+    <div class="portal-stack">
+
+        @if (nothingToday)
+        {
+            <article class="card">
+                <div class="empty-state">
+                    <span class="tile"><i data-lucide="coffee"></i></span>
+                    <h3>No delivery assigned today</h3>
+                    <p>Enjoy the quiet. New assignments will show up here.</p>
+                </div>
+            </article>
+        }
+        else
+        {
+            <article class="card">
+                <div class="card-head"><div><h3>Current delivery</h3><p>@(cur == null ? "Nothing to deliver right now" : DeliveryDisplay.Number(cur.DeliveryId))</p></div>
+                    @if (cur != null) { <span class="status @DeliveryStatusStyle.For(cur.Status)">@cur.Status.GetDisplayName()</span> }
+                </div>
+                @if (cur == null)
+                {
+                    <div class="empty-state">All of today's deliveries are done.</div>
+                }
+                else
+                {
+                    var weight = cur.Items.Sum(i => i.UnitWeight * i.Quantity);
+                    <div class="route-line">
+                        <div><span class="tile"><i data-lucide="map-pin"></i></span><span><small>Pickup</small><b>@cur.PickupAddress</b></span></div>
+                        <div><span class="tile cyan"><i data-lucide="flag"></i></span><span><small>Drop-off</small><b>@cur.DeliveryAddress</b></span></div>
+                    </div>
+                    <dl class="kv">
+                        <div><dt>Customer</dt><dd>@cur.Customer?.FullName</dd></div>
+                        <div><dt>Phone</dt><dd>@if (cur.Customer != null) { <a class="link" href="tel:@cur.Customer.PhoneNumber">@cur.Customer.PhoneNumber</a> }</dd></div>
+                        <div class="wide"><dt>Items</dt><dd>@(cur.Items.Any() ? string.Join(", ", cur.Items.Select(i => $"{i.ItemName} x{i.Quantity}")) : "-")</dd></div>
+                        <div><dt>Weight</dt><dd>@(weight > 0 ? weight.ToString("0.##") : cur.RequiredCapacity.ToString("0.##")) kg</dd></div>
+                        <div><dt>Priority</dt><dd>@cur.Priority.GetDisplayName()</dd></div>
+                        <div><dt>Scheduled</dt><dd>@cur.ScheduledDate.ToString("HH:mm")</dd></div>
+                    </dl>
+
+                    <div class="action-row">
+                        @if (cur.Status == DeliveryStatus.Assigned)
+                        {
+                            <form asp-action="Start" asp-route-id="@cur.DeliveryId" method="post">
+                                <button class="btn primary lg" type="submit"><i data-lucide="play"></i>Start delivery</button>
+                            </form>
+                        }
+                        else if (cur.Status == DeliveryStatus.InTransit)
+                        {
+                            <form asp-action="Deliver" asp-route-id="@cur.DeliveryId" method="post">
+                                <button class="btn primary lg" type="submit"><i data-lucide="check"></i>Mark delivered</button>
+                            </form>
+                        }
+                    </div>
+
+                    @if (cur.Status == DeliveryStatus.InTransit)
+                    {
+                        <details class="fail-box">
+                            <summary>Mark failed</summary>
+                            <form asp-action="Fail" asp-route-id="@cur.DeliveryId" method="post">
+                                <label for="reason"><small>Why could the delivery not be completed? (required)</small></label>
+                                <textarea id="reason" name="reason" class="form-control" maxlength="500" required></textarea>
+                                <button class="btn danger lg" type="submit"><i data-lucide="x"></i>Mark failed</button>
+                            </form>
+                        </details>
+                    }
+                }
+            </article>
+
+            <article class="card">
+                <div class="card-head"><div><h3>Today's deliveries</h3><p>In time order</p></div></div>
+                <ul class="dlist">
+                    @foreach (var a in Model.TodayList)
+                    {
+                        var t = a.Delivery!;
+                        <li>
+                            <span class="time">@t.ScheduledDate.ToString("HH:mm")</span>
+                            <div class="body"><b>@t.Customer?.FullName</b><small>@t.PickupAddress to @t.DeliveryAddress</small></div>
+                            <span class="status @DeliveryStatusStyle.For(t.Status)">@t.Status.GetDisplayName()</span>
+                        </li>
+                    }
+                </ul>
+            </article>
+        }
+
+        <article class="card">
+            <div class="card-head"><div><h3>Delivery history</h3><p>Your last 10 completed deliveries</p></div></div>
+            @if (!Model.History.Any())
+            {
+                <div class="empty-state">No completed deliveries yet.</div>
+            }
+            else
+            {
+                <div class="table-scroll">
+                    <table class="data-table">
+                        <thead><tr><th>Delivery</th><th>Customer</th><th>Completed</th></tr></thead>
+                        <tbody>
+                        @foreach (var h in Model.History)
+                        {
+                            <tr>
+                                <td><b>@DeliveryDisplay.Number(h.DeliveryId)</b></td>
+                                <td>@h.Delivery?.Customer?.FullName<small>@h.Delivery?.DeliveryAddress</small></td>
+                                <td>@(h.CompletedAt?.ToLocalTime().ToString("dd MMM, HH:mm"))</td>
+                            </tr>
+                        }
+                        </tbody>
+                    </table>
+                </div>
+            }
+        </article>
+    </div>
+
+    <div class="portal-stack">
+        <article class="card">
+            <div class="card-head"><div><h3>My vehicle</h3></div>
+                @if (v != null) { <span class="status @StatusStyle.For(v.Status)">@v.Status.GetDisplayName()</span> }
+            </div>
+            @if (v == null)
+            {
+                <div class="empty-state">No vehicle assigned today.</div>
+            }
+            else
+            {
+                <dl class="kv">
+                    <div><dt>Plate</dt><dd>@v.PlateNumber</dd></div>
+                    <div><dt>Type</dt><dd>@v.Make @v.Model (@v.FuelType.GetDisplayName())</dd></div>
+                    <div><dt>Capacity</dt><dd>@v.Capacity.ToString("0.##") kg</dd></div>
+                    <div><dt>Year</dt><dd>@v.Year</dd></div>
+                </dl>
+            }
+        </article>
+
+        <article class="card">
+            <div class="card-head"><div><h3>My shifts</h3><p>Today and upcoming</p></div><a class="link" asp-action="Shifts">All<i data-lucide="arrow-up-right"></i></a></div>
+            @if (!Model.Shifts.Any())
+            {
+                <div class="empty-state">No upcoming shifts.</div>
+            }
+            else
+            {
+                <ul class="dlist">
+                    @foreach (var s in Model.Shifts)
+                    {
+                        <li>
+                            <div class="body"><b>@s.StartTime.ToString("ddd dd MMM")</b><small>@s.StartTime.ToString("HH:mm") - @s.EndTime.ToString("HH:mm")</small></div>
+                            <span class="status @StatusStyle.For(s.Status)">@s.Status.GetDisplayName()</span>
+                        </li>
+                    }
+                </ul>
+            }
+        </article>
+
+        <article class="card">
+            <div class="card-head"><div><h3>Licence</h3></div>
+                @if (d.IsLicenseExpired) { <span class="chip expired">Expired</span> }
+                else if (d.IsLicenseExpiringSoon) { <span class="chip warn">Expiring soon</span> }
+                else { <span class="chip violet">Valid</span> }
+            </div>
+            <dl class="kv">
+                <div><dt>Licence number</dt><dd>@d.LicenseNumber</dd></div>
+                <div><dt>Expiry date</dt><dd>@d.LicenseExpiryDate.ToString("dd MMM yyyy")</dd></div>
+            </dl>
+        </article>
+    </div>
+</section>

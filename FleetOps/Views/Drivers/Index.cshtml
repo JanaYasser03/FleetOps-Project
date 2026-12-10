@@ -1,4 +1,5 @@
 @using FleetOps.Helpers
+@using FleetOps.Security
 @model IEnumerable<Driver>
 @{
     ViewData["Title"] = "Drivers";
@@ -13,9 +14,12 @@
         <h1>Drivers</h1>
         <p>Profiles, licences and availability for every driver.</p>
     </div>
-    <div class="actions">
-        <a class="btn primary" asp-action="Create"><i data-lucide="plus"></i>Add driver</a>
-    </div>
+    @if (!User.IsInRole(FleetRoles.Admin))
+    {
+        <div class="actions">
+            <a class="btn primary" asp-action="Create"><i data-lucide="plus"></i>Add driver</a>
+        </div>
+    }
 </section>
 
 <article class="card">

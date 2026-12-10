@@ -6,11 +6,11 @@ using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.Rendering;
 using Microsoft.EntityFrameworkCore;
-using System.Security.Claims;
+using FleetOps.Security;
 
 namespace FleetOps.Controllers;
 
-[Authorize(Roles = FleetRoles.Admin + "," +FleetRoles.FleetManager + "," +FleetRoles.Dispatcher)]
+[Authorize(Roles = FleetRoles.StaffRoles)]
 public class DeliveriesController : Controller
 {
     private readonly ApplicationDbContext _context;

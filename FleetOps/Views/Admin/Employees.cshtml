@@ -1,0 +1,71 @@
+@model IEnumerable<FleetOps.Models.ApplicationUser>
+@{
+    ViewData["Title"] = "Employees";
+    ViewData["Section"] = "Administration";
+}
+<partial name="_FleetPageStart" />
+
+<section class="page-head">
+    <div>
+        <h1>Employees</h1>
+        <p>Manage user accounts, status, and create new employee or driver accounts.</p>
+    </div>
+    <div class="actions">
+        <a class="btn primary" asp-action="CreateEmployee"><i data-lucide="user-plus"></i>Create account</a>
+    </div>
+</section>
+
+<article class="card">
+    @if (!Model.Any())
+    {
+        <div class="empty-state">No employee accounts found.</div>
+    }
+    else
+    {
+        <div class="table-scroll">
+            <table class="data-table">
+                <thead>
+                    <tr>
+                        <th>Full name</th>
+                        <th>Email</th>
+                        <th>Account type</th>
+                        <th>Created</th>
+                        <th>Status</th>
+                        <th></th>
+                    </tr>
+                </thead>
+                <tbody>
+                @foreach (var emp in Model)
+                {
+                    <tr>
+                        <td>
+                            <b>@emp.FullName</b>
+                            @if (!string.IsNullOrWhiteSpace(emp.PhoneNumber))
+                            {
+                                <small>@emp.PhoneNumber</small>
+                            }
+                        </td>
+                        <td>@emp.Email</td>
+                        <td><span class="chip">@emp.AccountType</span></td>
+                        <td>@emp.CreatedAt.ToString("dd MMM yyyy")</td>
+                        <td>
+                            <span class="status @(emp.IsActive ? "done" : "muted")">
+                                @(emp.IsActive ? "Active" : "Inactive")
+                            </span>
+                        </td>
+                        <td>
+                            <div class="row-actions">
+                                <form asp-controller="Admin" asp-action="ToggleStatus" asp-route-id="@emp.Id" method="post" class="inline-form">
+                                    <button type="submit" class="btn sm @(emp.IsActive ? "" : "primary")">
+                                        @(emp.IsActive ? "Deactivate" : "Activate")
+                                    </button>
+                                </form>
+                            </div>
+                        </td>
+                    </tr>
+                }
+                </tbody>
+            </table>
+        </div>
+    }
+</article>

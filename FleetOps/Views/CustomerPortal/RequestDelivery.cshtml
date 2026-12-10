@@ -1,0 +1,61 @@
+@using FleetOps.Helpers
+@model FleetOps.ViewModels.RequestDeliveryViewModel
+@{
+    ViewData["Title"] = "Request a delivery";
+    ViewData["Section"] = "Request a delivery";
+}
+<partial name="_FleetPageStart" />
+
+<section class="page-head">
+    <div class="back">
+        <a class="icon-btn" asp-action="Index" aria-label="Back"><i data-lucide="arrow-left"></i></a>
+        <div><h1>Request a delivery</h1><p>Tell us what to move and where. We will assign a driver.</p></div>
+    </div>
+</section>
+
+<article class="card">
+    <form method="post" asp-action="RequestDelivery">
+        <div class="form-grid">
+            <div class="form-field">
+                <label asp-for="PickupAddress"></label>
+                <input asp-for="PickupAddress" class="form-control" />
+                <span asp-validation-for="PickupAddress" class="field-error"></span>
+            </div>
+            <div class="form-field">
+                <label asp-for="DeliveryAddress"></label>
+                <input asp-for="DeliveryAddress" class="form-control" />
+                <span asp-validation-for="DeliveryAddress" class="field-error"></span>
+            </div>
+            <div class="form-field">
+                <label asp-for="ScheduledDate"></label>
+                <input asp-for="ScheduledDate" type="datetime-local" class="form-control" />
+                <span asp-validation-for="ScheduledDate" class="field-error"></span>
+            </div>
+            <div class="form-field">
+                <label asp-for="Priority"></label>
+                <select asp-for="Priority" asp-items="Html.GetEnumSelectList<DeliveryPriority>()" class="form-control"></select>
+            </div>
+            <div class="form-field wide">
+                <label asp-for="ItemName"></label>
+                <input asp-for="ItemName" class="form-control" placeholder="For example: 10 boxes of documents" />
+                <span asp-validation-for="ItemName" class="field-error"></span>
+            </div>
+            <div class="form-field">
+                <label asp-for="Quantity"></label>
+                <input asp-for="Quantity" type="number" min="1" class="form-control" />
+                <span asp-validation-for="Quantity" class="field-error"></span>
+            </div>
+            <div class="form-field">
+                <label asp-for="TotalWeight"></label>
+                <input asp-for="TotalWeight" type="number" step="0.01" min="0.01" class="form-control" />
+                <span asp-validation-for="TotalWeight" class="field-error"></span>
+            </div>
+        </div>
+        <div class="form-actions">
+            <button class="btn primary" type="submit">Send request</button>
+            <a class="btn" asp-action="Index">Cancel</a>
+        </div>
+    </form>
+</article>
+
+@section Scripts { <partial name="_FleetScripts" /> }

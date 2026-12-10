@@ -1,63 +1,128 @@
-﻿@model IEnumerable<FleetOps.Models.Delivery>
-
+﻿@using FleetOps.Helpers
+@model FleetOps.ViewModels.CustomerDashboardViewModel
 @{
-    ViewData["Title"] = "My Deliveries";
+    ViewData["Title"] = "My dashboard";
+    ViewData["Section"] = "Dashboard";
+    var cur = Model.Current;
+    var steps = new[] { "Pending", "Assigned", "In transit", "Delivered" };
+    var step = cur == null ? 0 : DeliveryDisplay.Step(cur.Status);
 }
+<partial name="_FleetPageStart" />
 
-<div class="container mt-4">
-    <div class="d-flex justify-content-between align-items-center mb-4">
-        <div>
-            <h2>My Deliveries</h2>
-            <p class="text-muted">View and track your delivery requests.</p>
-        </div>
-        <a asp-action="Create" class="btn btn-primary">Request a Delivery</a>
+<section class="page-head">
+    <div>
+        <h1>Welcome, @Model.Customer.FullName</h1>
+        <p>Here is what is happening with your deliveries.</p>
     </div>
+    <div class="actions">
+        <a class="btn primary" asp-action="RequestDelivery"><i data-lucide="plus"></i>Request a delivery</a>
+    </div>
+</section>
 
-    @if (TempData["Success"] != null)
-    {
-        <div class="alert alert-success">@TempData["Success"]</div>
-    }
-
-    @if (!Model.Any())
-    {
-        <div class="alert alert-info">
-            You haven't requested any deliveries yet.
+@if (Model.Total == 0)
+{
+    <article class="card">
+        <div class="empty-state">
+            <span class="tile"><i data-lucide="package"></i></span>
+            <h3>No deliveries yet</h3>
+            <p>When you request your first delivery, you can follow it here.</p>
+            <a class="btn primary" asp-action="RequestDelivery"><i data-lucide="plus"></i>Request a delivery</a>
         </div>
-    }
-    else
-    {
-        <div class="table-responsive">
-            <table class="table table-hover align-middle">
-                <thead>
-                    <tr>
-                        <th>Delivery ID</th>
-                        <th>Pickup</th>
-                        <th>Destination</th>
-                        <th>Scheduled Date</th>
-                        <th>Status</th>
-                        <th></th>
-                    </tr>
-                </thead>
-                <tbody>
-                    @foreach (var delivery in Model)
+    </article>
+}
+else
+{
+    <section class="stats">
+        <article class="card stat">
+            <div class="stat-top">Active deliveries <span class="tile cyan"><i data-lucide="truck"></i></span></div>
+            <strong>@Model.Active</strong>
+            <div class="stat-sub">Pending, assigned or on the road</div>
+        </article>
+        <article class="card stat">
+            <div class="stat-top">Delivered <span class="tile"><i data-lucide="package-check"></i></span></div>
+            <strong>@Model.Delivered</strong>
+            <div class="stat-sub">Completed deliveries</div>
+        </article>
+        <article class="card stat">
+            <div class="stat-top">Cancelled <span class="tile grey"><i data-lucide="package-x"></i></span></div>
+            <strong>@Model.Cancelled</strong>
+            <div class="stat-sub">Cancelled or failed</div>
+        </article>
+        <article class="card stat">
+            <div class="stat-top">Total deliveries <span class="tile yellow"><i data-lucide="layers"></i></span></div>
+            <strong>@Model.Total</strong>
+            <div class="stat-sub">All time</div>
+        </article>
+    </section>
+
+    <section class="portal-grid">
+        <div class="portal-stack">
+            <article class="card">
+                <div class="card-head">
+                    <div><h3>Current delivery</h3><p>Your latest active delivery</p></div>
+                    @if (cur != null)
                     {
-                        <tr>
-                            <td>#@delivery.DeliveryId</td>
-                            <td>@delivery.PickupAddress</td>
-                            <td>@delivery.DeliveryAddress</td>
-                            <td>@delivery.ScheduledDate.ToString("dd MMM yyyy")</td>
-                            <td><span class="badge bg-secondary">@delivery.Status</span></td>
-                            <td>
-                                <a asp-action="Track"
-                                   asp-route-id="@delivery.DeliveryId"
-                                   class="btn btn-sm btn-outline-primary">
-                                    Track
-                                </a>
-                            </td>
-                        </tr>
+                        <a class="link" asp-action="Details" asp-route-id="@cur.DeliveryId">Details<i data-lucide="arrow-up-right"></i></a>
                     }
-                </tbody>
-            </table>
+                </div>
+                @if (cur == null)
+                {
+                    <div class="empty-state">You have no active delivery right now.</div>
+                }
+                else
+                {
+                    <ol class="steps" aria-label="Delivery progress">
+                        @for (var i = 0; i < steps.Length; i++)
+                        {
+                            <li class="@(i < step ? "done" : i == step ? "now" : "")" aria-current="@(i == step ? "step" : null)">@steps[i]</li>
+                        }
+                    </ol>
+                    <div class="route-line">
+                        <div><span class="tile"><i data-lucide="map-pin"></i></span><span><small>Pickup</small><b>@cur.PickupAddress</b></span></div>
+                        <div><span class="tile cyan"><i data-lucide="flag"></i></span><span><small>Drop-off</small><b>@cur.DeliveryAddress</b></span></div>
+                    </div>
+                    <dl class="kv">
+                        <div><dt>Delivery</dt><dd>@DeliveryDisplay.Number(cur.DeliveryId)</dd></div>
+                        <div><dt>Scheduled</dt><dd>@cur.ScheduledDate.ToString("ddd dd MMM, HH:mm")</dd></div>
+                        <div><dt>Driver</dt><dd>@(Model.CurrentAssignment?.Driver?.FullName ?? "Not assigned yet")</dd></div>
+                        <div><dt>Vehicle</dt><dd>@(Model.CurrentAssignment?.Vehicle != null ? $"{Model.CurrentAssignment.Vehicle.PlateNumber} - {Model.CurrentAssignment.Vehicle.Make} {Model.CurrentAssignment.Vehicle.Model}" : "Not assigned yet")</dd></div>
+                    </dl>
+                }
+            </article>
+
+            <article class="card">
+                <div class="card-head">
+                    <div><h3>Recent deliveries</h3><p>Your last 10 deliveries</p></div>
+                    <a class="link" asp-action="Deliveries">View all<i data-lucide="arrow-up-right"></i></a>
+                </div>
+                <div class="table-scroll">
+                    <table class="data-table">
+                        <thead><tr><th>Delivery</th><th>Pickup to drop-off</th><th>Date</th><th>Status</th><th></th></tr></thead>
+                        <tbody>
+                        @foreach (var d in Model.Recent)
+                        {
+                            <tr>
+                                <td><b>@DeliveryDisplay.Number(d.DeliveryId)</b></td>
+                                <td>@d.PickupAddress<small>to @d.DeliveryAddress</small></td>
+                                <td>@d.ScheduledDate.ToString("dd MMM yyyy")</td>
+                                <td><span class="status @DeliveryStatusStyle.For(d.Status)">@d.Status.GetDisplayName()</span></td>
+                                <td><a class="btn sm" asp-action="Details" asp-route-id="@d.DeliveryId">View</a></td>
+                            </tr>
+                        }
+                        </tbody>
+                    </table>
+                </div>
+            </article>
         </div>
-    }
+
+        <article class="card">
+            <div class="card-head"><div><h3>Quick actions</h3><p>Things you do most</p></div></div>
+            <div class="quick">
+                <a asp-action="RequestDelivery"><span class="tile"><i data-lucide="plus"></i></span>Request a delivery</a>
+                <a asp-action="Deliveries"><span class="tile cyan"><i data-lucide="package"></i></span>My deliveries</a>
+                <a asp-controller="Profile" asp-action="Index"><span class="tile yellow"><i data-lucide="user-round"></i></span>My profile</a>
+            </div>
+        </article>
+    </section>
+}
 </div>

@@ -1,10 +1,9 @@
 ﻿using System.ComponentModel.DataAnnotations;
 
-namespace FleetOps.Models.ViewModels;
+namespace FleetOps.ViewModels;
 
 public class ForgotPasswordViewModel
 {
-    [Required]
-    [EmailAddress]
+    [Required, EmailAddress]
     public string Email { get; set; } = string.Empty;
 }
