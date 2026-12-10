@@ -72,6 +72,9 @@ public class DeliveriesController : Controller
         if (!await _context.Customers.AnyAsync(c => c.CustomerId == delivery.CustomerId))
             ModelState.AddModelError(nameof(Delivery.CustomerId), "Choose a customer.");
 
+        if (DateOnly.FromDateTime(delivery.ScheduledDate) < FleetRules.Today)
+            ModelState.AddModelError(nameof(Delivery.ScheduledDate), "Choose today or a later date.");
+
         if (!ModelState.IsValid)
         {
             await LoadCustomersAsync(delivery.CustomerId);
@@ -127,6 +130,9 @@ public class DeliveriesController : Controller
 
         if (!await _context.Customers.AnyAsync(c => c.CustomerId == delivery.CustomerId))
             ModelState.AddModelError(nameof(Delivery.CustomerId), "Choose a customer.");
+
+        if (DateOnly.FromDateTime(delivery.ScheduledDate) < FleetRules.Today)
+            ModelState.AddModelError(nameof(Delivery.ScheduledDate), "Choose today or a later date.");
 
         if (!ModelState.IsValid)
         {
