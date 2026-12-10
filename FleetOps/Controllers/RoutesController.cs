@@ -109,6 +109,12 @@ public class RoutesController : Controller
         if (route == null)
             return NotFound();
 
+        if (!ModelState.IsValid)
+        {
+            TempData["Error"] = "Choose a stop type from the list.";
+            return RedirectToAction(nameof(Details), new { id = routeId });
+        }
+
         if (string.IsNullOrWhiteSpace(location))
         {
             TempData["Error"] = "Enter a stop location.";
