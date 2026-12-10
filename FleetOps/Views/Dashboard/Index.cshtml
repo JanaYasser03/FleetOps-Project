@@ -82,6 +82,15 @@
             <div class="stat-foot">Open or in review</div>
         </article>
     }
+
+    @if (Model.IsAdmin || Model.IsFleetManager)
+    {
+        <article class="card stat">
+            <div class="stat-top">Cost this month <span class="tile cyan"><i data-lucide="wallet"></i></span></div>
+            <strong>@Model.MonthlyCostTotal.ToString("N2")</strong>
+            <div class="stat-foot">Recorded expenses</div>
+        </article>
+    }
 </section>
 
 <section class="grid">

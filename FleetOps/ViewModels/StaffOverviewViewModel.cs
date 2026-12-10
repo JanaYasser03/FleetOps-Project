@@ -31,6 +31,9 @@ public class StaffOverviewViewModel
     public int MaintenanceDueNext7Days { get; set; }
     public int OverdueMaintenanceCount { get; set; }
 
+    // Cost metrics (Admin / FleetManager only)
+    public decimal MonthlyCostTotal { get; set; }
+
     // Dispatch / complaint metrics
     public int OpenComplaintsCount { get; set; }
     public int UnassignedPendingCount { get; set; }
