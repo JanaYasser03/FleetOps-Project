@@ -145,7 +145,10 @@ namespace FleetOps.Migrations
 
                     b.HasKey("CustomerId");
 
-                    b.HasIndex("ApplicationUserId")
+                    b.HasIndex("PhoneNumber")
+                        .IsUnique();
+
+                    b.HasIndex("UserId")
                         .IsUnique()
                         .HasFilter("[ApplicationUserId] IS NOT NULL");
 
