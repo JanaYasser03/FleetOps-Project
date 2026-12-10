@@ -75,6 +75,9 @@ public class RoutesController : Controller
             ModelState.AddModelError(nameof(Route.DeliveryId), "This delivery already has a route.");
         }
 
+        if (estimatedMinutes < 0 || estimatedMinutes > 1439)
+            ModelState.AddModelError("estimatedMinutes", "Estimated minutes must be between 0 and 1439 (23 hours 59 minutes), because a route cannot last 24 hours or more.");
+
         if (!ModelState.IsValid)
         {
             ViewData["EstimatedMinutes"] = estimatedMinutes;
