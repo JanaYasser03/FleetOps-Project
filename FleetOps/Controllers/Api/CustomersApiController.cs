@@ -74,10 +74,18 @@ public class CustomersApiController : ControllerBase
     {
         if (!ModelState.IsValid) return ValidationProblem(ModelState);
 
+        var phone = input.PhoneNumber.Trim();
+
+        if (await _db.Customers.AnyAsync(c => c.PhoneNumber == phone))
+        {
+            ModelState.AddModelError(nameof(CustomerApiRequest.PhoneNumber), "A customer with this phone number already exists.");
+            return ValidationProblem(ModelState);
+        }
+
         var customer = new Customer
         {
             FullName = input.FullName.Trim(),
-            PhoneNumber = input.PhoneNumber.Trim(),
+            PhoneNumber = phone,
             Email = string.IsNullOrWhiteSpace(input.Email) ? null : input.Email.Trim(),
             Address = input.Address.Trim(),
             CreatedAt = DateTime.UtcNow
@@ -100,8 +108,16 @@ public class CustomersApiController : ControllerBase
 
         if (!ModelState.IsValid) return ValidationProblem(ModelState);
 
+        var phone = input.PhoneNumber.Trim();
+
+        if (await _db.Customers.AnyAsync(c => c.CustomerId != id && c.PhoneNumber == phone))
+        {
+            ModelState.AddModelError(nameof(CustomerApiRequest.PhoneNumber), "A customer with this phone number already exists.");
+            return ValidationProblem(ModelState);
+        }
+
         customer.FullName = input.FullName.Trim();
-        customer.PhoneNumber = input.PhoneNumber.Trim();
+        customer.PhoneNumber = phone;
         customer.Email = string.IsNullOrWhiteSpace(input.Email) ? null : input.Email.Trim();
         customer.Address = input.Address.Trim();
 

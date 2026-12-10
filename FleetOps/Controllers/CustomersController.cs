@@ -48,6 +48,13 @@ public class CustomersController : Controller
         customer.PhoneNumber = customer.PhoneNumber.Trim();
         customer.Email = string.IsNullOrWhiteSpace(customer.Email) ? null : customer.Email.Trim();
         customer.Address = customer.Address.Trim();
+
+        if (await _context.Customers.AnyAsync(c => c.PhoneNumber == customer.PhoneNumber))
+        {
+            ModelState.AddModelError(nameof(Customer.PhoneNumber), "A customer with this phone number already exists.");
+            return View(customer);
+        }
+
         customer.CreatedAt = DateTime.UtcNow;
 
         _context.Customers.Add(customer);
@@ -85,8 +92,16 @@ public class CustomersController : Controller
         var saved = await _context.Customers.FindAsync(id);
         if (saved == null) return NotFound();
 
+        var phone = customer.PhoneNumber.Trim();
+
+        if (await _context.Customers.AnyAsync(c => c.CustomerId != id && c.PhoneNumber == phone))
+        {
+            ModelState.AddModelError(nameof(Customer.PhoneNumber), "A customer with this phone number already exists.");
+            return View(customer);
+        }
+
         saved.FullName = customer.FullName.Trim();
-        saved.PhoneNumber = customer.PhoneNumber.Trim();
+        saved.PhoneNumber = phone;
         saved.Email = string.IsNullOrWhiteSpace(customer.Email) ? null : customer.Email.Trim();
         saved.Address = customer.Address.Trim();
 
