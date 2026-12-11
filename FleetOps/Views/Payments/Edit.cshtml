@@ -44,11 +44,11 @@
                 <select asp-for="Status" asp-items="Html.GetEnumSelectList<FleetOps.Models.PaymentStatus>()" class="form-control"></select>
             </div>
             <div class="form-field">
-                <label asp-for="PaymentDate"></label>
+                <label asp-for="PaymentDate">Payment date</label>
                 <input asp-for="PaymentDate" type="date" class="form-control" />
             </div>
             <div class="form-field">
-                <label asp-for="TransactionReference"></label>
+                <label asp-for="TransactionReference">Transaction reference</label>
                 <input asp-for="TransactionReference" class="form-control" />
             </div>
             <div class="form-field wide">
