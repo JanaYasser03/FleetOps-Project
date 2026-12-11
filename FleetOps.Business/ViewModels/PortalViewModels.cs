@@ -20,6 +20,18 @@ public class CustomerDashboardViewModel
     public List<Delivery> Recent { get; set; } = new();
 }
 
+public class ConfirmRequestViewModel
+{
+    /// <summary>The request the customer just filled in, shown back to them before paying.</summary>
+    public RequestDeliveryViewModel Request { get; set; } = new();
+
+    /// <summary>Price of the chosen governorate, from the GovernoratePrices configuration.</summary>
+    public decimal Price { get; set; }
+
+    /// <summary>How the customer pays.</summary>
+    public PaymentMethod Method { get; set; } = PaymentMethod.Cash;
+}
+
 public class RequestDeliveryViewModel
 {
     [Required, StringLength(300)]

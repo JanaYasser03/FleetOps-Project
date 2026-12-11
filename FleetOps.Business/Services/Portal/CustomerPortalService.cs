@@ -29,6 +29,16 @@ public interface ICustomerPortalService
         RequestDeliveryViewModel model,
         string userId);
 
+    /// <summary>
+    /// Creates the delivery and its Paid payment together, so a customer request only becomes a
+    /// live order once it is paid for. Returns null when the governorate has no price.
+    /// </summary>
+    Task<int?> SubmitPaidRequestAsync(
+        Customer customer,
+        RequestDeliveryViewModel model,
+        PaymentMethod method,
+        string userId);
+
     Task<bool> SubmitPaymentAsync(
         int customerId,
         int deliveryId,
@@ -53,13 +63,16 @@ public class CustomerPortalService : ICustomerPortalService
 
     private readonly ApplicationDbContext _db;
     private readonly IDeliveryService _deliveries;
+    private readonly IDeliveryPricing _pricing;
 
     public CustomerPortalService(
         ApplicationDbContext db,
-        IDeliveryService deliveries)
+        IDeliveryService deliveries,
+        IDeliveryPricing pricing)
     {
         _db = db;
         _deliveries = deliveries;
+        _pricing = pricing;
     }
 
     public async Task<Customer?> GetCustomerAsync(ApplicationUser user)
@@ -232,6 +245,63 @@ public class CustomerPortalService : ICustomerPortalService
         };
 
         return await _deliveries.CreateAsync(delivery, userId);
+    }
+
+    public async Task<int?> SubmitPaidRequestAsync(
+        Customer customer,
+        RequestDeliveryViewModel model,
+        PaymentMethod method,
+        string userId)
+    {
+        if (!Enum.IsDefined(typeof(PaymentMethod), method))
+            return null;
+
+        // The price comes from the governorate, checked again here so a tampered form cannot submit for free.
+        var price = _pricing.PriceFor(model.Governorate);
+
+        if (price == null || price <= 0)
+            return null;
+
+        var quantity = Math.Max(1, model.Quantity);
+        var totalWeight = model.TotalWeight ?? 0m;
+
+        var delivery = new Delivery
+        {
+            CustomerId = customer.CustomerId,
+            PickupAddress = model.PickupAddress.Trim(),
+            DeliveryAddress = model.DeliveryAddress.Trim(),
+            ScheduledDate = model.ScheduledDate ?? DateTime.Today,
+            Priority = model.Priority,
+            Governorate = model.Governorate.Trim(),
+            RequiredCapacity = totalWeight,
+            DurationHours = DeliveryService.DefaultDurationHours,
+
+            Items =
+            {
+                new DeliveryItem
+                {
+                    ItemName = model.ItemName.Trim(),
+                    Quantity = quantity,
+                    UnitWeight = Math.Round(totalWeight / quantity, 3)
+                }
+            }
+        };
+
+        var id = await _deliveries.CreateAsync(delivery, userId);
+
+        _db.Payments.Add(new Payment
+        {
+            DeliveryId = id,
+            Amount = price.Value,
+            Method = method,
+            Status = PaymentStatus.Paid,
+            PaymentDate = DateTime.UtcNow,
+            RecordedByUserId = userId
+        });
+
+        await _db.SaveChangesAsync();
+
+        return id;
     }
 
     public async Task<bool> SubmitPaymentAsync(
