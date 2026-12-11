@@ -1,4 +1,4 @@
-﻿@using FleetOps.Helpers
+@using FleetOps.Helpers
 @model Route
 @{
     ViewData["Title"] = "Route for delivery #" + Model.DeliveryId;
@@ -25,8 +25,8 @@
 
 <article class="card">
     <dl class="facts-grid">
-        <div><dt>Estimated distance</dt><dd>@Model.EstimatedDistance km</dd></div>
-        <div><dt>Estimated duration</dt><dd>@((int)Model.EstimatedDuration.TotalMinutes) min</dd></div>
+        <div><dt>Estimated distance</dt><dd>@(Model.EstimatedDistance > 0 ? Model.EstimatedDistance.ToString("0.##") + " km" : "-")</dd></div>
+        <div><dt>Estimated duration</dt><dd>@(Model.EstimatedDuration > TimeSpan.Zero ? (int)Model.EstimatedDuration.TotalMinutes + " min" : "-")</dd></div>
         <div><dt>Created</dt><dd>@Model.CreatedAt.ToString("dd MMM yyyy, HH:mm")</dd></div>
     </dl>
 </article>

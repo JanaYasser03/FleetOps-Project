@@ -112,6 +112,10 @@ public class DeliveryService : IDeliveryService
             Notes = "Delivery created"
         });
 
+        // Every delivery starts with a route built from its two addresses, so the route pages are
+        // never empty and nothing can create a delivery without one.
+        delivery.Route ??= DeliveryRouteFactory.CreateFor(delivery);
+
         _db.Deliveries.Add(delivery);
         await _db.SaveChangesAsync();
         return delivery.DeliveryId;

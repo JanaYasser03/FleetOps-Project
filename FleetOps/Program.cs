@@ -156,6 +156,22 @@ using (var scope = app.Services.CreateScope())
         app.Logger.LogInformation(
             "Priced {Count} deliveries from their governorate.", priced);
     }
+
+    // Every delivery is planned as a route from its pickup and drop-off addresses. Deliveries
+    // created before that existed get the same route here, so the route pages are never empty.
+    var withoutRoute = await db.Deliveries
+        .Where(d => d.Route == null)
+        .ToListAsync();
+
+    foreach (var delivery in withoutRoute)
+        delivery.Route = DeliveryRouteFactory.CreateFor(delivery);
+
+    if (withoutRoute.Count > 0)
+    {
+        await db.SaveChangesAsync();
+        app.Logger.LogInformation(
+            "Created {Count} routes for deliveries that had none.", withoutRoute.Count);
+    }
 }
 
 if (!app.Environment.IsDevelopment())

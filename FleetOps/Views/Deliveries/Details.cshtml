@@ -173,7 +173,7 @@
         <dl class="facts-grid">
             <div><dt>From</dt><dd>@Model.Route.StartLocation</dd></div>
             <div><dt>To</dt><dd>@Model.Route.EndLocation</dd></div>
-            <div><dt>Distance</dt><dd>@Model.Route.EstimatedDistance km</dd></div>
+            <div><dt>Distance</dt><dd>@(Model.Route.EstimatedDistance > 0 ? Model.Route.EstimatedDistance.ToString("0.##") + " km" : "-")</dd></div>
             <div><dt>Status</dt><dd><span class="status @DeliveryStatusStyle.For(Model.Route.RouteStatus)">@Model.Route.RouteStatus.GetDisplayName()</span></dd></div>
             <div><dt>Stops</dt><dd>@Model.Route.Stops.Count</dd></div>
         </dl>

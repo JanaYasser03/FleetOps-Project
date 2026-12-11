@@ -154,6 +154,9 @@ public class DeliveriesController : Controller
         // still has a price for the customer to pay.
         delivery.TotalPrice = _pricing.PriceFor(delivery);
 
+        // Same default route as every other creation path.
+        delivery.Route = DeliveryRouteFactory.CreateFor(delivery);
+
         delivery.StatusHistory.Add(new DeliveryStatusHistory
         {
             Delivery = delivery,

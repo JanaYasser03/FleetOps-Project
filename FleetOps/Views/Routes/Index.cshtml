@@ -1,4 +1,4 @@
-﻿@using FleetOps.Helpers
+@using FleetOps.Helpers
 @model IEnumerable<Route>
 @{
     ViewData["Title"] = "Routes";
@@ -29,8 +29,8 @@
                     <tr>
                         <td><a asp-controller="Deliveries" asp-action="Details" asp-route-id="@r.DeliveryId">#@r.DeliveryId</a></td>
                         <td>@r.StartLocation<small>to @r.EndLocation</small></td>
-                        <td>@r.EstimatedDistance km</td>
-                        <td>@((int)r.EstimatedDuration.TotalMinutes) min</td>
+                        <td>@(r.EstimatedDistance > 0 ? r.EstimatedDistance.ToString("0.##") + " km" : "-")</td>
+                        <td>@(r.EstimatedDuration > TimeSpan.Zero ? (int)r.EstimatedDuration.TotalMinutes + " min" : "-")</td>
                         <td><span class="status @DeliveryStatusStyle.For(r.RouteStatus)">@r.RouteStatus.GetDisplayName()</span></td>
                         <td>
                             <div class="row-actions">
