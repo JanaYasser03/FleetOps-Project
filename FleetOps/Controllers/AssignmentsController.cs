@@ -1,8 +1,9 @@
-using System.Security.Claims;
 using FleetOps.Data;
 using FleetOps.Models;
 using FleetOps.Security;
+using FleetOps.Services.Deliveries;
 using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.Rendering;
 using Microsoft.EntityFrameworkCore;
@@ -13,10 +14,17 @@ namespace FleetOps.Controllers;
 public class AssignmentsController : Controller
 {
     private readonly ApplicationDbContext _context;
+    private readonly IDeliveryService _deliveries;
+    private readonly UserManager<ApplicationUser> _userManager;
 
-    public AssignmentsController(ApplicationDbContext context)
+    public AssignmentsController(
+        ApplicationDbContext context,
+        IDeliveryService deliveries,
+        UserManager<ApplicationUser> userManager)
     {
         _context = context;
+        _deliveries = deliveries;
+        _userManager = userManager;
     }
 
     public async Task<IActionResult> Index(AssignmentStatus? status)
@@ -28,7 +36,9 @@ public class AssignmentsController : Controller
             .AsQueryable();
 
         if (status.HasValue)
+        {
             assignments = assignments.Where(a => a.Status == status.Value);
+        }
 
         ViewData["Status"] = status;
 
@@ -39,7 +49,6 @@ public class AssignmentsController : Controller
         return View(result);
     }
 
-    [HttpGet]
     public async Task<IActionResult> Assign(int deliveryId)
     {
         var delivery = await _context.Deliveries
@@ -48,27 +57,14 @@ public class AssignmentsController : Controller
         if (delivery == null)
             return NotFound();
 
-        var hasActiveAssignment = await _context.DeliveryAssignments
-            .AnyAsync(a => a.DeliveryId == deliveryId &&
-                (a.Status == AssignmentStatus.Assigned ||
-                 a.Status == AssignmentStatus.InProgress));
-
-        if (hasActiveAssignment)
-        {
-            TempData["Error"] = "This delivery already has an active assignment.";
-            return RedirectToAction("Details", "Deliveries",
-                new { id = deliveryId });
-        }
-
-        await LoadAvailableResourcesAsync(delivery);
+        await LoadOptionsAsync(delivery);
 
         return View(delivery);
     }
 
     [HttpPost]
     [ValidateAntiForgeryToken]
-    public async Task<IActionResult> Assign(
-        int deliveryId, int vehicleId, int driverId)
+    public async Task<IActionResult> Assign(int deliveryId, int vehicleId, int driverId)
     {
         var delivery = await _context.Deliveries
             .FirstOrDefaultAsync(d => d.DeliveryId == deliveryId);
@@ -76,119 +72,51 @@ public class AssignmentsController : Controller
         if (delivery == null)
             return NotFound();
 
-        var vehicle = await _context.Vehicles
-            .FirstOrDefaultAsync(v => v.VehicleId == vehicleId);
+        var error = await _deliveries.AssignAsync(
+            deliveryId, vehicleId, driverId, _userManager.GetUserId(User)!);
 
-        var driver = await _context.Drivers
-            .FirstOrDefaultAsync(d => d.DriverId == driverId);
-
-        if (vehicle == null || !vehicle.IsAssignable)
-            ModelState.AddModelError("", "The selected vehicle is not available.");
-
-        if (vehicle != null && vehicle.Capacity < delivery.RequiredCapacity)
-            ModelState.AddModelError("", "The selected vehicle does not have enough capacity.");
-
-        if (driver == null ||
-            driver.EmploymentStatus != EmploymentStatus.Active ||
-            driver.IsLicenseExpired)
+        if (error != null)
         {
-            ModelState.AddModelError("", "The selected driver is not eligible for assignment.");
-        }
-
-        var hasActiveAssignment = await _context.DeliveryAssignments
-            .AnyAsync(a => a.DeliveryId == deliveryId &&
-                (a.Status == AssignmentStatus.Assigned ||
-                 a.Status == AssignmentStatus.InProgress));
-
-        if (hasActiveAssignment)
-            ModelState.AddModelError("", "This delivery already has an active assignment.");
-
-        if (!ModelState.IsValid)
-        {
-            await LoadAvailableResourcesAsync(delivery);
+            ModelState.AddModelError(string.Empty, error);
+            await LoadOptionsAsync(delivery);
             return View(delivery);
         }
 
-        var userId = User.FindFirstValue(ClaimTypes.NameIdentifier);
+        TempData["Success"] = "Vehicle and driver assigned.";
 
-        var assignment = new DeliveryAssignment
-        {
-            DeliveryId = deliveryId,
-            VehicleId = vehicleId,
-            DriverId = driverId,
-            AssignedByUserId = userId!,
-            AssignedAt = DateTime.UtcNow,
-            Status = AssignmentStatus.Assigned
-        };
-
-        _context.DeliveryAssignments.Add(assignment);
-
-        await _context.SaveChangesAsync();
-
-        TempData["Success"] = "Delivery assigned successfully.";
-
-        return RedirectToAction("Details", "Deliveries",
-            new { id = deliveryId });
+        return RedirectToAction("Details", "Deliveries", new { id = deliveryId });
     }
 
-    private async Task LoadAvailableResourcesAsync(Delivery delivery)
+    [HttpPost]
+    [ValidateAntiForgeryToken]
+    public async Task<IActionResult> Unassign(int deliveryId, string? reason)
     {
-        var endTime = delivery.ScheduledDate.AddHours((double)delivery.DurationHours);
+        var delivery = await _context.Deliveries
+            .FirstOrDefaultAsync(d => d.DeliveryId == deliveryId);
 
-        var unavailableVehicleIds = await _context.DeliveryAssignments
-            .Where(a =>
-                a.Status == AssignmentStatus.Assigned ||
-                a.Status == AssignmentStatus.InProgress)
-            .Where(a =>
-                a.Delivery!.ScheduledDate < endTime &&
-                a.Delivery.ScheduledDate.AddHours((double)a.Delivery.DurationHours)
-                    > delivery.ScheduledDate)
-            .Select(a => a.VehicleId)
-            .ToListAsync();
+        if (delivery == null)
+            return NotFound();
 
-        var unavailableDriverIds = await _context.DeliveryAssignments
-            .Where(a =>
-                a.Status == AssignmentStatus.Assigned ||
-                a.Status == AssignmentStatus.InProgress)
-            .Where(a =>
-                a.Delivery!.ScheduledDate < endTime &&
-                a.Delivery.ScheduledDate.AddHours((double)a.Delivery.DurationHours)
-                    > delivery.ScheduledDate)
-            .Select(a => a.DriverId)
-            .ToListAsync();
+        var error = await _deliveries.ChangeStatusAsync(
+            deliveryId,
+            DeliveryStatus.Pending,
+            _userManager.GetUserId(User)!,
+            string.IsNullOrWhiteSpace(reason) ? "Unassigned" : reason.Trim());
 
-        var vehicles = await _context.Vehicles
-            .Where(v =>
-                v.Status == VehicleStatus.Available &&
-                v.Capacity >= delivery.RequiredCapacity &&
-                !unavailableVehicleIds.Contains(v.VehicleId))
-            .ToListAsync();
+        if (error != null)
+            TempData["Error"] = error;
+        else
+            TempData["Success"] = "Assignment removed.";
 
-        var drivers = await _context.Drivers
-            .Where(d =>
-                d.EmploymentStatus == EmploymentStatus.Active &&
-                d.LicenseExpiryDate >= FleetRules.Today &&
-                !unavailableDriverIds.Contains(d.DriverId))
-            .ToListAsync();
+        return RedirectToAction("Details", "Deliveries", new { id = deliveryId });
+    }
 
-        vehicles = vehicles
-            .Where(v => v.IsAssignable)
-            .ToList();
-
+    private async Task LoadOptionsAsync(Delivery delivery)
+    {
         ViewData["Vehicles"] = new SelectList(
-            vehicles.Select(v => new
-            {
-                v.VehicleId,
-                Name = v.PlateNumber + " - " + v.Make + " " + v.Model
-            }),
-            "VehicleId",
-            "Name"
-        );
+            await _deliveries.GetAvailableVehiclesAsync(delivery.DeliveryId), "VehicleId", "PlateNumber");
 
         ViewData["Drivers"] = new SelectList(
-            drivers,
-            "DriverId",
-            "FullName"
-        );
+            await _deliveries.GetAvailableDriversAsync(delivery.DeliveryId), "DriverId", "FullName");
     }
 }

@@ -4,9 +4,11 @@ using FleetOps.Models;
 using FleetOps.Security;
 using Microsoft.AspNetCore.Mvc;
 using FleetOps.Models.ViewModels;
+using FleetOps.Services.Deliveries;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.AspNetCore.Mvc.Rendering;
 using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.Identity;
 
 namespace FleetOps.Controllers;
 
@@ -14,10 +16,17 @@ namespace FleetOps.Controllers;
 public class DeliveriesController : Controller
 {
     private readonly ApplicationDbContext _context;
+    private readonly IDeliveryService _deliveries;
+    private readonly UserManager<ApplicationUser> _userManager;
 
-    public DeliveriesController(ApplicationDbContext context)
+    public DeliveriesController(
+        ApplicationDbContext context,
+        IDeliveryService deliveries,
+        UserManager<ApplicationUser> userManager)
     {
         _context = context;
+        _deliveries = deliveries;
+        _userManager = userManager;
     }
 
     public async Task<IActionResult> Index(string? search, DeliveryStatus? status, bool delayed = false)
@@ -64,14 +73,14 @@ public class DeliveriesController : Controller
 
     public async Task<IActionResult> Details(int id)
     {
-        var delivery = await _context.Deliveries
-            .Include(d => d.Customer)
-            .FirstOrDefaultAsync(d => d.DeliveryId == id);
+        var delivery = await _deliveries.GetByIdAsync(id);
 
         if (delivery == null)
         {
             return NotFound();
         }
+
+        ViewData["NextStatuses"] = _deliveries.GetAllowedNextStatuses(delivery.Status);
 
         return View(delivery);
     }
@@ -289,7 +298,28 @@ public class DeliveriesController : Controller
     }
 
 
-    [HttpPost]
+        [HttpPost]
+    [ValidateAntiForgeryToken]
+    public async Task<IActionResult> ChangeStatus(int id, DeliveryStatus newStatus, string? notes)
+    {
+        if (!ModelState.IsValid)
+        {
+            TempData["Error"] = "Choose a status from the list.";
+            return RedirectToAction(nameof(Details), new { id });
+        }
+
+        var error = await _deliveries.ChangeStatusAsync(
+            id, newStatus, _userManager.GetUserId(User)!, notes);
+
+        if (error != null)
+            TempData["Error"] = error;
+        else
+            TempData["Success"] = "Status changed.";
+
+        return RedirectToAction(nameof(Details), new { id });
+    }
+
+[HttpPost]
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> Cancel(int id, string reason)
     {

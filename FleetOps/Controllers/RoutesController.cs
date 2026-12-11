@@ -4,7 +4,8 @@ using FleetOps.Security;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
-using DeliveryRoute = FleetOps.Models.Route;
+
+using Route = FleetOps.Models.Route;
 
 namespace FleetOps.Controllers;
 
@@ -21,10 +22,22 @@ public class RoutesController : Controller
     public async Task<IActionResult> Index()
     {
         var routes = await _context.Routes.ToListAsync();
+
         return View(routes);
     }
 
-    [HttpGet]
+    public async Task<IActionResult> Details(int id)
+    {
+        var route = await _context.Routes
+            .Include(r => r.Stops)
+            .FirstOrDefaultAsync(r => r.RouteId == id);
+
+        if (route == null)
+            return NotFound();
+
+        return View(route);
+    }
+
     public async Task<IActionResult> Create(int deliveryId)
     {
         var delivery = await _context.Deliveries
@@ -33,74 +46,122 @@ public class RoutesController : Controller
         if (delivery == null)
             return NotFound();
 
-        var existingRoute = await _context.Routes
-            .AnyAsync(r => r.DeliveryId == deliveryId);
+        var existing = await _context.Routes
+            .FirstOrDefaultAsync(r => r.DeliveryId == deliveryId);
 
-        if (existingRoute)
-        {
-            TempData["Error"] = "A route already exists for this delivery.";
-            return RedirectToAction("Details", "Deliveries",
-                new { id = deliveryId });
-        }
-
-        var route = new DeliveryRoute
-        {
-            DeliveryId = delivery.DeliveryId,
-            StartLocation = delivery.PickupAddress,
-            EndLocation = delivery.DeliveryAddress,
-            EstimatedDistance = 0,
-            EstimatedDuration = TimeSpan.FromMinutes(60),
-            CreatedAt = DateTime.UtcNow
-        };
+        if (existing != null)
+            return RedirectToAction(nameof(Details), new { id = existing.RouteId });
 
         ViewData["EstimatedMinutes"] = 60;
 
-        return View(route);
+        return View(new Route
+        {
+            DeliveryId = delivery.DeliveryId,
+            StartLocation = delivery.PickupAddress,
+            EndLocation = delivery.DeliveryAddress
+        });
     }
 
     [HttpPost]
     [ValidateAntiForgeryToken]
-    public async Task<IActionResult> Create(
-    DeliveryRoute model, int estimatedMinutes)
+    public async Task<IActionResult> Create(Route route, int estimatedMinutes)
     {
-        var delivery = await _context.Deliveries
-            .FirstOrDefaultAsync(d => d.DeliveryId == model.DeliveryId);
+        if (!await _context.Deliveries.AnyAsync(d => d.DeliveryId == route.DeliveryId))
+        {
+            ModelState.AddModelError(nameof(Route.DeliveryId), "There is no delivery with this id.");
+        }
+        else if (await _context.Routes.AnyAsync(r => r.DeliveryId == route.DeliveryId))
+        {
+            ModelState.AddModelError(nameof(Route.DeliveryId), "This delivery already has a route.");
+        }
 
-        if (delivery == null)
+        if (estimatedMinutes < 0 || estimatedMinutes > 1439)
+            ModelState.AddModelError("estimatedMinutes", "Estimated minutes must be between 0 and 1439 (23 hours 59 minutes), because a route cannot last 24 hours or more.");
+
+        if (!ModelState.IsValid)
+        {
+            ViewData["EstimatedMinutes"] = estimatedMinutes;
+            return View(route);
+        }
+
+        route.StartLocation = route.StartLocation.Trim();
+        route.EndLocation = route.EndLocation.Trim();
+        route.EstimatedDuration = TimeSpan.FromMinutes(estimatedMinutes);
+        route.RouteStatus = RouteStatus.Planned;
+        route.CreatedAt = DateTime.UtcNow;
+
+        _context.Routes.Add(route);
+        await _context.SaveChangesAsync();
+
+        TempData["Success"] = "Route created.";
+
+        return RedirectToAction(nameof(Details), new { id = route.RouteId });
+    }
+
+    [HttpPost]
+    [ValidateAntiForgeryToken]
+    public async Task<IActionResult> AddStop(int routeId, string location, StopType stopType, DateTime? estimatedArrival)
+    {
+        var route = await _context.Routes
+            .Include(r => r.Stops)
+            .FirstOrDefaultAsync(r => r.RouteId == routeId);
+
+        if (route == null)
             return NotFound();
 
-        var existingRoute = await _context.Routes
-            .AnyAsync(r => r.DeliveryId == model.DeliveryId);
-
-        if (existingRoute)
+        if (!ModelState.IsValid)
         {
-            ModelState.AddModelError("",
-                "A route already exists for this delivery.");
+            TempData["Error"] = "Choose a stop type from the list.";
+            return RedirectToAction(nameof(Details), new { id = routeId });
         }
 
-        if (estimatedMinutes < 0)
+        if (string.IsNullOrWhiteSpace(location))
         {
-            ModelState.AddModelError("estimatedMinutes",
-                "Estimated duration cannot be negative.");
+            TempData["Error"] = "Enter a stop location.";
+            return RedirectToAction(nameof(Details), new { id = routeId });
         }
 
-        if (ModelState.IsValid)
+        location = location.Trim();
+
+        if (location.Length > 300)
         {
-            model.EstimatedDuration =
-                TimeSpan.FromMinutes(estimatedMinutes);
-
-            model.CreatedAt = DateTime.UtcNow;
-
-            _context.Routes.Add(model);
-            await _context.SaveChangesAsync();
-
-            TempData["Success"] = "Route created successfully.";
-
-            return RedirectToAction("Details", "Deliveries",
-                new { id = model.DeliveryId });
+            TempData["Error"] = "Stop location cannot be longer than 300 characters.";
+            return RedirectToAction(nameof(Details), new { id = routeId });
         }
 
-        ViewData["EstimatedMinutes"] = estimatedMinutes;
-        return View(model);
+        _context.RouteStops.Add(new RouteStop
+        {
+            RouteId = route.RouteId,
+            StopOrder = route.Stops.Count == 0 ? 1 : route.Stops.Max(s => s.StopOrder) + 1,
+            Location = location,
+            StopType = stopType,
+            EstimatedArrival = estimatedArrival
+        });
+
+        await _context.SaveChangesAsync();
+
+        TempData["Success"] = "Stop added.";
+
+        return RedirectToAction(nameof(Details), new { id = routeId });
+    }
+
+    [HttpPost]
+    [ValidateAntiForgeryToken]
+    public async Task<IActionResult> DeleteStop(int id)
+    {
+        var stop = await _context.RouteStops
+            .FirstOrDefaultAsync(s => s.RouteStopId == id);
+
+        if (stop == null)
+            return NotFound();
+
+        var routeId = stop.RouteId;
+
+        _context.RouteStops.Remove(stop);
+        await _context.SaveChangesAsync();
+
+        TempData["Success"] = "Stop removed.";
+
+        return RedirectToAction(nameof(Details), new { id = routeId });
     }
 }
