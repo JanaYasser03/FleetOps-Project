@@ -86,9 +86,12 @@
         r == FleetRoles.Admin ||
         r == FleetRoles.FleetManager);
 
+    // Fleet pages are Admin and Fleet Manager only, so a Dispatcher must not be offered
+    // links that land on Access denied.
     var navLinks = canManageProviders
         ? nav
-        : nav.Where(n => n.c != "MaintenanceProviders" && n.c != "Maintenance" && n.c != "Reports").ToArray();
+        : nav.Where(n => n.c != "MaintenanceProviders" && n.c != "Maintenance" && n.c != "Reports"
+                          && n.c != "Vehicles" && n.c != "Drivers" && n.c != "Shifts").ToArray();
 
     var fullName = currentUser?.FullName ?? User.Identity?.Name ?? "Employee";
 
