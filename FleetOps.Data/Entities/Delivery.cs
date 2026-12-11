@@ -74,6 +74,4 @@ public class Delivery
     public ICollection<DeliveryAssignment> Assignments { get; set; } = new List<DeliveryAssignment>();
     public ICollection<DeliveryStatusHistory> StatusHistory { get; set; } = new List<DeliveryStatusHistory>();
     public ICollection<Payment> Payments { get; set; } = new List<Payment>();
-
-    public Route? Route { get; set; }
 }

@@ -88,13 +88,13 @@ public class ArchitectureController : Controller
         new("HTTP layer", "FleetOps/Controllers, FleetOps/Controllers/Api",
             "MVC controllers for the pages and [ApiController] controllers for JSON. Every controller carries an [Authorize(Roles = ...)] attribute."),
         new("Contracts", "FleetOps.Business/Contracts",
-            "Request and response DTOs for the JSON APIs: Assignments, Routes and VehicleDocuments."),
+            "Request and response DTOs for the JSON APIs: Assignments and VehicleDocuments."),
         new("Application services", "FleetOps.Business/Services",
             "Fleet (vehicles, drivers, shifts, documents, maintenance, providers, expenses, fuel), Deliveries, Portal (customer and driver dashboards), Recommendation and Emails. Each one is an interface plus a class."),
         new("Data access", "FleetOps.Data/Data, FleetOps.Data/Data/Configurations, FleetOps.Data/Migrations",
             "ApplicationDbContext (IdentityDbContext<ApplicationUser>), one IEntityTypeConfiguration per entity applied from the assembly, and the EF Core migrations."),
         new("Domain model", "FleetOps.Data/Entities",
-            "Entities and enums: vehicles, drivers, customers, deliveries, routes, maintenance, fuel, expenses, payments, shifts, documents and complaints."),
+            "Entities and enums: vehicles, drivers, customers, deliveries, maintenance, fuel, expenses, payments, shifts, documents and complaints."),
         new("Cross-cutting", "FleetOps/Security, FleetOps/ViewComponents, FleetOps.Business/ViewModels, FleetOps.Business/Helpers",
             "FleetRoles, DashboardRoutes and IdentitySeeder; the shared view components; page view models; status-colour and display helpers.")
     };

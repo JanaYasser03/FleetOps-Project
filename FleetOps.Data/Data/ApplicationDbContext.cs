@@ -19,8 +19,6 @@ public class ApplicationDbContext : IdentityDbContext<ApplicationUser>
     public DbSet<Delivery> Deliveries { get; set; }
     public DbSet<DeliveryItem> DeliveryItems { get; set; }
     public DbSet<DeliveryAssignment> DeliveryAssignments { get; set; }
-    public DbSet<FleetOps.Models.Route> Routes { get; set; }
-    public DbSet<RouteStop> RouteStops { get; set; }
     public DbSet<DeliveryStatusHistory> DeliveryStatusHistories { get; set; }
     public DbSet<MaintenanceProvider> MaintenanceProviders { get; set; }
     public DbSet<MaintenanceRecord> MaintenanceRecords { get; set; }

@@ -3,7 +3,6 @@ using FleetOps.Models;
 using FleetOps.Services.Deliveries;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
-using Route = FleetOps.Models.Route;
 
 namespace FleetOps.Security;
 
@@ -455,7 +454,7 @@ public static class DemoDataSeeder
         ILogger logger)
     {
         // The demo payments are the marker: when one of them is already there, the deliveries,
-        // their items, assignments, history and routes were seeded on an earlier run.
+        // their items, assignments and history were seeded on an earlier run.
         if (await db.Payments.AnyAsync(p =>
                 p.TransactionReference != null &&
                 p.TransactionReference.StartsWith(PaymentReferencePrefix)))
@@ -495,14 +494,6 @@ public static class DemoDataSeeder
         await MoveToAsync(db, delivered1, assignment1, DeliveryStatus.Delivered,
             delivered1.ScheduledDate.AddHours(3), staffUserId, "Handed to the customer at the store.");
 
-        await AddRouteAsync(db, delivered1,
-            "FleetOps warehouse, Nasr City", "44 El-Hegaz St., Heliopolis, Cairo",
-            14.5m, 1.5, RouteStatus.Completed, delivered1.ScheduledDate.AddHours(-1),
-            new[]
-            {
-                (1, "FleetOps warehouse, Nasr City, Cairo", StopType.Pickup),
-                (2, "44 El-Hegaz St., Heliopolis, Cairo", StopType.Dropoff)
-            });
 
         var delivered2 = await CreateDeliveryAsync(db, pricing, staffUserId, hoda,
             "5 El-Tahrir St., Dokki, Giza",
@@ -538,14 +529,6 @@ public static class DemoDataSeeder
         await MoveToAsync(db, delivered3, assignment3, DeliveryStatus.Delivered,
             delivered3.ScheduledDate.AddHours(2), staffUserId, null);
 
-        await AddRouteAsync(db, delivered3,
-            "FleetOps depot, Sidi Gaber, Alexandria", "3 El-Geish Rd., Sidi Gaber, Alexandria",
-            9.2m, 1.0, RouteStatus.Completed, delivered3.ScheduledDate.AddHours(-1),
-            new[]
-            {
-                (1, "FleetOps depot, Sidi Gaber, Alexandria", StopType.Pickup),
-                (2, "3 El-Geish Rd., Sidi Gaber, Alexandria", StopType.Dropoff)
-            });
 
         var delivered4 = await CreateDeliveryAsync(db, pricing, staffUserId, salma,
             "9 Road 9, Maadi, Cairo",
@@ -612,14 +595,6 @@ public static class DemoDataSeeder
         await MoveToAsync(db, onTheRoad, roadAssignment, DeliveryStatus.InTransit,
             today.AddHours(9).AddMinutes(20), staffUserId, null);
 
-        await AddRouteAsync(db, onTheRoad,
-            "FleetOps warehouse, Nasr City", "30 El-Batal Ahmed Abdel Aziz St., Mohandessin, Giza",
-            21.4m, 2.0, RouteStatus.InProgress, today.AddHours(8),
-            new[]
-            {
-                (1, "FleetOps warehouse, Nasr City, Cairo", StopType.Pickup),
-                (2, "30 El-Batal Ahmed Abdel Aziz St., Mohandessin, Giza", StopType.Dropoff)
-            });
 
         var assigned1 = await CreateDeliveryAsync(db, pricing, staffUserId, salma,
             "9 Road 9, Maadi, Cairo",
@@ -632,14 +607,6 @@ public static class DemoDataSeeder
         await AssignToAsync(db, assigned1, vehicles["GIZ 8821"],
             drivers["GIZ-2020-8823"], staffUserId, today.AddHours(17));
 
-        await AddRouteAsync(db, assigned1,
-            "FleetOps warehouse, Nasr City", "5 El-Thawra St., Heliopolis, Cairo",
-            16.8m, 1.5, RouteStatus.Planned, today.AddHours(17),
-            new[]
-            {
-                (1, "FleetOps warehouse, Nasr City, Cairo", StopType.Pickup),
-                (2, "5 El-Thawra St., Heliopolis, Cairo", StopType.Dropoff)
-            });
 
         var assigned2 = await CreateDeliveryAsync(db, pricing, staffUserId, tarek,
             "22 Sidi Gaber St., Sidi Gaber, Alexandria",
@@ -912,48 +879,6 @@ public static class DemoDataSeeder
             delivery.DeliveredAt = when;
         }
 
-        await db.SaveChangesAsync();
-    }
-
-    private static async Task AddRouteAsync(
-        ApplicationDbContext db,
-        Delivery delivery,
-        string startLocation,
-        string endLocation,
-        decimal distanceKm,
-        double hours,
-        RouteStatus status,
-        DateTime createdAt,
-        (int Order, string Location, StopType Type)[] stops)
-    {
-        if (await db.Routes.AnyAsync(r => r.DeliveryId == delivery.DeliveryId))
-        {
-            return;
-        }
-
-        var route = new Route
-        {
-            DeliveryId = delivery.DeliveryId,
-            StartLocation = startLocation,
-            EndLocation = endLocation,
-            EstimatedDistance = distanceKm,
-            EstimatedDuration = TimeSpan.FromHours(hours),
-            RouteStatus = status,
-            CreatedAt = createdAt
-        };
-
-        foreach (var stop in stops)
-        {
-            route.Stops.Add(new RouteStop
-            {
-                StopOrder = stop.Order,
-                Location = stop.Location,
-                StopType = stop.Type,
-                EstimatedArrival = createdAt.AddMinutes(30 * stop.Order)
-            });
-        }
-
-        db.Routes.Add(route);
         await db.SaveChangesAsync();
     }
 
