@@ -1,4 +1,5 @@
-using System.ComponentModel.DataAnnotations;
+using FleetOps.Dtos.Request;
+using FleetOps.Dtos.Response;
 using FleetOps.Models;
 using FleetOps.Security;
 using FleetOps.Services.Portal;
@@ -6,6 +7,7 @@ using FleetOps.ViewModels;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Mvc;
+using System.ComponentModel.DataAnnotations;
 
 namespace FleetOps.Controllers.Api;
 
@@ -149,108 +151,4 @@ public class DriverPortalApiController : ControllerBase
         }
         return StatusCode(StatusCodes.Status201Created);
     }
-}
-
-public class FailDeliveryRequest
-{
-    [Required(ErrorMessage = "Please write why the delivery failed."), StringLength(500)]
-    public string Reason { get; set; } = string.Empty;
-}
-
-public class DriverDeliveryResponse
-{
-    public int DeliveryId { get; set; }
-    public string Number { get; set; } = string.Empty;
-    public string? CustomerName { get; set; }
-    public string? CustomerPhone { get; set; }
-    public string PickupAddress { get; set; } = string.Empty;
-    public string DeliveryAddress { get; set; } = string.Empty;
-    public string Items { get; set; } = string.Empty;
-    public decimal WeightKg { get; set; }
-    public string Priority { get; set; } = string.Empty;
-    public string Status { get; set; } = string.Empty;
-    public DateTime ScheduledDate { get; set; }
-
-    public static DriverDeliveryResponse From(Delivery d)
-    {
-        var weight = d.Items.Sum(i => i.UnitWeight * i.Quantity);
-        return new DriverDeliveryResponse
-        {
-            DeliveryId = d.DeliveryId,
-            Number = FleetOps.Helpers.DeliveryDisplay.Number(d.DeliveryId),
-            CustomerName = d.Customer?.FullName,
-            CustomerPhone = d.Customer?.PhoneNumber,
-            PickupAddress = d.PickupAddress,
-            DeliveryAddress = d.DeliveryAddress,
-            Items = string.Join(", ", d.Items.Select(i => $"{i.ItemName} x{i.Quantity}")),
-            WeightKg = weight > 0 ? weight : d.RequiredCapacity,
-            Priority = d.Priority.ToString(),
-            Status = d.Status.ToString(),
-            ScheduledDate = d.ScheduledDate
-        };
-    }
-}
-
-public class ShiftResponse
-{
-    public int ShiftId { get; set; }
-    public DateTime Start { get; set; }
-    public DateTime End { get; set; }
-    public string Status { get; set; } = string.Empty;
-
-    public static ShiftResponse From(DriverShift s) => new()
-    {
-        ShiftId = s.ShiftId, Start = s.StartTime, End = s.EndTime, Status = s.Status.ToString()
-    };
-}
-
-public class VehicleResponse
-{
-    public string Plate { get; set; } = string.Empty;
-    public string Type { get; set; } = string.Empty;
-    public decimal CapacityKg { get; set; }
-    public string Status { get; set; } = string.Empty;
-}
-
-public class IssueResponse
-{
-    public int ComplaintId { get; set; }
-    public string? VehiclePlate { get; set; }
-    public string IssueType { get; set; } = string.Empty;
-    public string Severity { get; set; } = string.Empty;
-    public string Description { get; set; } = string.Empty;
-    public string Status { get; set; } = string.Empty;
-    public DateTime CreatedAt { get; set; }
-
-    public static IssueResponse From(DriverComplaint c) => new()
-    {
-        ComplaintId = c.ComplaintId,
-        VehiclePlate = c.Vehicle?.PlateNumber,
-        IssueType = c.IssueType.ToString(),
-        Severity = c.Severity.ToString(),
-        Description = c.Description,
-        Status = c.Status.ToString(),
-        CreatedAt = c.CreatedAt
-    };
-}
-
-public class DriverDashboardResponse
-{
-    public string DriverName { get; set; } = string.Empty;
-    public DateTime Today { get; set; }
-    public string EmploymentStatus { get; set; } = string.Empty;
-    public int TodayCount { get; set; }
-    public int CompletedToday { get; set; }
-    public int Remaining { get; set; }
-    public ShiftResponse? TodayShift { get; set; }
-    public DriverDeliveryResponse? Current { get; set; }
-    public List<DriverDeliveryResponse> TodayDeliveries { get; set; } = new();
-    public VehicleResponse? Vehicle { get; set; }
-    public List<ShiftResponse> Shifts { get; set; } = new();
-    public string LicenseNumber { get; set; } = string.Empty;
-    public DateOnly LicenseExpiry { get; set; }
-    public int? LicenseDaysLeft { get; set; }
-    /// <summary>"Expired", "ExpiringSoon" or null.</summary>
-    public string? LicenseWarning { get; set; }
-    public List<DriverDeliveryResponse> History { get; set; } = new();
 }

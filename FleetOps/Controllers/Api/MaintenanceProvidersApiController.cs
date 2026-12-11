@@ -1,8 +1,10 @@
-using System.ComponentModel.DataAnnotations;
+using FleetOps.Dtos.Request;
+using FleetOps.Dtos.Response;
 using FleetOps.Models;
 using FleetOps.Services.Fleet;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
+using System.ComponentModel.DataAnnotations;
 
 namespace FleetOps.Controllers.Api;
 
@@ -113,36 +115,4 @@ public class MaintenanceProvidersApiController : ControllerBase
         IsActive = p.IsActive,
         CreatedAt = p.CreatedAt
     };
-}
-
-public class MaintenanceProviderRequest
-{
-    [Required, StringLength(150)]
-    public string Name { get; set; } = string.Empty;
-
-    [StringLength(100)]
-    public string? ContactPerson { get; set; }
-
-    [Required, Phone, StringLength(30)]
-    public string PhoneNumber { get; set; } = string.Empty;
-
-    [EmailAddress, StringLength(256)]
-    public string? Email { get; set; }
-
-    [StringLength(300)]
-    public string? Address { get; set; }
-
-    public bool IsActive { get; set; } = true;
-}
-
-public class MaintenanceProviderResponse
-{
-    public int ProviderId { get; set; }
-    public string Name { get; set; } = string.Empty;
-    public string? ContactPerson { get; set; }
-    public string PhoneNumber { get; set; } = string.Empty;
-    public string? Email { get; set; }
-    public string? Address { get; set; }
-    public bool IsActive { get; set; }
-    public DateTime CreatedAt { get; set; }
 }

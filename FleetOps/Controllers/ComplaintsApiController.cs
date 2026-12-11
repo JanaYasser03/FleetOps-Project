@@ -1,4 +1,6 @@
 using FleetOps.Data;
+using FleetOps.Dtos.Request;
+using FleetOps.Dtos.Response;
 using FleetOps.Models;
 using FleetOps.Security;
 using Microsoft.AspNetCore.Authorization;
@@ -55,9 +57,4 @@ public class ComplaintsApiController : ControllerBase
         await _db.SaveChangesAsync();
         return NoContent();
     }
-}
-
-public class ComplaintStatusRequest
-{
-    public ComplaintStatus Status { get; set; }
 }

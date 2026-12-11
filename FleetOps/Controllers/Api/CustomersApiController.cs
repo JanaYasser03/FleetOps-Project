@@ -1,11 +1,13 @@
-using System.ComponentModel.DataAnnotations;
 using FleetOps.Data;
+using FleetOps.Dtos.Request;
+using FleetOps.Dtos.Response;
 using FleetOps.Models;
 using FleetOps.Security;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
+using System.ComponentModel.DataAnnotations;
 
 namespace FleetOps.Controllers.Api;
 
@@ -214,42 +216,4 @@ public class CustomersApiController : ControllerBase
         Address = customer.Address,
         CreatedAt = customer.CreatedAt
     };
-}
-
-public class CustomerApiRequest
-{
-    [Required, StringLength(150)]
-    public string FullName { get; set; } = string.Empty;
-
-    [Required, Phone, StringLength(30)]
-    public string PhoneNumber { get; set; } = string.Empty;
-
-    [EmailAddress, StringLength(256)]
-    public string? Email { get; set; }
-
-    [Required, StringLength(300)]
-    public string Address { get; set; } = string.Empty;
-
-    [StringLength(100, MinimumLength = 6, ErrorMessage = "Password must be at least 6 characters.")]
-    public string? Password { get; set; }
-}
-
-public class CustomerApiResponse
-{
-    public int CustomerId { get; set; }
-    public string FullName { get; set; } = string.Empty;
-    public string PhoneNumber { get; set; } = string.Empty;
-    public string? Email { get; set; }
-    public string Address { get; set; } = string.Empty;
-    public DateTime CreatedAt { get; set; }
-}
-
-public class CustomerDeliveryApiResponse
-{
-    public int DeliveryId { get; set; }
-    public string PickupAddress { get; set; } = string.Empty;
-    public string DeliveryAddress { get; set; } = string.Empty;
-    public DateTime ScheduledDate { get; set; }
-    public DeliveryStatus Status { get; set; }
-    public DeliveryPriority Priority { get; set; }
 }

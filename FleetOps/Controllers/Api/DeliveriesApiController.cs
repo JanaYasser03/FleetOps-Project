@@ -1,12 +1,14 @@
-using System.ComponentModel.DataAnnotations;
-using System.Security.Claims;
 using FleetOps.Data;
+using FleetOps.Dtos.Request;
+using FleetOps.Dtos.Response;
 using FleetOps.Models;
 using FleetOps.Security;
 using FleetOps.Services.Deliveries;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
+using System.ComponentModel.DataAnnotations;
+using System.Security.Claims;
 
 namespace FleetOps.Controllers.Api;
 
@@ -191,104 +193,4 @@ public class DeliveriesApiController : ControllerBase
         CreatedAt = delivery.CreatedAt,
         DeliveredAt = delivery.DeliveredAt
     };
-}
-
-public class DeliveryApiRequest
-{
-    [Range(1, int.MaxValue, ErrorMessage = "Please choose the customer.")]
-    public int CustomerId { get; set; }
-
-    [Required, StringLength(300)]
-    public string PickupAddress { get; set; } = string.Empty;
-
-    [Required, StringLength(300)]
-    public string DeliveryAddress { get; set; } = string.Empty;
-
-    public DateTime ScheduledDate { get; set; }
-
-    [Range(typeof(decimal), "0.1", "1000")]
-    public decimal DurationHours { get; set; } = DeliveryService.DefaultDurationHours;
-
-    [Range(0.01, 99999999.99, ErrorMessage = "Required capacity must be greater than 0.")]
-    public decimal RequiredCapacity { get; set; }
-
-    public DeliveryPriority Priority { get; set; }
-
-    public List<DeliveryItemApiRequest> Items { get; set; } = new();
-}
-
-public class DeliveryItemApiRequest
-{
-    [Required, StringLength(150)]
-    public string ItemName { get; set; } = string.Empty;
-
-    [Range(1, 100000, ErrorMessage = "Quantity must be at least 1.")]
-    public int Quantity { get; set; } = 1;
-
-    [Range(0, 99999999.999, ErrorMessage = "Unit weight cannot be negative.")]
-    public decimal UnitWeight { get; set; }
-}
-
-public class DeliveryStatusApiRequest
-{
-    public DeliveryStatus Status { get; set; }
-
-    [StringLength(500)]
-    public string? Notes { get; set; }
-}
-
-public class DeliveryCancelApiRequest
-{
-    [Required, StringLength(500)]
-    public string Reason { get; set; } = string.Empty;
-}
-
-public class DeliveryApiResponse
-{
-    public int DeliveryId { get; set; }
-    public int CustomerId { get; set; }
-    public string? CustomerName { get; set; }
-    public string PickupAddress { get; set; } = string.Empty;
-    public string DeliveryAddress { get; set; } = string.Empty;
-    public DateTime ScheduledDate { get; set; }
-    public decimal DurationHours { get; set; }
-    public decimal RequiredCapacity { get; set; }
-    public DeliveryPriority Priority { get; set; }
-    public DeliveryStatus Status { get; set; }
-    public DateTime CreatedAt { get; set; }
-    public DateTime? DeliveredAt { get; set; }
-}
-
-public class DeliveryApiDetails : DeliveryApiResponse
-{
-    public List<DeliveryItemApiResponse> Items { get; set; } = new();
-    public DeliveryAssignmentApiResponse? Assignment { get; set; }
-    public List<DeliveryHistoryApiResponse> History { get; set; } = new();
-}
-
-public class DeliveryItemApiResponse
-{
-    public int DeliveryItemId { get; set; }
-    public string ItemName { get; set; } = string.Empty;
-    public int Quantity { get; set; }
-    public decimal UnitWeight { get; set; }
-}
-
-public class DeliveryAssignmentApiResponse
-{
-    public int AssignmentId { get; set; }
-    public int VehicleId { get; set; }
-    public string? VehiclePlate { get; set; }
-    public int DriverId { get; set; }
-    public string? DriverName { get; set; }
-    public AssignmentStatus Status { get; set; }
-    public DateTime AssignedAt { get; set; }
-}
-
-public class DeliveryHistoryApiResponse
-{
-    public DeliveryStatus? PreviousStatus { get; set; }
-    public DeliveryStatus NewStatus { get; set; }
-    public DateTime ChangedAt { get; set; }
-    public string? Notes { get; set; }
 }
