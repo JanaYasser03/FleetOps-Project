@@ -1,0 +1,229 @@
+@model FleetOps.ViewModels.ArchitectureViewModel
+@{
+    ViewData["Title"] = "Architecture";
+    ViewData["Section"] = "Architecture";
+}
+
+<partial name="_FleetPageStart" />
+
+<section class="page-head">
+    <div>
+        <h1>Architecture</h1>
+        <p>How FleetOps is put together: layers, request flow, accounts and roles, services and the data model. The counts and the entity table are read from the running application, so they follow the code.</p>
+    </div>
+    <div class="actions">
+        <a class="btn" asp-controller="Dashboard" asp-action="Index">
+            <i data-lucide="layout-dashboard"></i>
+            Back to overview
+        </a>
+    </div>
+</section>
+
+<section class="stats">
+    <article class="card stat">
+        <div class="stat-top">MVC controllers <span class="tile"><i data-lucide="layout-dashboard"></i></span></div>
+        <strong>@Model.MvcControllerCount <small>pages</small></strong>
+        <div class="stat-foot">Razor views rendered inside the shared layout</div>
+    </article>
+    <article class="card stat">
+        <div class="stat-top">API controllers <span class="tile cyan"><i data-lucide="braces"></i></span></div>
+        <strong>@Model.ApiControllerCount <small>JSON</small></strong>
+        <div class="stat-foot"><b>@Model.ApiEndpointCount</b> endpoints across them</div>
+    </article>
+    <article class="card stat">
+        <div class="stat-top">Services <span class="tile yellow"><i data-lucide="workflow"></i></span></div>
+        <strong>@Model.ServiceCount <small>interfaces</small></strong>
+        <div class="stat-foot">Registered with dependency injection</div>
+    </article>
+    <article class="card stat">
+        <div class="stat-top">Entities <span class="tile"><i data-lucide="database"></i></span></div>
+        <strong>@Model.EntityCount <small>tables</small></strong>
+        <div class="stat-foot">Mapped by ApplicationDbContext</div>
+    </article>
+</section>
+
+<article class="card">
+    <div class="card-head">
+        <div>
+            <h3>Request flow</h3>
+            <p>What happens between a browser request and the response.</p>
+        </div>
+    </div>
+    <div class="table-scroll">
+        <table class="data-table">
+            <thead>
+                <tr>
+                    <th>Step</th>
+                    <th>Stage</th>
+                    <th>What happens</th>
+                </tr>
+            </thead>
+            <tbody>
+                @foreach (var step in Model.Flow)
+                {
+                    <tr>
+                        <td><span class="chip">@step.Number</span></td>
+                        <td><b>@step.Title</b></td>
+                        <td>@step.Detail</td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
+</article>
+
+<article class="card">
+    <div class="card-head">
+        <div>
+            <h3>Layers and folders</h3>
+            <p>One project, FleetOps.csproj, organised by layer.</p>
+        </div>
+    </div>
+    <div class="table-scroll">
+        <table class="data-table">
+            <thead>
+                <tr>
+                    <th>Layer</th>
+                    <th>Folder</th>
+                    <th>What it holds</th>
+                </tr>
+            </thead>
+            <tbody>
+                @foreach (var layer in Model.Layers)
+                {
+                    <tr>
+                        <td><b>@layer.Layer</b></td>
+                        <td><span class="chip">@layer.Folder</span></td>
+                        <td>@layer.Contents</td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
+</article>
+
+<article class="card">
+    <div class="card-head">
+        <div>
+            <h3>Accounts and roles</h3>
+            <p>Account types decide where a user lands after login.</p>
+        </div>
+    </div>
+    <div class="table-scroll">
+        <table class="data-table">
+            <thead>
+                <tr>
+                    <th>Account type</th>
+                    <th>Roles</th>
+                    <th>Lands on</th>
+                    <th>Notes</th>
+                </tr>
+            </thead>
+            <tbody>
+                @foreach (var account in Model.Accounts)
+                {
+                    <tr>
+                        <td><b>@account.AccountType</b></td>
+                        <td><span class="chip">@account.Roles</span></td>
+                        <td><span class="status done">@account.LandsOn</span></td>
+                        <td>@account.Notes</td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
+</article>
+
+<div class="grid">
+    <article class="card">
+        <div class="card-head">
+            <div>
+                <h3>Services and DI</h3>
+                <p>Every service is registered as scoped in Program.cs.</p>
+            </div>
+        </div>
+        <div class="table-scroll">
+            <table class="data-table">
+                <thead>
+                    <tr>
+                        <th>Contract</th>
+                        <th>Implementation</th>
+                        <th>Used by</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @foreach (var service in Model.Services)
+                    {
+                        <tr>
+                            <td><b>@service.Contract</b></td>
+                            <td>@service.Implementation</td>
+                            <td>@service.UsedBy</td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    </article>
+
+    <article class="card">
+        <div class="card-head">
+            <div>
+                <h3>JSON APIs</h3>
+                <p>Each controller is an [ApiController] with role-restricted endpoints.</p>
+            </div>
+        </div>
+        <div class="table-scroll">
+            <table class="data-table">
+                <thead>
+                    <tr>
+                        <th>Controller</th>
+                        <th>Base route</th>
+                        <th>Endpoints</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @foreach (var api in Model.Apis)
+                    {
+                        <tr>
+                            <td><b>@api.Controller</b></td>
+                            <td><span class="chip">@api.Route</span></td>
+                            <td>@api.Endpoints</td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    </article>
+</div>
+
+<article class="card">
+    <div class="card-head">
+        <div>
+            <h3>Data model</h3>
+            <p>Entities as EF Core sees them: table, properties and foreign keys.</p>
+        </div>
+    </div>
+    <div class="table-scroll">
+        <table class="data-table">
+            <thead>
+                <tr>
+                    <th>Entity</th>
+                    <th>Table</th>
+                    <th>Properties</th>
+                    <th>Relationships</th>
+                </tr>
+            </thead>
+            <tbody>
+                @foreach (var entity in Model.Entities)
+                {
+                    <tr>
+                        <td><b>@entity.Entity</b></td>
+                        <td><span class="chip">@entity.Table</span></td>
+                        <td>@entity.Properties</td>
+                        <td>@entity.Relationships</td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
+</article>

@@ -1,19 +1,23 @@
 using FleetOps.Data;
 using FleetOps.Models;
 using FleetOps.Security;
+using FleetOps.Services;
+using FleetOps.Services.Accounts;
 using FleetOps.Services.Deliveries;
 using FleetOps.Services.Fleet;
-using FleetOps.Services.Accounts;
+using FleetOps.Services.Pricing;
 using FleetOps.Services.Recommendation;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
 using System.Text.Json.Serialization;
+
 
 var builder = WebApplication.CreateBuilder(args);
 
 builder.Services.AddScoped<IDriverShiftService, DriverShiftService>();
 builder.Services.AddScoped<IDriverService, DriverService>();
 builder.Services.AddScoped<IVehicleService, VehicleService>();
+builder.Services.AddScoped<IEmailService, SmtpEmailService>();
 builder.Services.AddScoped<IEmployeeService, EmployeeService>();
 
 builder.Services.AddControllersWithViews()
@@ -35,9 +39,8 @@ builder.Services.AddSwaggerGen(options =>
 
 builder.Services.AddDbContext<ApplicationDbContext>(options =>
     options.UseSqlServer(
-        builder.Configuration.GetConnectionString("DefaultConnection")));
+builder.Configuration.GetConnectionString("DefaultConnection")));
 
-// Fleet services
 builder.Services.AddScoped<IVehicleService, VehicleService>();
 builder.Services.AddScoped<IVehicleDocumentService, VehicleDocumentService>();
 builder.Services.AddScoped<IDriverService, DriverService>();
@@ -50,7 +53,11 @@ builder.Services.AddScoped<IFuelService, FuelService>();
 builder.Services.AddScoped<IDeliveryService, DeliveryService>();
 builder.Services.AddScoped<IRecommendationService, RecommendationService>();
 
-// Delivery workflow + customer / driver dashboards
+builder.Services.Configure<PricingSettings>(
+builder.Configuration.GetSection("PricingSettings"));
+builder.Services.AddSingleton<IPricingService>(sp =>
+    new PricingService(sp.GetRequiredService<Microsoft.Extensions.Options.IOptions<PricingSettings>>().Value));
+
 builder.Services.AddScoped<FleetOps.Services.Deliveries.IDeliveryService, FleetOps.Services.Deliveries.DeliveryService>();
 builder.Services.AddScoped<FleetOps.Services.Portal.ICustomerPortalService, FleetOps.Services.Portal.CustomerPortalService>();
 builder.Services.AddScoped<FleetOps.Services.Portal.IDriverPortalService, FleetOps.Services.Portal.DriverPortalService>();

@@ -27,7 +27,7 @@ public class CustomerDashboardController : Controller
         var userId = _userManager.GetUserId(User)!;
 
         var customer = await _context.Customers
-            .FirstOrDefaultAsync(c => c.UserId == userId);
+            .FirstOrDefaultAsync(c => c.ApplicationUserId == userId);
 
         var deliveries = new List<Delivery>();
 

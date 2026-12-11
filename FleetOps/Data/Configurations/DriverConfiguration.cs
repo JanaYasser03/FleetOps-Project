@@ -12,25 +12,42 @@ public class DriverConfiguration : IEntityTypeConfiguration<Driver>
 
         builder.HasKey(d => d.DriverId);
 
-        builder.Property(d => d.UserId).IsRequired().HasMaxLength(450);   // same length as the Identity user key
-        builder.Property(d => d.FullName).IsRequired().HasMaxLength(150);
-        builder.Property(d => d.PhoneNumber).IsRequired().HasMaxLength(30);
-        builder.Property(d => d.Email).HasMaxLength(256);
+        builder.Property(d => d.ApplicationUserId)
+            .IsRequired()
+            .HasMaxLength(450);
 
-        builder.Property(d => d.LicenseNumber).IsRequired().HasMaxLength(80);
-        builder.HasIndex(d => d.LicenseNumber).IsUnique();   // UQ in the ERD
+        builder.Property(d => d.FullName)
+            .IsRequired()
+            .HasMaxLength(150);
 
-        builder.Property(d => d.LicenseExpiryDate).HasColumnType("date");
-        builder.Property(d => d.EmploymentStatus).HasConversion<string>().HasMaxLength(30);
+        builder.Property(d => d.PhoneNumber)
+            .IsRequired()
+            .HasMaxLength(30);
+
+        builder.Property(d => d.Email)
+            .HasMaxLength(256);
+
+        builder.Property(d => d.LicenseNumber)
+            .IsRequired()
+            .HasMaxLength(80);
+
+        builder.HasIndex(d => d.LicenseNumber)
+            .IsUnique();
+
+        builder.Property(d => d.LicenseExpiryDate)
+            .HasColumnType("date");
+
+        builder.Property(d => d.EmploymentStatus)
+            .HasConversion<string>()
+            .HasMaxLength(30);
 
         builder.Property(d => d.CreatedAt)
-               .HasColumnType("datetime2")
-               .HasDefaultValueSql("SYSUTCDATETIME()");
+            .HasColumnType("datetime2")
+            .HasDefaultValueSql("SYSUTCDATETIME()");
 
-        // One driver <-> one user account (this also creates the unique index on UserId).
-        builder.HasOne(d => d.User)
-               .WithOne()
-               .HasForeignKey<Driver>(d => d.UserId)
-               .OnDelete(DeleteBehavior.Restrict);
+        builder.HasOne(d => d.ApplicationUser)
+            .WithOne()
+            .HasForeignKey<Driver>(d => d.ApplicationUserId)
+            .OnDelete(DeleteBehavior.Restrict);
     }
 }

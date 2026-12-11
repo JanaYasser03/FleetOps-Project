@@ -1,4 +1,4 @@
-﻿using FleetOps.Data;
+using FleetOps.Data;
 using FleetOps.Models;
 using FleetOps.Security;
 using FleetOps.ViewModels;
@@ -85,7 +85,7 @@ public class EmployeeService : IEmployeeService
         {
             _db.Drivers.Add(new Driver
             {
-                UserId = user.Id,
+                ApplicationUserId = user.Id,
                 FullName = model.FullName.Trim(),
                 PhoneNumber = model.PhoneNumber!.Trim(),
                 Email = model.Email,

@@ -1,0 +1,87 @@
+﻿@model List<FleetOps.Models.Payment>
+@using FleetOps.Models
+
+@{
+    ViewData["Title"] = "Payment History";
+    ViewData["Section"] = "Payments";
+}
+
+<partial name="_FleetPageStart" />
+
+<section class="page-head">
+    <div>
+        <h1>Payment History</h1>
+        <p>View all your delivery payments and their statuses.</p>
+    </div>
+</section>
+
+@if (TempData["Success"] != null)
+{
+    <div class="alert alert-success">@TempData["Success"]</div>
+}
+
+@if (TempData["Error"] != null)
+{
+    <div class="alert alert-danger">@TempData["Error"]</div>
+}
+
+<section class="card">
+    @if (!Model.Any())
+    {
+        <div class="empty-state">
+            <h3>No payments yet</h3>
+            <p>Your payment history will appear here.</p>
+        </div>
+    }
+    else
+    {
+        <div class="table-responsive">
+            <table class="table">
+                <thead>
+                    <tr>
+                        <th>Payment</th>
+                        <th>Delivery</th>
+                        <th>Amount</th>
+                        <th>Method</th>
+                        <th>Status</th>
+                        <th>Date</th>
+                        <th></th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @foreach (var payment in Model)
+                    {
+                        <tr>
+                            <td>#@payment.PaymentId</td>
+                            <td>#@payment.DeliveryId</td>
+                            <td>@payment.Amount.ToString("N2") EGP</td>
+                            <td>@payment.Method</td>
+                            <td>
+                                <span class="badge bg-@(payment.Status switch
+                                {
+                                    PaymentStatus.Paid => "success",
+                                    PaymentStatus.Pending => "warning",
+                                    PaymentStatus.Failed => "danger",
+                                    PaymentStatus.Refunded => "secondary",
+                                    _ => "secondary"
+                                })">
+                                    @payment.Status
+                                </span>
+                            </td>
+                            <td>
+                                @payment.PaymentDate.ToLocalTime().ToString("dd MMM yyyy")
+                            </td>
+                            <td>
+                                <a asp-action="PaymentDetails"
+                                   asp-route-id="@payment.PaymentId"
+                                   class="btn btn-sm btn-outline-primary">
+                                    Details
+                                </a>
+                            </td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    }
+</section>

@@ -1,4 +1,5 @@
 using System.ComponentModel.DataAnnotations;
+using System.ComponentModel.DataAnnotations.Schema;
 
 namespace FleetOps.Models;
 
@@ -34,6 +35,14 @@ public class Delivery
     [Display(Name = "Required capacity (kg)")]
     public decimal RequiredCapacity { get; set; }
 
+    [Range(0.01, 100000)]
+    [Display(Name = "Distance (km)")]
+    public decimal? DistanceKm { get; set; }
+
+    [Column(TypeName = "decimal(10,2)")]
+    [Display(Name = "Total Price")]
+    public decimal? TotalPrice { get; set; }
+
     public DeliveryPriority Priority { get; set; }
 
     public DeliveryStatus Status { get; set; }
@@ -47,6 +56,7 @@ public class Delivery
     public ICollection<DeliveryItem> Items { get; set; } = new List<DeliveryItem>();
     public ICollection<DeliveryAssignment> Assignments { get; set; } = new List<DeliveryAssignment>();
     public ICollection<DeliveryStatusHistory> StatusHistory { get; set; } = new List<DeliveryStatusHistory>();
+    public ICollection<Payment> Payments { get; set; } = new List<Payment>();
 
     public Route? Route { get; set; }
 }

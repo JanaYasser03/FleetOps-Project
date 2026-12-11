@@ -8,12 +8,12 @@ namespace FleetOps.Migrations
     {
         protected override void Up(MigrationBuilder migrationBuilder)
         {
-            migrationBuilder.AddColumn<string>(
-                name: "UserId",
-                table: "Customer",
-                type: "nvarchar(450)",
-                maxLength: 450,
-                nullable: true);
+            migrationBuilder.Sql("""
+                IF COL_LENGTH('Customer', 'UserId') IS NULL
+                BEGIN
+                    ALTER TABLE [Customer] ADD [UserId] nvarchar(450) NULL;
+                END
+                """);
 
             migrationBuilder.AddColumn<string>(
                 name: "AccountType",
@@ -23,12 +23,12 @@ namespace FleetOps.Migrations
                 nullable: false,
                 defaultValue: "Staff");
 
-            migrationBuilder.CreateIndex(
-                name: "IX_Customer_UserId",
-                table: "Customer",
-                column: "UserId",
-                unique: true,
-                filter: "[UserId] IS NOT NULL");
+            migrationBuilder.Sql("""
+                IF NOT EXISTS (SELECT 1 FROM sys.indexes WHERE name = N'IX_Customer_UserId' AND object_id = OBJECT_ID(N'Customer'))
+                BEGIN
+                    CREATE UNIQUE INDEX [IX_Customer_UserId] ON [Customer] ([UserId]) WHERE [UserId] IS NOT NULL;
+                END
+                """);
 
             migrationBuilder.AddForeignKey(
                 name: "FK_Customer_AspNetUsers_UserId",

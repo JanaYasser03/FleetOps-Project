@@ -1,0 +1,33 @@
+﻿@model FleetOps.Models.Payment
+
+@{
+    ViewData["Title"] = "Delete Payment";
+    ViewData["Section"] = "Payments";
+}
+
+<partial name="_FleetPageStart" />
+
+<section class="page-head">
+    <div>
+        <h1>Delete Payment</h1>
+        <p>Confirm removal of this payment record.</p>
+    </div>
+</section>
+
+<article class="card">
+    <div class="alert alert-warning">
+        Are you sure you want to delete payment #@Model.PaymentId?
+    </div>
+
+    <p><strong>Delivery:</strong> #@Model.DeliveryId</p>
+    <p><strong>Amount:</strong> @Model.Amount.ToString("N2")</p>
+    <p><strong>Method:</strong> @Model.Method</p>
+    <p><strong>Status:</strong> @Model.Status</p>
+
+    <form asp-action="Delete" asp-route-id="@Model.PaymentId" method="post">
+        @Html.AntiForgeryToken()
+
+        <button type="submit" class="btn btn-danger">Confirm Delete</button>
+        <a asp-action="Index" class="btn btn-secondary">Cancel</a>
+    </form>
+</article>

@@ -1,4 +1,4 @@
-﻿using FleetOps.Data;
+using FleetOps.Data;
 using FleetOps.Models;
 using FleetOps.ViewModels;
 using Microsoft.AspNetCore.Authorization;
@@ -54,7 +54,7 @@ public class ProfileApiController : ControllerBase
         }
 
         // Keep the driver record in sync (drivers store their own copy of name and phone).
-        var driver = await _db.Drivers.FirstOrDefaultAsync(d => d.UserId == user.Id);
+        var driver = await _db.Drivers.FirstOrDefaultAsync(d => d.ApplicationUserId == user.Id);
         if (driver is not null)
         {
             driver.FullName = fullName;

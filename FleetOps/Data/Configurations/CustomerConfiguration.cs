@@ -12,21 +12,16 @@ public class CustomerConfiguration : IEntityTypeConfiguration<Customer>
         builder.HasKey(x => x.CustomerId);
         builder.Property(x => x.FullName).IsRequired().HasMaxLength(150);
         builder.Property(x => x.PhoneNumber).IsRequired().HasMaxLength(30);
+        builder.HasIndex(x => x.PhoneNumber).IsUnique();
         builder.Property(x => x.Email).HasMaxLength(256);
         builder.Property(x => x.Address).IsRequired().HasMaxLength(300);
         builder.Property(x => x.CreatedAt).HasColumnType("datetime2").HasDefaultValueSql("SYSUTCDATETIME()");
-        builder.Property(x => x.UserId).HasMaxLength(450);
-        builder.HasIndex(x => x.UserId).IsUnique().HasFilter("[UserId] IS NOT NULL");
+        builder.Property(x => x.ApplicationUserId).HasMaxLength(450);
+        builder.HasIndex(x => x.ApplicationUserId).IsUnique().HasFilter("[ApplicationUserId] IS NOT NULL");
 
-        builder.Property(x => x.UserId).HasMaxLength(450);
-
-        builder.HasIndex(x => x.UserId)
-               .IsUnique()
-               .HasFilter("[UserId] IS NOT NULL");
-
-        builder.HasOne(x => x.User)
+        builder.HasOne(x => x.ApplicationUser)
                .WithOne()
-               .HasForeignKey<Customer>(x => x.UserId)
+               .HasForeignKey<Customer>(x => x.ApplicationUserId)
                .OnDelete(DeleteBehavior.Restrict);
     }
 }

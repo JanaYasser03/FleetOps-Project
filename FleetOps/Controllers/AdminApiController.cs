@@ -1,4 +1,4 @@
-﻿using FleetOps.Data;
+using FleetOps.Data;
 using FleetOps.Models;
 using FleetOps.Services.Accounts;
 using FleetOps.ViewModels;
@@ -97,7 +97,7 @@ public class AdminApiController : ControllerBase
         }
 
         // Keep the driver's own copy in sync.
-        var driver = await _db.Drivers.FirstOrDefaultAsync(d => d.UserId == user.Id);
+        var driver = await _db.Drivers.FirstOrDefaultAsync(d => d.ApplicationUserId == user.Id);
         if (driver is not null)
         {
             driver.FullName = fullName;

@@ -1,4 +1,4 @@
-﻿using System.Linq.Expressions;
+using System.Linq.Expressions;
 using System.Security.Claims;
 using FleetOps.Data;
 using FleetOps.Models;
@@ -177,7 +177,7 @@ public class ExpensesApiController : ControllerBase
     {
         var userId = User.FindFirstValue(ClaimTypes.NameIdentifier);
         return await _db.Drivers
-            .Where(d => d.UserId == userId)
+            .Where(d => d.ApplicationUserId == userId)
             .Select(d => (int?)d.DriverId)
             .FirstOrDefaultAsync();
     }

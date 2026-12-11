@@ -4,6 +4,9 @@
     ViewData["Title"] = "Expenses";
     ViewData["Section"] = "Expenses";
     var search = ViewData["Search"] as string;
+    var total = ViewData["TotalAmount"] as decimal? ?? 0m;
+    var month = ViewData["MonthAmount"] as decimal? ?? 0m;
+    var byType = ViewData["ByType"] as Dictionary<string, decimal> ?? new Dictionary<string, decimal>();
 }
 
 <partial name="_FleetPageStart" />
@@ -19,6 +22,34 @@
         </a>
     </div>
 </section>
+
+<article class="card">
+    <dl class="facts-grid">
+        <div><dt>Total expenses</dt><dd>@total.ToString("N2")</dd></div>
+        <div><dt>This month</dt><dd>@month.ToString("N2")</dd></div>
+        <div><dt>Expense types</dt><dd>@byType.Count</dd></div>
+    </dl>
+
+    @if (byType.Any())
+    {
+        <div class="table-scroll">
+            <table class="data-table">
+                <thead>
+                    <tr><th>Expense type</th><th>Total</th></tr>
+                </thead>
+                <tbody>
+                    @foreach (var row in byType.OrderByDescending(r => r.Value))
+                    {
+                        <tr>
+                            <td>@row.Key</td>
+                            <td>@row.Value.ToString("N2")</td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    }
+</article>
 
 <article class="card">
     <form method="get" class="filters">

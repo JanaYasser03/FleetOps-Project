@@ -13,6 +13,13 @@ namespace FleetOps.Migrations
         /// <inheritdoc />
         protected override void Up(MigrationBuilder migrationBuilder)
         {
+            migrationBuilder.Sql("""
+                IF COL_LENGTH('Customer', 'UserId') IS NULL
+                BEGIN
+                    ALTER TABLE [Customer] ADD [UserId] nvarchar(450) NULL;
+                END
+                """);
+
             migrationBuilder.CreateTable(
                 name: "DriverComplaint",
                 columns: table => new
@@ -43,6 +50,13 @@ namespace FleetOps.Migrations
                         principalColumn: "VehicleId",
                         onDelete: ReferentialAction.Restrict);
                 });
+
+            migrationBuilder.Sql("""
+                IF NOT EXISTS (SELECT 1 FROM sys.indexes WHERE name = N'IX_Customer_UserId' AND object_id = OBJECT_ID(N'Customer'))
+                BEGIN
+                    CREATE UNIQUE INDEX [IX_Customer_UserId] ON [Customer] ([UserId]) WHERE [UserId] IS NOT NULL;
+                END
+                """);
 
             migrationBuilder.CreateIndex(name: "IX_DriverComplaint_DriverId", table: "DriverComplaint", column: "DriverId");
             migrationBuilder.CreateIndex(name: "IX_DriverComplaint_VehicleId", table: "DriverComplaint", column: "VehicleId");
