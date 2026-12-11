@@ -2,6 +2,7 @@ using FleetOps.Data;
 using FleetOps.Models;
 using FleetOps.Security;
 using FleetOps.Services;
+using FleetOps.Services.Accounts;
 using FleetOps.Services.Deliveries;
 using FleetOps.Services.Fleet;
 using FleetOps.Services.Pricing;
@@ -17,6 +18,7 @@ builder.Services.AddScoped<IDriverShiftService, DriverShiftService>();
 builder.Services.AddScoped<IDriverService, DriverService>();
 builder.Services.AddScoped<IVehicleService, VehicleService>();
 builder.Services.AddScoped<IEmailService, SmtpEmailService>();
+builder.Services.AddScoped<IEmployeeService, EmployeeService>();
 
 builder.Services.AddControllersWithViews()
     .AddJsonOptions(o =>

@@ -8,7 +8,7 @@
 <section class="page-head">
     <div>
         <h1>Create employee account</h1>
-        <p>Create a login account, set an initial password, and assign a role.</p>
+        <p>Create a login account, assign a role. A temporary password is generated automatically.</p>
     </div>
     <div class="actions">
         <a class="btn" asp-action="Employees"><i data-lucide="arrow-left"></i>Back to employees</a>
@@ -30,12 +30,6 @@
                 <label asp-for="Email"></label>
                 <input asp-for="Email" class="form-control" placeholder="name@fleetops.local" />
                 <span asp-validation-for="Email" class="field-error"></span>
-            </div>
-
-            <div class="form-field">
-                <label asp-for="Password"></label>
-                <input asp-for="Password" type="password" class="form-control" autocomplete="new-password" />
-                <span asp-validation-for="Password" class="field-error"></span>
             </div>
 
             <div class="form-field">
