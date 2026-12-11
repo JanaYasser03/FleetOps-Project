@@ -1,4 +1,5 @@
 using FleetOps.Data;
+using FleetOps.Dtos.Response;
 using FleetOps.Models;
 using FleetOps.Security;
 using Microsoft.AspNetCore.Authorization;
@@ -119,40 +120,4 @@ public class DashboardApiController : ControllerBase
             };
         }).ToList();
     }
-}
-
-public class DashboardSummaryResponse
-{
-    public int TotalDeliveries { get; set; }
-    public int PendingDeliveries { get; set; }
-    public int ActiveDeliveries { get; set; }
-    public int DeliveredDeliveries { get; set; }
-    public int CompletionRatePercent { get; set; }
-    public int OpenComplaints { get; set; }
-    public int TotalCustomers { get; set; }
-    public int TotalVehicles { get; set; }
-    public int AvailableVehicles { get; set; }
-    public int TotalDrivers { get; set; }
-    public int ActiveDrivers { get; set; }
-    public int MaintenanceDueNext7Days { get; set; }
-    public int OverdueMaintenance { get; set; }
-}
-
-public class DeliveryActivityResponse
-{
-    public DateTime Date { get; set; }
-    public string DayLabel { get; set; } = string.Empty;
-    public int DeliveredCount { get; set; }
-    public int InProgressCount { get; set; }
-}
-
-public class DashboardRecentDeliveryResponse
-{
-    public int DeliveryId { get; set; }
-    public string? CustomerName { get; set; }
-    public string DeliveryAddress { get; set; } = string.Empty;
-    public DateTime ScheduledDate { get; set; }
-    public DeliveryStatus Status { get; set; }
-    public string? DriverName { get; set; }
-    public string? VehiclePlate { get; set; }
 }
