@@ -1,4 +1,4 @@
-﻿@model FleetOps.Models.Payment
+@model FleetOps.Models.Payment
 @using FleetOps.Models
 
 @{
@@ -45,13 +45,12 @@
         <div>
             <dt>Status</dt>
             <dd>
-                <span class="badge bg-@(Model.Status switch
+                <span class="status @(Model.Status switch
                 {
-                    PaymentStatus.Paid => "success",
-                    PaymentStatus.Pending => "warning",
-                    PaymentStatus.Failed => "danger",
-                    PaymentStatus.Refunded => "secondary",
-                    _ => "secondary"
+                    PaymentStatus.Paid => "done",
+                    PaymentStatus.Pending => "pending",
+                    PaymentStatus.Failed => "failed",
+                    _ => "muted"
                 })">
                     @Model.Status
                 </span>
@@ -80,7 +79,7 @@
         }
     </dl>
 
-    <a asp-action="PaymentHistory" class="btn btn-secondary">
+    <a asp-action="PaymentHistory" class="btn">
         Back to Payment History
     </a>
 </section>
