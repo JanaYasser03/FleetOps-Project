@@ -49,6 +49,19 @@ public class DeliveriesController : Controller
         return View(result);
     }
 
+    public async Task<IActionResult> Details(int id)
+    {
+        var delivery = await _context.Deliveries
+            .Include(d => d.Customer)
+            .FirstOrDefaultAsync(d => d.DeliveryId == id);
+
+        if (delivery == null)
+        {
+            return NotFound();
+        }
+
+        return View(delivery);
+    }
 
     private async Task LoadCustomersAsync()
     {
@@ -124,6 +137,189 @@ public class DeliveriesController : Controller
 
         TempData["Success"] = "Delivery created successfully.";
         return RedirectToAction(nameof(Index));
+    }
+
+
+    [HttpGet]
+    public async Task<IActionResult> Edit(int id)
+    {
+        var delivery = await _context.Deliveries
+            .Include(d => d.Customer)
+            .Include(d => d.Items)
+            .FirstOrDefaultAsync(d => d.DeliveryId == id);
+
+        if (delivery == null)
+            return NotFound();
+
+        if (delivery.Status != DeliveryStatus.Pending)
+        {
+            TempData["Error"] = "Only Pending deliveries can be edited.";
+            return RedirectToAction(nameof(Index));
+        }
+
+        ViewData["Customers"] = new SelectList(
+            await _context.Customers
+                .OrderBy(c => c.FullName)
+                .ToListAsync(),
+            "CustomerId",
+            "FullName"
+        );
+
+        return View(delivery);
+    }
+
+
+    [HttpPost]
+    [ValidateAntiForgeryToken]
+    public async Task<IActionResult> Edit(int id, Delivery model)
+    {
+        if (id != model.DeliveryId)
+            return BadRequest();
+
+        var delivery = await _context.Deliveries
+            .Include(d => d.Items)
+            .FirstOrDefaultAsync(d => d.DeliveryId == id);
+
+        if (delivery == null)
+            return NotFound();
+
+        if (delivery.Status != DeliveryStatus.Pending)
+        {
+            TempData["Error"] = "Only Pending deliveries can be edited.";
+            return RedirectToAction(nameof(Details), new { id });
+        }
+
+        // Ignore empty item rows from the form.
+        var submittedItems = model.Items?
+            .Where(i => !string.IsNullOrWhiteSpace(i.ItemName))
+            .ToList() ?? new List<DeliveryItem>();
+
+        if (model.Items != null)
+        {
+            var itemsList = model.Items.ToList();
+
+            for (int i = 0; i < itemsList.Count; i++)
+            {
+                if (string.IsNullOrWhiteSpace(itemsList[i].ItemName))
+                {
+                    foreach (var property in new[]
+                    {
+                    "ItemName", "Quantity", "UnitWeight",
+                    "Length", "Width", "Height"
+                })
+                    {
+                        ModelState.Remove($"Items[{i}].{property}");
+                    }
+                }
+            }
+        }
+
+        if (!submittedItems.Any())
+        {
+            ModelState.AddModelError("Items",
+                "At least one delivery item is required.");
+        }
+
+        var customerExists = await _context.Customers
+            .AnyAsync(c => c.CustomerId == model.CustomerId);
+
+        if (!customerExists)
+        {
+            ModelState.AddModelError(
+                nameof(model.CustomerId),
+                "Please select a valid customer.");
+        }
+
+        if (!ModelState.IsValid)
+        {
+            ViewData["Customers"] = new SelectList(
+                await _context.Customers.OrderBy(c => c.FullName).ToListAsync(),
+                "CustomerId",
+                "FullName",
+                model.CustomerId
+            );
+
+            return View(model);
+        }
+
+        // Update editable delivery fields.
+        delivery.CustomerId = model.CustomerId;
+        delivery.PickupAddress = model.PickupAddress;
+        delivery.DeliveryAddress = model.DeliveryAddress;
+        delivery.ScheduledDate = model.ScheduledDate;
+        delivery.DurationHours = model.DurationHours;
+        delivery.RequiredCapacity = model.RequiredCapacity;
+        delivery.Priority = model.Priority;
+
+        // Replace the existing items with the submitted items.
+        _context.RemoveRange(delivery.Items);
+        delivery.Items.Clear();
+
+        foreach (var item in submittedItems)
+        {
+            delivery.Items.Add(new DeliveryItem
+            {
+                ItemName = item.ItemName.Trim(),
+                Quantity = item.Quantity,
+                UnitWeight = item.UnitWeight,
+                Length = item.Length,
+                Width = item.Width,
+                Height = item.Height
+            });
+        }
+
+        await _context.SaveChangesAsync();
+
+        TempData["Success"] = "Delivery updated successfully.";
+
+        return RedirectToAction(nameof(Details), new { id });
+    }
+
+
+    [HttpPost]
+    [ValidateAntiForgeryToken]
+    public async Task<IActionResult> Cancel(int id, string reason)
+    {
+        var delivery = await _context.Deliveries
+            .FirstOrDefaultAsync(d => d.DeliveryId == id);
+
+        if (delivery == null)
+            return NotFound();
+
+        if (string.IsNullOrWhiteSpace(reason))
+        {
+            TempData["Error"] = "A cancellation reason is required.";
+            return RedirectToAction(nameof(Details), new { id });
+        }
+
+        if (delivery.Status == DeliveryStatus.Cancelled ||
+            delivery.Status == DeliveryStatus.Delivered)
+        {
+            TempData["Error"] =
+                "This delivery cannot be cancelled.";
+            return RedirectToAction(nameof(Details), new { id });
+        }
+
+        var previousStatus = delivery.Status;
+        var userId = User.FindFirstValue(ClaimTypes.NameIdentifier);
+
+        delivery.Status = DeliveryStatus.Cancelled;
+
+        delivery.StatusHistory.Add(new DeliveryStatusHistory
+        {
+            DeliveryId = delivery.DeliveryId,
+            ChangedByUserId = userId!,
+            PreviousStatus = previousStatus,
+            NewStatus = DeliveryStatus.Cancelled,
+            ChangedAt = DateTime.UtcNow,
+            Notes = reason.Trim()
+        });
+
+        await _context.SaveChangesAsync();
+
+        TempData["Success"] = "Delivery cancelled successfully.";
+
+        return RedirectToAction(nameof(Details), new { id });
     }
 
 }

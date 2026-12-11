@@ -5,12 +5,14 @@
     ViewData["Section"] = "Deliveries";
 
     var nextStatuses = (ViewData["NextStatuses"] as IEnumerable<DeliveryStatus> ?? Enumerable.Empty<DeliveryStatus>())
-        .Where(s => s != DeliveryStatus.Cancelled)   // Cancel has its own form below
+        .Where(s => s != DeliveryStatus.Cancelled)
         .ToList();
+
     var canCancel = Model.Status == DeliveryStatus.Pending || Model.Status == DeliveryStatus.Assigned;
 
     var active = Model.Assignments.FirstOrDefault(a =>
         a.Status == AssignmentStatus.Assigned || a.Status == AssignmentStatus.InProgress);
+
     var pastAssignments = Model.Assignments.Where(a => a != active).OrderByDescending(a => a.AssignedAt).ToList();
     var history = Model.StatusHistory.OrderByDescending(h => h.ChangedAt).ToList();
 }
@@ -89,6 +91,7 @@
         {
             <form asp-controller="Assignments" asp-action="Unassign" method="post" class="filters"
                   onsubmit="return confirm('Remove this assignment?');">
+                @Html.AntiForgeryToken()
                 <input type="hidden" name="deliveryId" value="@Model.DeliveryId" />
                 <label class="field"><input name="reason" placeholder="Reason (optional)" /></label>
                 <button class="btn sm" type="submit">Unassign</button>
@@ -146,11 +149,14 @@
 
 @if (nextStatuses.Count > 0 || canCancel)
 {
-    <div class="section-title"><div><h2>Change status</h2><p>Every change is saved in the history below. A reason is required for Failed and Cancelled.</p></div></div>
+    <div class="section-title">
+        <div><h2>Change status</h2><p>Every change is saved in the history below. A reason is required for Failed and Cancelled.</p></div>
+    </div>
     <article class="card">
         @if (nextStatuses.Count > 0)
         {
             <form asp-action="ChangeStatus" asp-route-id="@Model.DeliveryId" method="post" class="filters">
+                @Html.AntiForgeryToken()
                 <label class="field">
                     <select name="newStatus">
                         @foreach (var s in nextStatuses)
@@ -165,9 +171,22 @@
         }
         @if (canCancel)
         {
-            <form asp-action="Cancel" asp-route-id="@Model.DeliveryId" method="post" class="filters"
+            <form asp-controller="Deliveries"
+                  asp-action="Cancel"
+                  asp-route-id="@Model.DeliveryId"
+                  method="post"
+                  class="filters"
                   onsubmit="return confirm('Cancel this delivery?');">
-                <label class="field"><input name="reason" placeholder="Reason for cancelling (required)" required /></label>
+
+                @Html.AntiForgeryToken()
+
+                <label class="field">
+                    <input name="reason"
+                           placeholder="Reason for cancelling (required)"
+                           required
+                           maxlength="500" />
+                </label>
+
                 <button class="btn sm" type="submit">Cancel delivery</button>
             </form>
         }
@@ -194,5 +213,3 @@
         </table>
     </div>
 </article>
-
-
