@@ -122,7 +122,9 @@ public class DeliveryService : IDeliveryService
         if (delivery == null) return new List<Vehicle>();
 
         // Team rule: Available status and enough capacity.
-        var vehicles = await _vehicleService.GetAvailableVehiclesAsync(delivery.RequiredCapacity);
+        var vehicles = await _vehicleService.GetAvailableVehiclesAsync(
+            delivery.RequiredCapacity,
+            DateOnly.FromDateTime(delivery.ScheduledDate));
 
         // Our rule: not on another active delivery at the same time.
         var busy = await BusyVehicleIdsAsync(delivery);
@@ -136,7 +138,7 @@ public class DeliveryService : IDeliveryService
 
         // Team rule: Active, valid licence, and a shift covering the whole window.
         var start = delivery.ScheduledDate;
-        var end = start.AddHours(DefaultDurationHours);
+        var end = start.AddHours((double)delivery.DurationHours);
         var drivers = await _driverService.GetAvailableDriversAsync(start, end);
 
         // Our rule: not on another active delivery at the same time.
@@ -320,26 +322,37 @@ public class DeliveryService : IDeliveryService
         });
     }
 
-    private IQueryable<DeliveryAssignment> OverlappingAssignments(Delivery delivery)
+    /// <summary>
+    /// Assignments that overlap this delivery in time. Each delivery is compared using its own
+    /// DurationHours, so a 2-hour job no longer blocks (or frees) a 4-hour window.
+    /// </summary>
+    private async Task<List<DeliveryAssignment>> OverlappingAssignments(Delivery delivery)
     {
         var start = delivery.ScheduledDate;
-        var end = start.AddHours(DefaultDurationHours);
-        var earliestOtherStart = start.AddHours(-DefaultDurationHours);
+        var end = start.AddHours((double)delivery.DurationHours);
 
-        return _db.DeliveryAssignments.Where(a =>
-            a.DeliveryId != delivery.DeliveryId
-            && (a.Status == AssignmentStatus.Assigned || a.Status == AssignmentStatus.InProgress)
-            && a.Delivery!.ScheduledDate < end
-            && a.Delivery!.ScheduledDate > earliestOtherStart);
+        var active = await _db.DeliveryAssignments.AsNoTracking()
+            .Include(a => a.Delivery)
+            .Where(a => a.DeliveryId != delivery.DeliveryId
+                     && (a.Status == AssignmentStatus.Assigned || a.Status == AssignmentStatus.InProgress))
+            .ToListAsync();
+
+        return active.Where(a =>
+        {
+            var other = a.Delivery!;
+            var otherStart = other.ScheduledDate;
+            var otherEnd = otherStart.AddHours((double)other.DurationHours);
+            return otherStart < end && otherEnd > start;
+        }).ToList();
     }
 
     private async Task<List<int>> BusyVehicleIdsAsync(Delivery delivery)
     {
-        return await OverlappingAssignments(delivery).Select(a => a.VehicleId).Distinct().ToListAsync();
+        return (await OverlappingAssignments(delivery)).Select(a => a.VehicleId).Distinct().ToList();
     }
 
     private async Task<List<int>> BusyDriverIdsAsync(Delivery delivery)
     {
-        return await OverlappingAssignments(delivery).Select(a => a.DriverId).Distinct().ToListAsync();
+        return (await OverlappingAssignments(delivery)).Select(a => a.DriverId).Distinct().ToList();
     }
 }

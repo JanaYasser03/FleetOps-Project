@@ -695,6 +695,23 @@ public static class DemoDataSeeder
                 demoDone.ScheduledDate.AddHours(2), staffUserId, null);
 
             created["demoDelivered"] = demoDone;
+
+            // The driver login needs something to do today too, otherwise the driver portal is empty.
+            var demoDriver = await db.Drivers.FirstOrDefaultAsync(d => d.Email == "driver@fleetops.local");
+
+            if (demoDriver != null)
+            {
+                var demoToday = await CreateDeliveryAsync(db, pricing, staffUserId, demoCustomer,
+                    "18 Makram Ebeid St., Nasr City, Cairo",
+                    "3 El-Geish Rd., Sidi Gaber, Alexandria",
+                    "Alexandria", today.AddHours(13), DeliveryPriority.High,
+                    new[] { ("Office chairs", 8, 10m) },
+                    PaymentMethod.Cash, PaymentStatus.Paid, NextReference(),
+                    today.AddHours(-1), logger);
+
+                await AssignToAsync(db, demoToday, vehicles["GIZ 1298"], demoDriver, staffUserId, today.AddHours(12));
+                created["demoToday"] = demoToday;
+            }
         }
 
         created["delivered1"] = delivered1;

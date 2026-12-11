@@ -14,6 +14,8 @@ public class DeliveryApiResponse
     public decimal RequiredCapacity { get; set; }
     public DeliveryPriority Priority { get; set; }
     public DeliveryStatus Status { get; set; }
+    public string? Governorate { get; set; }
+    public decimal? TotalPrice { get; set; }
     public DateTime CreatedAt { get; set; }
     public DateTime? DeliveredAt { get; set; }
 }

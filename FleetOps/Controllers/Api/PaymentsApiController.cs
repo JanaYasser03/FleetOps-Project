@@ -71,6 +71,15 @@ public class PaymentsApiController : ControllerBase
         if (!await _db.Deliveries.AnyAsync(d => d.DeliveryId == input.DeliveryId))
             ModelState.AddModelError(nameof(PaymentRequest.DeliveryId), "Delivery not found.");
 
+        // One delivery has one live payment: a second Paid/Pending record would charge it twice.
+        var alreadyPaid = await _db.Payments.AnyAsync(p =>
+            p.DeliveryId == input.DeliveryId
+            && (p.Status == PaymentStatus.Paid || p.Status == PaymentStatus.Pending));
+
+        if (alreadyPaid)
+            ModelState.AddModelError(nameof(PaymentRequest.DeliveryId),
+                "This delivery already has a payment. Edit the existing payment instead of adding another one.");
+
         if (!ModelState.IsValid) return ValidationProblem(ModelState);
 
         var payment = new Payment

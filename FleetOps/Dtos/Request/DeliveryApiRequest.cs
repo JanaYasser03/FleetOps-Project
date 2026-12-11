@@ -23,6 +23,10 @@ public class DeliveryApiRequest
     [Range(0.01, 99999999.99, ErrorMessage = "Required capacity must be greater than 0.")]
     public decimal RequiredCapacity { get; set; }
 
+    [Required(ErrorMessage = "Please choose the governorate so the delivery can be priced.")]
+    [StringLength(60)]
+    public string Governorate { get; set; } = string.Empty;
+
     public DeliveryPriority Priority { get; set; }
 
     public List<DeliveryItemApiRequest> Items { get; set; } = new();

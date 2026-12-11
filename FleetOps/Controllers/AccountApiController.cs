@@ -4,6 +4,7 @@ using FleetOps.Dtos.Response;
 using FleetOps.Models.ViewModels;
 using FleetOps.Models;
 using FleetOps.Security;
+using FleetOps.Services;
 using FleetOps.ViewModels;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Identity;
@@ -20,19 +21,22 @@ public class AccountApiController : ControllerBase
     private readonly ApplicationDbContext _db;
     private readonly ILogger<AccountApiController> _logger;
     private readonly IWebHostEnvironment _env;
+    private readonly IEmailService _email;
 
     public AccountApiController(
         UserManager<ApplicationUser> users,
         SignInManager<ApplicationUser> signIn,
         ApplicationDbContext db,
         ILogger<AccountApiController> logger,
-        IWebHostEnvironment env)
+        IWebHostEnvironment env,
+        IEmailService email)
     {
         _users = users;
         _signIn = signIn;
         _db = db;
         _logger = logger;
         _env = env;
+        _email = email;
     }
 
     /// <summary>Returns the current authentication status and user info.</summary>
@@ -159,18 +163,27 @@ public class AccountApiController : ControllerBase
     {
         var user = await _users.FindByEmailAsync(input.Email.Trim());
 
-        string? devLink = null;
         if (user is not null && user.IsActive)
         {
             var token = await _users.GeneratePasswordResetTokenAsync(user);
             var link = $"{Request.Scheme}://{Request.Host}/#/reset-password?email={Uri.EscapeDataString(user.Email ?? "")}&token={Uri.EscapeDataString(token)}";
 
-            // DEV ONLY: replaced by a real email later.
-            _logger.LogWarning("Password reset link for {Email}: {Link}", user.Email, link);
-            if (_env.IsDevelopment()) devLink = link;
+            try
+            {
+                await _email.SendEmailAsync(
+                    user.Email!,
+                    "Reset your FleetOps password",
+                    $"<p>Use this link to set a new password:</p><p><a href=\"{link}\">Reset my password</a></p>");
+            }
+            catch (Exception ex)
+            {
+                // No SMTP in a demo: keep the link in the log so the flow can still be tested,
+                // but never hand it back in the response.
+                _logger.LogWarning(ex, "Could not send the password reset email to {Email}. Link: {Link}", user.Email, link);
+            }
         }
 
-        return Ok(new { message = "If an account exists for that email, a reset link has been sent.", resetLink = devLink });
+        return Ok(new { message = "If an account exists for that email, a reset link has been sent." });
     }
 
     /// <summary>Sets a new password using the token from the reset link.</summary>

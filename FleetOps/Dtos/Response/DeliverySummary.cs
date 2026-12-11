@@ -12,6 +12,7 @@ public class DeliverySummary
     public DateTime ScheduledDate { get; set; }
     public string Priority { get; set; } = string.Empty;
     public string Status { get; set; } = string.Empty;
+    public string? Governorate { get; set; }
     public decimal? TotalPrice { get; set; }
     public bool HasPayment { get; set; }
 
@@ -24,6 +25,7 @@ public class DeliverySummary
         ScheduledDate = d.ScheduledDate,
         Priority = d.Priority.ToString(),
         Status = d.Status.ToString(),
+        Governorate = d.Governorate,
         TotalPrice = d.TotalPrice
     };
 }

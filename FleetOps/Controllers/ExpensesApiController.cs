@@ -12,7 +12,7 @@ namespace FleetOps.Controllers.Api;
 
 [ApiController]
 [Route("api/expenses")]
-[Authorize(Roles = "Admin,FleetManager,Dispatcher,Driver")]
+[Authorize(Roles = "Admin,FleetManager")]
 public class ExpensesApiController : ControllerBase
 {
     private readonly ApplicationDbContext _db;

@@ -19,7 +19,7 @@ public interface IVehicleService
     /// Registration or Insurance. Smallest suitable vehicle first.
     /// Overlapping deliveries / maintenance are checked by the delivery and recommendation features.
     /// </summary>
-    Task<List<Vehicle>> GetAvailableVehiclesAsync(decimal requiredCapacity);
+    Task<List<Vehicle>> GetAvailableVehiclesAsync(decimal requiredCapacity, DateOnly asOf);
 
     /// <summary>
     /// Call this again when a dispatcher CONFIRMS an assignment (availability may have changed since the recommendation).
