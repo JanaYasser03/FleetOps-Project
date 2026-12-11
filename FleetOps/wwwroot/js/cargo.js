@@ -80,7 +80,7 @@
       const tooBig = p.kg > SLOT_KG;
       return '<article class="ship" data-id="' + p.id + '">' +
         '<div class="ship-top"><b><i data-lucide="package"></i>' + p.id + '</b><span class="chip ' + PR_CHIP[p.pr] + '">' + p.pr + '</span></div>' +
-        '<div class="spec"><div class="wide"><small>Route</small><b>' + p.from + ' → ' + p.to + '</b></div><div><small>Type</small><b>' + p.type + '</b></div>' +
+        '<div class="spec"><div class="wide"><small>Trip</small><b>' + p.from + ' → ' + p.to + '</b></div><div><small>Type</small><b>' + p.type + '</b></div>' +
         '<div><small>Quantity</small><b>' + p.qty + '</b></div><div><small>Total weight</small><b>' + fmt(p.kg) + ' kg</b></div><div><small>Method</small><b>' + p.method + '</b></div>' +
         '<div class="wide"><small>Dimension</small><b>' + p.dim + '</b></div></div>' +
         (tooBig ? '<div class="warn"><i data-lucide="triangle-alert"></i>Over the ' + fmt(SLOT_KG) + ' kg slot limit</div>' : '') +

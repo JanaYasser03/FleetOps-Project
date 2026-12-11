@@ -81,7 +81,6 @@ public class DeliveryService : IDeliveryService
             .Include(d => d.Assignments).ThenInclude(a => a.Driver)
             .Include(d => d.StatusHistory).ThenInclude(h => h.ChangedByUser)
             .Include(d => d.Payments)
-            .Include(d => d.Route).ThenInclude(r => r!.Stops)
             .AsSplitQuery()
             .FirstOrDefaultAsync(d => d.DeliveryId == id);
     }
@@ -241,7 +240,6 @@ public class DeliveryService : IDeliveryService
     {
         var delivery = await _db.Deliveries
             .Include(d => d.Assignments)
-            .Include(d => d.Route)
             .FirstOrDefaultAsync(d => d.DeliveryId == deliveryId);
         if (delivery == null) return "Delivery not found.";
 
@@ -268,7 +266,6 @@ public class DeliveryService : IDeliveryService
                 if (active == null) return "Assign a vehicle and driver first.";
                 active.Status = AssignmentStatus.InProgress;
                 active.StartedAt = now;
-                if (delivery.Route != null) delivery.Route.RouteStatus = RouteStatus.InProgress;
                 break;
 
             case DeliveryStatus.Delivered:
@@ -278,15 +275,12 @@ public class DeliveryService : IDeliveryService
                     active.CompletedAt = now;
                 }
                 delivery.DeliveredAt = now;
-                if (delivery.Route != null) delivery.Route.RouteStatus = RouteStatus.Completed;
                 break;
 
             case DeliveryStatus.Pending:      // un-assign, or retry after a failed delivery
             case DeliveryStatus.Cancelled:
             case DeliveryStatus.Failed:
                 if (active != null) active.Status = AssignmentStatus.Cancelled;
-                if (delivery.Route != null && newStatus != DeliveryStatus.Pending)
-                    delivery.Route.RouteStatus = RouteStatus.Cancelled;
                 break;
         }
 

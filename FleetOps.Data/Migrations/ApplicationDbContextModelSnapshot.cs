@@ -758,87 +758,6 @@ namespace FleetOps.Migrations
                     b.ToTable("Payment", (string)null);
                 });
 
-            modelBuilder.Entity("FleetOps.Models.Route", b =>
-                {
-                    b.Property<int>("RouteId")
-                        .ValueGeneratedOnAdd()
-                        .HasColumnType("int");
-
-                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("RouteId"));
-
-                    b.Property<DateTime>("CreatedAt")
-                        .ValueGeneratedOnAdd()
-                        .HasColumnType("datetime2")
-                        .HasDefaultValueSql("SYSUTCDATETIME()");
-
-                    b.Property<int>("DeliveryId")
-                        .HasColumnType("int");
-
-                    b.Property<string>("EndLocation")
-                        .IsRequired()
-                        .HasMaxLength(300)
-                        .HasColumnType("nvarchar(300)");
-
-                    b.Property<decimal>("EstimatedDistance")
-                        .HasPrecision(10, 2)
-                        .HasColumnType("decimal(10,2)");
-
-                    b.Property<TimeSpan>("EstimatedDuration")
-                        .HasColumnType("time");
-
-                    b.Property<string>("RouteStatus")
-                        .IsRequired()
-                        .HasMaxLength(30)
-                        .HasColumnType("nvarchar(30)");
-
-                    b.Property<string>("StartLocation")
-                        .IsRequired()
-                        .HasMaxLength(300)
-                        .HasColumnType("nvarchar(300)");
-
-                    b.HasKey("RouteId");
-
-                    b.HasIndex("DeliveryId")
-                        .IsUnique();
-
-                    b.ToTable("Route", (string)null);
-                });
-
-            modelBuilder.Entity("FleetOps.Models.RouteStop", b =>
-                {
-                    b.Property<int>("RouteStopId")
-                        .ValueGeneratedOnAdd()
-                        .HasColumnType("int");
-
-                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("RouteStopId"));
-
-                    b.Property<DateTime?>("EstimatedArrival")
-                        .HasColumnType("datetime2");
-
-                    b.Property<string>("Location")
-                        .IsRequired()
-                        .HasMaxLength(300)
-                        .HasColumnType("nvarchar(300)");
-
-                    b.Property<int>("RouteId")
-                        .HasColumnType("int");
-
-                    b.Property<int>("StopOrder")
-                        .HasColumnType("int");
-
-                    b.Property<string>("StopType")
-                        .IsRequired()
-                        .HasMaxLength(30)
-                        .HasColumnType("nvarchar(30)");
-
-                    b.HasKey("RouteStopId");
-
-                    b.HasIndex("RouteId", "StopOrder")
-                        .IsUnique();
-
-                    b.ToTable("RouteStop", (string)null);
-                });
-
             modelBuilder.Entity("FleetOps.Models.Vehicle", b =>
                 {
                     b.Property<int>("VehicleId")
@@ -1308,28 +1227,6 @@ namespace FleetOps.Migrations
                     b.Navigation("RecordedByUser");
                 });
 
-            modelBuilder.Entity("FleetOps.Models.Route", b =>
-                {
-                    b.HasOne("FleetOps.Models.Delivery", "Delivery")
-                        .WithOne("Route")
-                        .HasForeignKey("FleetOps.Models.Route", "DeliveryId")
-                        .OnDelete(DeleteBehavior.Restrict)
-                        .IsRequired();
-
-                    b.Navigation("Delivery");
-                });
-
-            modelBuilder.Entity("FleetOps.Models.RouteStop", b =>
-                {
-                    b.HasOne("FleetOps.Models.Route", "Route")
-                        .WithMany("Stops")
-                        .HasForeignKey("RouteId")
-                        .OnDelete(DeleteBehavior.Cascade)
-                        .IsRequired();
-
-                    b.Navigation("Route");
-                });
-
             modelBuilder.Entity("FleetOps.Models.VehicleDocument", b =>
                 {
                     b.HasOne("FleetOps.Models.Vehicle", "Vehicle")
@@ -1405,8 +1302,6 @@ namespace FleetOps.Migrations
 
                     b.Navigation("Payments");
 
-                    b.Navigation("Route");
-
                     b.Navigation("StatusHistory");
                 });
 
@@ -1418,11 +1313,6 @@ namespace FleetOps.Migrations
             modelBuilder.Entity("FleetOps.Models.MaintenanceProvider", b =>
                 {
                     b.Navigation("MaintenanceRecords");
-                });
-
-            modelBuilder.Entity("FleetOps.Models.Route", b =>
-                {
-                    b.Navigation("Stops");
                 });
 
             modelBuilder.Entity("FleetOps.Models.Vehicle", b =>

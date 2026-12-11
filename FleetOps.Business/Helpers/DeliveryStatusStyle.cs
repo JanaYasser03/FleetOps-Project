@@ -21,13 +21,5 @@ public static class DeliveryStatusStyle
         _ => "muted"
     };
 
-    public static string For(RouteStatus status) => status switch
-    {
-        RouteStatus.Planned => "pending",
-        RouteStatus.InProgress => "progress",
-        RouteStatus.Completed => "done",
-        _ => "muted"
-    };
 }
-
 

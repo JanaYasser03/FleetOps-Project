@@ -152,34 +152,6 @@
     }
 </article>
 
-<div class="section-title">
-    <div><h2>Route</h2></div>
-    @if (Model.Route == null)
-    {
-        <a class="btn primary" asp-controller="Routes" asp-action="Create" asp-route-deliveryId="@Model.DeliveryId"><i data-lucide="plus"></i>Create route</a>
-    }
-    else
-    {
-        <a class="btn" asp-controller="Routes" asp-action="Details" asp-route-id="@Model.Route.RouteId">Open route</a>
-    }
-</div>
-<article class="card">
-    @if (Model.Route == null)
-    {
-        <div class="empty-state">No route yet.</div>
-    }
-    else
-    {
-        <dl class="facts-grid">
-            <div><dt>From</dt><dd>@Model.Route.StartLocation</dd></div>
-            <div><dt>To</dt><dd>@Model.Route.EndLocation</dd></div>
-            <div><dt>Distance</dt><dd>@Model.Route.EstimatedDistance km</dd></div>
-            <div><dt>Status</dt><dd><span class="status @DeliveryStatusStyle.For(Model.Route.RouteStatus)">@Model.Route.RouteStatus.GetDisplayName()</span></dd></div>
-            <div><dt>Stops</dt><dd>@Model.Route.Stops.Count</dd></div>
-        </dl>
-    }
-</article>
-
 @if (nextStatuses.Count > 0 || canCancel)
 {
     <div class="section-title">

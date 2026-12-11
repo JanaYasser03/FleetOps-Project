@@ -77,7 +77,7 @@ else
                             <li class="@(i < step ? "done" : i == step ? "now" : "")" aria-current="@(i == step ? "step" : null)">@steps[i]</li>
                         }
                     </ol>
-                    <div class="route-line">
+                    <div class="trip-line">
                         <div><span class="tile"><i data-lucide="map-pin"></i></span><span><small>Pickup</small><b>@cur.PickupAddress</b></span></div>
                         <div><span class="tile cyan"><i data-lucide="flag"></i></span><span><small>Drop-off</small><b>@cur.DeliveryAddress</b></span></div>
                     </div>
