@@ -117,6 +117,19 @@ using (var scope = app.Services.CreateScope())
     if (app.Environment.IsDevelopment())
     {
         await IdentitySeeder.SeedAccountTypesAsync(userManager, db, app.Logger);
+
+        // Demo data for the presentation, in Development only: vehicles, drivers, customers,
+        // deliveries in every status, payments, fuel, maintenance, expenses and complaints.
+        // It only fills what is missing, so starting the app again does not duplicate anything.
+        var adminAccount = await userManager.FindByEmailAsync(
+            builder.Configuration["AdminAccount:Email"] ?? string.Empty);
+
+        await DemoDataSeeder.SeedAsync(
+            db,
+            userManager,
+            services.GetRequiredService<IDeliveryPricing>(),
+            adminAccount?.Id ?? string.Empty,
+            app.Logger);
     }
 
     // Deliveries created before pricing existed have no price, so the customer could never pay
