@@ -83,20 +83,20 @@ public class ArchitectureController : Controller
 
     private static List<LayerRow> Layers() => new()
     {
-        new("Presentation", "Views/, wwwroot/",
+        new("Presentation", "FleetOps/Views, FleetOps/wwwroot",
             "Razor views for the staff, customer and driver portals. They share _Layout (navigation and shell), _FleetPageStart (flash messages and fleet.css) and the team stylesheets fleetops.css, fleet.css and portal.css."),
-        new("HTTP layer", "Controllers/, Controllers/Api/",
+        new("HTTP layer", "FleetOps/Controllers, FleetOps/Controllers/Api",
             "MVC controllers for the pages and [ApiController] controllers for JSON. Every controller carries an [Authorize(Roles = ...)] attribute."),
-        new("Contracts", "Contracts/",
+        new("Contracts", "FleetOps.Business/Contracts",
             "Request and response DTOs for the JSON APIs: Assignments, Routes and VehicleDocuments."),
-        new("Application services", "Services/",
+        new("Application services", "FleetOps.Business/Services",
             "Fleet (vehicles, drivers, shifts, documents, maintenance, providers, expenses, fuel), Deliveries, Portal (customer and driver dashboards), Recommendation and Emails. Each one is an interface plus a class."),
-        new("Data access", "Data/, Data/Configurations/",
-            "ApplicationDbContext (IdentityDbContext<ApplicationUser>) and one IEntityTypeConfiguration per entity, applied from the assembly."),
-        new("Domain model", "Models/",
+        new("Data access", "FleetOps.Data/Data, FleetOps.Data/Data/Configurations, FleetOps.Data/Migrations",
+            "ApplicationDbContext (IdentityDbContext<ApplicationUser>), one IEntityTypeConfiguration per entity applied from the assembly, and the EF Core migrations."),
+        new("Domain model", "FleetOps.Data/Entities",
             "Entities and enums: vehicles, drivers, customers, deliveries, routes, maintenance, fuel, expenses, payments, shifts, documents and complaints."),
-        new("Cross-cutting", "Security/, Helpers/, Constants/, ViewModels/",
-            "FleetRoles, DashboardRoutes and IdentitySeeder; status-colour and display helpers; shared page view models.")
+        new("Cross-cutting", "FleetOps/Security, FleetOps/ViewComponents, FleetOps.Business/ViewModels, FleetOps.Business/Helpers",
+            "FleetRoles, DashboardRoutes and IdentitySeeder; the shared view components; page view models; status-colour and display helpers.")
     };
 
     private static List<FlowStep> Flow() => new()
