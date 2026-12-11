@@ -10,6 +10,10 @@ public class DeliveryService : IDeliveryService
     // A delivery occupies [ScheduledDate, ScheduledDate + this many hours). Placeholder until the team agrees.
     public const int DefaultDurationHours = 4;
 
+    /// <summary>Shown whenever staff try to prepare a delivery the customer has not paid for.</summary>
+    public const string UnpaidMessage =
+        "This delivery is not paid yet. The customer has to pay for it first, from their delivery page.";
+
     private static readonly Dictionary<DeliveryStatus, DeliveryStatus[]> AllowedTransitions = new()
     {
         [DeliveryStatus.Pending]   = new[] { DeliveryStatus.Assigned, DeliveryStatus.Cancelled },
@@ -23,12 +27,18 @@ public class DeliveryService : IDeliveryService
     private readonly ApplicationDbContext _db;
     private readonly IDriverService _driverService;
     private readonly IVehicleService _vehicleService;
+    private readonly IDeliveryPricing _pricing;
 
-    public DeliveryService(ApplicationDbContext db, IDriverService driverService, IVehicleService vehicleService)
+    public DeliveryService(
+        ApplicationDbContext db,
+        IDriverService driverService,
+        IVehicleService vehicleService,
+        IDeliveryPricing pricing)
     {
         _db = db;
         _driverService = driverService;
         _vehicleService = vehicleService;
+        _pricing = pricing;
     }
 
     public async Task<List<Delivery>> GetAllAsync(string? search, DeliveryStatus? status, bool delayedOnly = false)
@@ -70,6 +80,7 @@ public class DeliveryService : IDeliveryService
             .Include(d => d.Assignments).ThenInclude(a => a.Vehicle)
             .Include(d => d.Assignments).ThenInclude(a => a.Driver)
             .Include(d => d.StatusHistory).ThenInclude(h => h.ChangedByUser)
+            .Include(d => d.Payments)
             .Include(d => d.Route).ThenInclude(r => r!.Stops)
             .AsSplitQuery()
             .FirstOrDefaultAsync(d => d.DeliveryId == id);
@@ -88,6 +99,9 @@ public class DeliveryService : IDeliveryService
         delivery.CreatedAt = now;
         delivery.Status = DeliveryStatus.Pending;
         delivery.DeliveredAt = null;
+
+        // Every delivery is priced when it is created, so the customer can pay before it is prepared.
+        delivery.TotalPrice = _pricing.PriceFor(delivery);
 
         delivery.StatusHistory.Add(new DeliveryStatusHistory
         {
@@ -137,6 +151,9 @@ public class DeliveryService : IDeliveryService
         if (delivery == null) return "Delivery not found.";
         if (delivery.Status != DeliveryStatus.Pending)
             return $"Only Pending deliveries can be assigned (this one is {delivery.Status}).";
+
+        if (!await IsPaidAsync(deliveryId))
+            return UnpaidMessage;
 
         // Check again now, not only when the page was opened, so two dispatchers cannot double-book.
         var vehicles = await GetAvailableVehiclesAsync(deliveryId);
@@ -238,6 +255,9 @@ public class DeliveryService : IDeliveryService
             && string.IsNullOrWhiteSpace(notes))
             return "Please write a reason.";
 
+        if (newStatus == DeliveryStatus.InTransit && !await IsPaidAsync(deliveryId))
+            return UnpaidMessage;
+
         var now = DateTime.UtcNow;
         var active = delivery.Assignments.FirstOrDefault(a =>
             a.Status == AssignmentStatus.Assigned || a.Status == AssignmentStatus.InProgress);
@@ -281,6 +301,9 @@ public class DeliveryService : IDeliveryService
     {
         return ChangeStatusAsync(deliveryId, DeliveryStatus.Cancelled, userId, reason);
     }
+
+    public Task<bool> IsPaidAsync(int deliveryId)
+        => _db.Payments.AnyAsync(p => p.DeliveryId == deliveryId && p.Status == PaymentStatus.Paid);
 
     public List<DeliveryStatus> GetAllowedNextStatuses(DeliveryStatus current)
     {

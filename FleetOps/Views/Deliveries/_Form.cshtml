@@ -1,4 +1,4 @@
-﻿@model Delivery
+@model Delivery
 @{
     var customers = (IEnumerable<SelectListItem>)ViewData["Customers"]!;
     var rows = Model.Items.ToList();
@@ -20,6 +20,17 @@
         <label asp-for="Priority"></label>
         <select asp-for="Priority" asp-items="Html.GetEnumSelectList<DeliveryPriority>()" class="form-control"></select>
         <span asp-validation-for="Priority" class="field-error"></span>
+    </div>
+    <div class="form-field">
+        <label asp-for="Governorate"></label>
+        <select asp-for="Governorate" class="form-control">
+            <option value="">Choose a governorate</option>
+            @foreach (var g in (IReadOnlyList<string>)ViewData["Governorates"]!)
+            {
+                <option value="@g">@g</option>
+            }
+        </select>
+        <span asp-validation-for="Governorate" class="field-error"></span>
     </div>
     <div class="form-field">
         <label asp-for="PickupAddress"></label>

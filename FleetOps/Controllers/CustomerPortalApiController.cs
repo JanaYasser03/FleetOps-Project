@@ -100,11 +100,16 @@ public class CustomerPortalApiController : ControllerBase
         });
     }
 
-    /// <summary>Request a new delivery.</summary>
+    /// <summary>
+    /// Request a new delivery. The request is paid as it is created, because a delivery is only
+    /// accepted once it is paid for; pass the payment method in the query string (default Cash).
+    /// </summary>
     [HttpPost("deliveries")]
     [ProducesResponseType(typeof(DeliverySummary), StatusCodes.Status201Created)]
     [ProducesResponseType(typeof(ValidationProblemDetails), StatusCodes.Status400BadRequest)]
-    public async Task<IActionResult> RequestDelivery(RequestDeliveryViewModel model)
+    public async Task<IActionResult> RequestDelivery(
+        RequestDeliveryViewModel model,
+        [FromQuery] PaymentMethod method = PaymentMethod.Cash)
     {
         var (customer, userId) = await GetCustomerAsync();
         if (customer == null) return NotLinked();
@@ -113,9 +118,15 @@ public class CustomerPortalApiController : ControllerBase
             ModelState.AddModelError(nameof(model.ScheduledDate), "The pickup time cannot be in the past.");
         if (!ModelState.IsValid) return ValidationProblem(ModelState);
 
-        var id = await _portal.RequestDeliveryAsync(customer, model, userId);
-        var created = await _portal.GetDeliveryAsync(customer.CustomerId, id);
-        return CreatedAtAction(nameof(GetDelivery), new { id }, DeliverySummary.From(created!));
+        var id = await _portal.SubmitPaidRequestAsync(customer, model, method, userId);
+
+        if (id == null)
+        {
+            ModelState.AddModelError(nameof(model.Governorate), "This governorate has no price, so the delivery cannot be accepted.");
+            return ValidationProblem(ModelState);
+        }
+        var created = await _portal.GetDeliveryAsync(customer.CustomerId, id.Value);
+        return CreatedAtAction(nameof(GetDelivery), new { id = id.Value }, DeliverySummary.From(created!));
     }
 }
 

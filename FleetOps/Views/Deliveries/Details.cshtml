@@ -10,6 +10,9 @@
 
     var canCancel = Model.Status == DeliveryStatus.Pending || Model.Status == DeliveryStatus.Assigned;
 
+    var paidPayment = Model.Payments?.FirstOrDefault(p => p.Status == PaymentStatus.Paid);
+    var pendingPayment = Model.Payments?.FirstOrDefault(p => p.Status == PaymentStatus.Pending);
+
     var active = Model.Assignments.FirstOrDefault(a =>
         a.Status == AssignmentStatus.Assigned || a.Status == AssignmentStatus.InProgress);
 
@@ -41,8 +44,27 @@
         <div><dt>Delivery address</dt><dd>@Model.DeliveryAddress</dd></div>
         <div><dt>Scheduled</dt><dd>@Model.ScheduledDate.ToString("dd MMM yyyy, HH:mm") (@Model.DurationHours h)</dd></div>
         <div><dt>Required capacity</dt><dd>@Model.RequiredCapacity kg</dd></div>
+        <div><dt>Governorate</dt><dd>@(string.IsNullOrWhiteSpace(Model.Governorate) ? "-" : Model.Governorate)</dd></div>
         <div><dt>Created</dt><dd>@Model.CreatedAt.ToString("dd MMM yyyy, HH:mm")</dd></div>
         <div><dt>Delivered at</dt><dd>@(Model.DeliveredAt?.ToString("dd MMM yyyy, HH:mm") ?? "-")</dd></div>
+        <div><dt>Total price</dt><dd>@(Model.TotalPrice.HasValue ? Model.TotalPrice.Value.ToString("N2") + " EGP" : "not priced")</dd></div>
+        <div>
+            <dt>Payment</dt>
+            <dd>
+                @if (paidPayment != null)
+                {
+                    <span class="status done">Paid</span>
+                }
+                else if (pendingPayment != null)
+                {
+                    <span class="status pending">Pending</span>
+                }
+                else
+                {
+                    <span class="status failed">Not paid yet</span>
+                }
+            </dd>
+        </div>
     </dl>
 </article>
 
@@ -78,6 +100,13 @@
     @if (active == null)
     {
         <div class="empty-state">No vehicle or driver assigned.</div>
+        @if (paidPayment == null)
+        {
+            <div class="note">
+                <i data-lucide="info"></i>
+                <span>The customer has not paid yet. Paying is what releases the delivery for assignment and preparation.</span>
+            </div>
+        }
     }
     else
     {

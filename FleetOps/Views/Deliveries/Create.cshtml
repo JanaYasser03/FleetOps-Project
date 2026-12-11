@@ -35,6 +35,17 @@
                 <span asp-validation-for="Priority" class="field-error"></span>
             </div>
             <div class="form-field">
+                <label asp-for="Governorate"></label>
+                <select asp-for="Governorate" class="form-control">
+                    <option value="">Choose a governorate</option>
+                    @foreach (var g in (IReadOnlyList<string>)ViewData["Governorates"]!)
+                    {
+                        <option value="@g">@g</option>
+                    }
+                </select>
+                <span asp-validation-for="Governorate" class="field-error"></span>
+            </div>
+            <div class="form-field">
                 <label asp-for="PickupAddress"></label>
                 <input asp-for="PickupAddress" class="form-control" />
                 <span asp-validation-for="PickupAddress" class="field-error"></span>

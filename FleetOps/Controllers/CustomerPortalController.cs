@@ -1,10 +1,12 @@
 using FleetOps.Models;
 using FleetOps.Security;
+using FleetOps.Services.Deliveries;
 using FleetOps.Services.Portal;
 using FleetOps.ViewModels;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Mvc;
+using System.Text.Json;
 
 namespace FleetOps.Controllers;
 
@@ -12,15 +14,20 @@ namespace FleetOps.Controllers;
 [Route("customer")]
 public class CustomerPortalController : Controller
 {
+    private const string PendingRequestKey = "PendingDeliveryRequest";
+
     private readonly ICustomerPortalService _portal;
     private readonly UserManager<ApplicationUser> _users;
+    private readonly IDeliveryPricing _pricing;
 
     public CustomerPortalController(
         ICustomerPortalService portal,
-        UserManager<ApplicationUser> users)
+        UserManager<ApplicationUser> users,
+        IDeliveryPricing pricing)
     {
         _portal = portal;
         _users = users;
+        _pricing = pricing;
     }
 
     private async Task<(Customer? customer, string userId)> GetCustomerAsync()
@@ -80,6 +87,8 @@ public class CustomerPortalController : Controller
         if (customer == null)
             return View("NotLinked");
 
+        ViewData["Governorates"] = _pricing.Governorates;
+
         return View(new RequestDeliveryViewModel
         {
             PickupAddress = customer.Address,
@@ -105,16 +114,97 @@ public class CustomerPortalController : Controller
                 "The pickup time cannot be in the past.");
         }
 
+        if (_pricing.PriceFor(model.Governorate) == null)
+        {
+            ModelState.AddModelError(
+                nameof(model.Governorate),
+                "Choose a governorate so we can price the delivery.");
+        }
+
         if (!ModelState.IsValid)
+        {
+            ViewData["Governorates"] = _pricing.Governorates;
             return View(model);
+        }
 
-        var id = await _portal.RequestDeliveryAsync(
-            customer, model, userId);
+        // Nothing is created yet: the customer pays first, on the next page.
+        TempData[PendingRequestKey] = JsonSerializer.Serialize(model);
 
-        TempData["Success"] =
-            "Your delivery request was sent. We will assign a driver soon.";
+        return RedirectToAction(nameof(ConfirmRequest));
+    }
+
+    // The customer sees the price and pays; only then does the delivery become a real order.
+
+    [HttpGet("request/pay")]
+    public async Task<IActionResult> ConfirmRequest()
+    {
+        var (customer, _) = await GetCustomerAsync();
+
+        if (customer == null)
+            return View("NotLinked");
+
+        var request = ReadPendingRequest();
+
+        if (request == null)
+        {
+            TempData["Error"] = "Your request form expired. Please fill it in again.";
+            return RedirectToAction(nameof(RequestDelivery));
+        }
+
+        // Keep it so the POST below can read the same request.
+        TempData.Keep(PendingRequestKey);
+
+        return View(new ConfirmRequestViewModel
+        {
+            Request = request,
+            Price = _pricing.PriceFor(request.Governorate) ?? 0m
+        });
+    }
+
+    [HttpPost("request/pay")]
+    [ValidateAntiForgeryToken]
+    public async Task<IActionResult> ConfirmRequest(ConfirmRequestViewModel model)
+    {
+        var (customer, userId) = await GetCustomerAsync();
+
+        if (customer == null)
+            return View("NotLinked");
+
+        var request = ReadPendingRequest();
+
+        if (request == null)
+        {
+            TempData["Error"] = "Your request form expired. Please fill it in again.";
+            return RedirectToAction(nameof(RequestDelivery));
+        }
+
+        var id = await _portal.SubmitPaidRequestAsync(
+            customer, request, model.Method, userId);
+
+        if (id == null)
+        {
+            TempData["Error"] = "We could not price this delivery. Please check the governorate and try again.";
+            return RedirectToAction(nameof(RequestDelivery));
+        }
+
+        TempData["Success"] = "Payment received. Your delivery request is now with the team.";
 
         return RedirectToAction(nameof(Details), new { id });
+    }
+
+    private RequestDeliveryViewModel? ReadPendingRequest()
+    {
+        if (TempData[PendingRequestKey] is not string json)
+            return null;
+
+        try
+        {
+            return JsonSerializer.Deserialize<RequestDeliveryViewModel>(json);
+        }
+        catch (JsonException)
+        {
+            return null;
+        }
     }
 
     // CUSTOMER PAYMENTS

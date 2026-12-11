@@ -20,6 +20,18 @@ public class CustomerDashboardViewModel
     public List<Delivery> Recent { get; set; } = new();
 }
 
+public class ConfirmRequestViewModel
+{
+    /// <summary>The request the customer just filled in, shown back to them before paying.</summary>
+    public RequestDeliveryViewModel Request { get; set; } = new();
+
+    /// <summary>Price of the chosen governorate, from the GovernoratePrices configuration.</summary>
+    public decimal Price { get; set; }
+
+    /// <summary>How the customer pays.</summary>
+    public PaymentMethod Method { get; set; } = PaymentMethod.Cash;
+}
+
 public class RequestDeliveryViewModel
 {
     [Required, StringLength(300)]
@@ -35,6 +47,11 @@ public class RequestDeliveryViewModel
     public DateTime? ScheduledDate { get; set; }
 
     public DeliveryPriority Priority { get; set; } = DeliveryPriority.Normal;
+
+    [Required(ErrorMessage = "Please choose the governorate.")]
+    [StringLength(60)]
+    [Display(Name = "Governorate")]
+    public string Governorate { get; set; } = string.Empty;
 
     [Required(ErrorMessage = "Please say what we are delivering."), StringLength(150)]
     [Display(Name = "What are we delivering?")]

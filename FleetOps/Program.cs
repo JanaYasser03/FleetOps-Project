@@ -51,6 +51,10 @@ builder.Services.AddScoped<IExpenseService, ExpenseService>();
 builder.Services.AddScoped<IFuelService, FuelService>();
 
 builder.Services.AddScoped<IDeliveryService, DeliveryService>();
+builder.Services.AddSingleton(new GovernoratePrices(
+    builder.Configuration.GetSection("GovernoratePrices").Get<Dictionary<string, decimal>>()
+        ?? new Dictionary<string, decimal>()));
+builder.Services.AddScoped<IDeliveryPricing, DeliveryPricing>();
 builder.Services.AddScoped<IRecommendationService, RecommendationService>();
 
 builder.Services.Configure<PricingSettings>(
@@ -113,6 +117,31 @@ using (var scope = app.Services.CreateScope())
     if (app.Environment.IsDevelopment())
     {
         await IdentitySeeder.SeedAccountTypesAsync(userManager, db, app.Logger);
+    }
+
+    // Deliveries created before pricing existed have no price, so the customer could never pay
+    // and staff could never prepare them. Price them once, on startup, with the same rule as new ones.
+    var pricing = services.GetRequiredService<IDeliveryPricing>();
+    var unpriced = await db.Deliveries
+        .Where(d => d.TotalPrice == null && d.Governorate != null)
+        .ToListAsync();
+
+    var priced = 0;
+
+    foreach (var delivery in unpriced)
+    {
+        var price = pricing.PriceFor(delivery);
+        if (price == null) continue;
+
+        delivery.TotalPrice = price;
+        priced++;
+    }
+
+    if (priced > 0)
+    {
+        await db.SaveChangesAsync();
+        app.Logger.LogInformation(
+            "Priced {Count} deliveries from their governorate.", priced);
     }
 }
 

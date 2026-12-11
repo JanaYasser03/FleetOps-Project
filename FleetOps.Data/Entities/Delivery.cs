@@ -35,6 +35,13 @@ public class Delivery
     [Display(Name = "Required capacity (kg)")]
     public decimal RequiredCapacity { get; set; }
 
+    /// <summary>
+    /// Governorate the delivery is priced on. The price comes from the GovernoratePrices config section.
+    /// </summary>
+    [StringLength(60)]
+    [Display(Name = "Governorate")]
+    public string? Governorate { get; set; }
+
     [Range(0.01, 100000)]
     [Display(Name = "Distance (km)")]
     public decimal? DistanceKm { get; set; }
