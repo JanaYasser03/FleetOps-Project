@@ -1,4 +1,5 @@
-﻿@model FleetOps.Models.Payment
+@using FleetOps.Security
+@model FleetOps.Models.Payment
 
 @{
     ViewData["Title"] = "Payment Details";
@@ -13,8 +14,11 @@
         <p>Payment record details.</p>
     </div>
     <div class="actions">
-        <a asp-action="Edit" asp-route-id="@Model.PaymentId"
-           class="btn primary">Edit Payment</a>
+        @if (User.IsInRole(FleetRoles.Admin))
+        {
+            <a asp-action="Edit" asp-route-id="@Model.PaymentId"
+               class="btn primary">Edit Payment</a>
+        }
         <a asp-action="Index" class="btn">Back</a>
     </div>
 </section>
