@@ -51,6 +51,7 @@ builder.Services.AddScoped<IExpenseService, ExpenseService>();
 builder.Services.AddScoped<IFuelService, FuelService>();
 
 builder.Services.AddScoped<IDeliveryService, DeliveryService>();
+builder.Services.AddScoped<IDeliveryPricing, DeliveryPricing>();
 builder.Services.AddScoped<IRecommendationService, RecommendationService>();
 
 builder.Services.Configure<PricingSettings>(
@@ -113,6 +114,25 @@ using (var scope = app.Services.CreateScope())
     if (app.Environment.IsDevelopment())
     {
         await IdentitySeeder.SeedAccountTypesAsync(userManager, db, app.Logger);
+    }
+
+    // Deliveries created before pricing existed have no price, so the customer could never pay
+    // and staff could never prepare them. Price them once, on startup, with the same rule as new ones.
+    var pricing = services.GetRequiredService<IDeliveryPricing>();
+    var unpriced = await db.Deliveries
+        .Include(d => d.Items)
+        .Include(d => d.Route)
+        .Where(d => d.TotalPrice == null)
+        .ToListAsync();
+
+    foreach (var delivery in unpriced)
+        delivery.TotalPrice = pricing.PriceFor(delivery);
+
+    if (unpriced.Count > 0)
+    {
+        await db.SaveChangesAsync();
+        app.Logger.LogInformation(
+            "Priced {Count} deliveries that had no price.", unpriced.Count);
     }
 }
 
