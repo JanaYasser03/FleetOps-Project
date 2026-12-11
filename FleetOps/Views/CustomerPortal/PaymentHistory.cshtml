@@ -1,4 +1,4 @@
-﻿@model List<FleetOps.Models.Payment>
+@model List<FleetOps.Models.Payment>
 @using FleetOps.Models
 
 @{
@@ -17,12 +17,12 @@
 
 @if (TempData["Success"] != null)
 {
-    <div class="alert alert-success">@TempData["Success"]</div>
+    <div class="flash success"><i data-lucide="check-circle-2"></i>@TempData["Success"]</div>
 }
 
 @if (TempData["Error"] != null)
 {
-    <div class="alert alert-danger">@TempData["Error"]</div>
+    <div class="flash error"><i data-lucide="alert-triangle"></i>@TempData["Error"]</div>
 }
 
 <section class="card">
@@ -57,13 +57,12 @@
                             <td>@payment.Amount.ToString("N2") EGP</td>
                             <td>@payment.Method</td>
                             <td>
-                                <span class="badge bg-@(payment.Status switch
+                                <span class="status @(payment.Status switch
                                 {
-                                    PaymentStatus.Paid => "success",
-                                    PaymentStatus.Pending => "warning",
-                                    PaymentStatus.Failed => "danger",
-                                    PaymentStatus.Refunded => "secondary",
-                                    _ => "secondary"
+                                    PaymentStatus.Paid => "done",
+                                    PaymentStatus.Pending => "pending",
+                                    PaymentStatus.Failed => "failed",
+                                    _ => "muted"
                                 })">
                                     @payment.Status
                                 </span>
@@ -74,7 +73,7 @@
                             <td>
                                 <a asp-action="PaymentDetails"
                                    asp-route-id="@payment.PaymentId"
-                                   class="btn btn-sm btn-outline-primary">
+                                   class="btn sm">
                                     Details
                                 </a>
                             </td>

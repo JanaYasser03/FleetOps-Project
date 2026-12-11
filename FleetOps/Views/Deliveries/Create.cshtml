@@ -1,69 +1,73 @@
-﻿@model FleetOps.Models.ViewModels.StaffCreateDeliveryViewModel
-
+@model FleetOps.Models.ViewModels.StaffCreateDeliveryViewModel
 @{
-    ViewData["Title"] = "Create Delivery";
+    ViewData["Title"] = "Create delivery";
+    ViewData["Section"] = "Deliveries";
 }
+<partial name="_FleetPageStart" />
 
-<div class="container mt-4">
-    <h2>Create Delivery</h2>
-    <p class="text-muted">Create a delivery on behalf of a customer.</p>
+<section class="page-head">
+    <div>
+        <h1>Create delivery</h1>
+        <p>Create a delivery on behalf of a customer.</p>
+    </div>
+    <div class="actions">
+        <a class="btn" asp-action="Index"><i data-lucide="arrow-left"></i>Back to deliveries</a>
+    </div>
+</section>
 
+<article class="card">
     <form asp-action="Create" method="post">
         @Html.AntiForgeryToken()
 
-        <div asp-validation-summary="ModelOnly" class="text-danger mb-3"></div>
+        <div asp-validation-summary="ModelOnly" class="field-error"></div>
 
-        <div class="mb-3">
-            <label asp-for="CustomerId" class="form-label"></label>
-            <select asp-for="CustomerId" asp-items="ViewBag.Customers"
-                    class="form-select">
-                <option value="">-- Select Customer --</option>
-            </select>
-            <span asp-validation-for="CustomerId" class="text-danger"></span>
+        <div class="form-grid">
+            <div class="form-field">
+                <label asp-for="CustomerId"></label>
+                <select asp-for="CustomerId" asp-items="ViewBag.Customers" class="form-control">
+                    <option value="">Choose a customer</option>
+                </select>
+                <span asp-validation-for="CustomerId" class="field-error"></span>
+            </div>
+            <div class="form-field">
+                <label asp-for="Priority"></label>
+                <select asp-for="Priority" asp-items="Html.GetEnumSelectList<FleetOps.Models.DeliveryPriority>()" class="form-control"></select>
+                <span asp-validation-for="Priority" class="field-error"></span>
+            </div>
+            <div class="form-field">
+                <label asp-for="PickupAddress"></label>
+                <input asp-for="PickupAddress" class="form-control" />
+                <span asp-validation-for="PickupAddress" class="field-error"></span>
+            </div>
+            <div class="form-field">
+                <label asp-for="DeliveryAddress"></label>
+                <input asp-for="DeliveryAddress" class="form-control" />
+                <span asp-validation-for="DeliveryAddress" class="field-error"></span>
+            </div>
+            <div class="form-field">
+                <label asp-for="ScheduledDate"></label>
+                <input asp-for="ScheduledDate" type="date" class="form-control" />
+                <span asp-validation-for="ScheduledDate" class="field-error"></span>
+            </div>
+            <div class="form-field">
+                <label asp-for="DurationHours"></label>
+                <input asp-for="DurationHours" type="number" step="0.1" class="form-control" />
+                <span asp-validation-for="DurationHours" class="field-error"></span>
+            </div>
+            <div class="form-field">
+                <label asp-for="RequiredCapacity"></label>
+                <input asp-for="RequiredCapacity" type="number" step="0.01" class="form-control" />
+                <span asp-validation-for="RequiredCapacity" class="field-error"></span>
+            </div>
         </div>
 
-        <div class="mb-3">
-            <label asp-for="PickupAddress" class="form-label"></label>
-            <input asp-for="PickupAddress" class="form-control" />
-            <span asp-validation-for="PickupAddress" class="text-danger"></span>
+        <div class="form-actions">
+            <button type="submit" class="btn primary">Create delivery</button>
+            <a asp-action="Index" class="btn">Cancel</a>
         </div>
-
-        <div class="mb-3">
-            <label asp-for="DeliveryAddress" class="form-label"></label>
-            <input asp-for="DeliveryAddress" class="form-control" />
-            <span asp-validation-for="DeliveryAddress" class="text-danger"></span>
-        </div>
-
-        <div class="mb-3">
-            <label asp-for="ScheduledDate" class="form-label"></label>
-            <input asp-for="ScheduledDate" type="date" class="form-control" />
-            <span asp-validation-for="ScheduledDate" class="text-danger"></span>
-        </div>
-
-        <div class="mb-3">
-            <label asp-for="DurationHours" class="form-label"></label>
-            <input asp-for="DurationHours" type="number" step="0.1" class="form-control" />
-            <span asp-validation-for="DurationHours" class="text-danger"></span>
-        </div>
-
-        <div class="mb-3">
-            <label asp-for="RequiredCapacity" class="form-label"></label>
-            <input asp-for="RequiredCapacity" type="number" step="0.01" class="form-control" />
-            <span asp-validation-for="RequiredCapacity" class="text-danger"></span>
-        </div>
-
-        <div class="mb-3">
-            <label asp-for="Priority" class="form-label"></label>
-            <select asp-for="Priority"
-                    asp-items="Html.GetEnumSelectList<FleetOps.Models.DeliveryPriority>()"
-                    class="form-select"></select>
-        </div>
-
-        <button type="submit" class="btn btn-primary">Create Delivery</button>
-        <a asp-action="Index" class="btn btn-secondary">Cancel</a>
     </form>
-</div>
+</article>
 
 @section Scripts {
-    <partial name="_ValidationScriptsPartial" />
+    <partial name="_FleetScripts" />
 }

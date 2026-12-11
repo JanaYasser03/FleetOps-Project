@@ -1,10 +1,8 @@
-﻿@model FleetOps.Models.Payment
-
+@model FleetOps.Models.Payment
 @{
     ViewData["Title"] = "Delete Payment";
     ViewData["Section"] = "Payments";
 }
-
 <partial name="_FleetPageStart" />
 
 <section class="page-head">
@@ -12,22 +10,30 @@
         <h1>Delete Payment</h1>
         <p>Confirm removal of this payment record.</p>
     </div>
+    <div class="actions">
+        <a class="btn" asp-action="Index"><i data-lucide="arrow-left"></i>Back to payments</a>
+    </div>
 </section>
 
 <article class="card">
-    <div class="alert alert-warning">
-        Are you sure you want to delete payment #@Model.PaymentId?
+    <div class="flash error">
+        <i data-lucide="alert-triangle"></i>
+        Are you sure you want to delete payment #@Model.PaymentId? This cannot be undone.
     </div>
 
-    <p><strong>Delivery:</strong> #@Model.DeliveryId</p>
-    <p><strong>Amount:</strong> @Model.Amount.ToString("N2")</p>
-    <p><strong>Method:</strong> @Model.Method</p>
-    <p><strong>Status:</strong> @Model.Status</p>
+    <dl class="facts-grid">
+        <div><dt>Delivery</dt><dd>#@Model.DeliveryId</dd></div>
+        <div><dt>Amount</dt><dd>@Model.Amount.ToString("N2")</dd></div>
+        <div><dt>Method</dt><dd>@Model.Method</dd></div>
+        <div><dt>Status</dt><dd>@Model.Status</dd></div>
+    </dl>
 
     <form asp-action="Delete" asp-route-id="@Model.PaymentId" method="post">
         @Html.AntiForgeryToken()
 
-        <button type="submit" class="btn btn-danger">Confirm Delete</button>
-        <a asp-action="Index" class="btn btn-secondary">Cancel</a>
+        <div class="form-actions">
+            <button type="submit" class="btn dark">Delete payment</button>
+            <a asp-action="Index" class="btn">Cancel</a>
+        </div>
     </form>
 </article>

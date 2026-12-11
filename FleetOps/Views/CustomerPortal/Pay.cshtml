@@ -1,4 +1,4 @@
-﻿@model FleetOps.ViewModels.CustomerPaymentViewModel
+@model FleetOps.ViewModels.CustomerPaymentViewModel
 @using FleetOps.Models
 
 @{
@@ -44,53 +44,45 @@
 
             <input type="hidden" asp-for="DeliveryId" />
 
-            <div class="form-group mb-3">
-                <label class="form-check">
+            <div class="form-field">
+                <label>Payment method</label>
+                <label>
                     <input asp-for="Method"
                            type="radio"
-                           value="@PaymentMethod.Cash"
-                           class="form-check-input" />
+                           value="@PaymentMethod.Cash" />
                     <span>Cash</span>
                 </label>
-            </div>
-
-            <div class="form-group mb-3">
-                <label class="form-check">
+                <label>
                     <input asp-for="Method"
                            type="radio"
-                           value="@PaymentMethod.BankTransfer"
-                           class="form-check-input" />
+                           value="@PaymentMethod.BankTransfer" />
                     <span>Bank Transfer</span>
                 </label>
-            </div>
-
-            <div class="form-group mb-3">
-                <label class="form-check">
+                <label>
                     <input asp-for="Method"
                            type="radio"
-                           value="@PaymentMethod.Card"
-                           class="form-check-input" />
+                           value="@PaymentMethod.Card" />
                     <span>Card</span>
                 </label>
+                <span asp-validation-for="Method"
+                      class="field-error"></span>
+                <small>
+                    Your payment will remain pending until it is verified by staff.
+                    Card selection does not charge a card.
+                </small>
             </div>
 
-            <span asp-validation-for="Method"
-                  class="text-danger"></span>
+            <div class="form-actions">
+                <button type="submit" class="btn primary">
+                    Submit Payment
+                </button>
 
-            <p class="text-muted">
-                Your payment will remain pending until it is verified by staff.
-                Card selection does not charge a card.
-            </p>
-
-            <button type="submit" class="btn btn-primary">
-                Submit Payment
-            </button>
-
-            <a asp-action="Details"
-               asp-route-id="@Model.DeliveryId"
-               class="btn btn-secondary">
-                Cancel
-            </a>
+                <a asp-action="Details"
+                   asp-route-id="@Model.DeliveryId"
+                   class="btn">
+                    Cancel
+                </a>
+            </div>
         </form>
     </article>
 </section>
