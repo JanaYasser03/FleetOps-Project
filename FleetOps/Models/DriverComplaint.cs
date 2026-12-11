@@ -42,6 +42,11 @@ public class DriverComplaint
     public int VehicleId { get; set; }
     public Vehicle? Vehicle { get; set; }
 
+    // Optional: the delivery the driver was on when the problem appeared.
+    [Display(Name = "Delivery")]
+    public int? DeliveryId { get; set; }
+    public Delivery? Delivery { get; set; }
+
     [Display(Name = "Issue type")]
     public VehicleIssueType IssueType { get; set; }
 

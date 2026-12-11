@@ -113,6 +113,8 @@ public class MaintenanceController : Controller
         _db.MaintenanceRecords.Add(record);
         await _db.SaveChangesAsync();
 
+        await SyncVehicleStatusAsync(record.VehicleId);
+
         TempData["Success"] = "Maintenance record added successfully.";
 
         return RedirectToAction(
@@ -182,11 +184,43 @@ public class MaintenanceController : Controller
 
         await _db.SaveChangesAsync();
 
+        await SyncVehicleStatusAsync(saved.VehicleId);
+
         TempData["Success"] = "Maintenance record updated successfully.";
 
         return RedirectToAction(
             nameof(Details),
             new { id = saved.MaintenanceRecordId });
+    }
+
+    // POST: /Maintenance/Complete/5
+    // Finishes the job and puts the vehicle back on the road (Available) unless it is Out of service.
+    [HttpPost]
+    [ValidateAntiForgeryToken]
+    public async Task<IActionResult> Complete(int id)
+    {
+        var record = await _db.MaintenanceRecords
+            .FirstOrDefaultAsync(r => r.MaintenanceRecordId == id);
+
+        if (record == null)
+        {
+            return NotFound();
+        }
+
+        if (record.Status == MaintenanceStatus.Completed)
+        {
+            TempData["Error"] = "This maintenance record is already completed.";
+            return RedirectToAction(nameof(Details), new { id });
+        }
+
+        record.Status = MaintenanceStatus.Completed;
+        record.CompletionDate ??= FleetRules.Today;
+
+        await _db.SaveChangesAsync();
+        await SyncVehicleStatusAsync(record.VehicleId);
+
+        TempData["Success"] = "Maintenance marked complete. The vehicle is available again unless it is out of service.";
+        return RedirectToAction(nameof(Details), new { id });
     }
 
     // POST: /Maintenance/Delete/5
@@ -211,6 +245,36 @@ public class MaintenanceController : Controller
     }
 
     // Private helpers
+
+    /// <summary>
+    /// Keeps the vehicle status in step with maintenance work: a vehicle with a job in progress is
+    /// Under maintenance (so it cannot be assigned), and it goes back to Available once no job is in
+    /// progress. A vehicle marked Out of service is left alone.
+    /// </summary>
+    private async Task SyncVehicleStatusAsync(int vehicleId)
+    {
+        var vehicle = await _db.Vehicles
+            .FirstOrDefaultAsync(v => v.VehicleId == vehicleId);
+
+        if (vehicle == null || vehicle.Status == VehicleStatus.OutOfService)
+        {
+            return;
+        }
+
+        var inWorkshop = await _db.MaintenanceRecords
+            .AnyAsync(r => r.VehicleId == vehicleId && r.Status == MaintenanceStatus.InProgress);
+
+        if (inWorkshop && vehicle.Status == VehicleStatus.Available)
+        {
+            vehicle.Status = VehicleStatus.UnderMaintenance;
+        }
+        else if (!inWorkshop && vehicle.Status == VehicleStatus.UnderMaintenance)
+        {
+            vehicle.Status = VehicleStatus.Available;
+        }
+
+        await _db.SaveChangesAsync();
+    }
 
     private async Task ValidateRefsAsync(MaintenanceRecord record)
     {

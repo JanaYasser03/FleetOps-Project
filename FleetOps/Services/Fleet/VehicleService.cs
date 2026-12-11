@@ -110,6 +110,18 @@ public class VehicleService : IVehicleService
             .ToListAsync();
     }
 
+    public async Task<List<DeliveryAssignment>> GetAssignmentHistoryAsync(int vehicleId, int take = 15)
+    {
+        return await _db.DeliveryAssignments
+            .AsNoTracking()
+            .Include(a => a.Delivery)
+            .Include(a => a.Driver)
+            .Where(a => a.VehicleId == vehicleId)
+            .OrderByDescending(a => a.AssignedAt)
+            .Take(take)
+            .ToListAsync();
+    }
+
     public async Task<string?> GetAssignmentBlockReasonAsync(int vehicleId)
     {
         var vehicle = await GetByIdAsync(vehicleId);

@@ -29,7 +29,7 @@ public class CustomerPortalApiController : ControllerBase
     {
         var user = await _users.GetUserAsync(User);
         if (user == null) return (null, string.Empty);
-        return (await _portal.GetCustomerAsync(user.Id, user.Email), user.Id);
+        return (await _portal.GetCustomerAsync(user), user.Id);
     }
 
     private ObjectResult NotLinked() =>

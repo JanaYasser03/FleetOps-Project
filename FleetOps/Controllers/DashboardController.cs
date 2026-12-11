@@ -69,22 +69,72 @@ public class DashboardController : Controller
             UnassignedPendingCount = pendingDeliveries
         };
 
+        // Who is on a delivery right now: those resources are not available.
+        var busyVehicleIds = await _db.DeliveryAssignments
+            .Where(a => a.Status == AssignmentStatus.Assigned || a.Status == AssignmentStatus.InProgress)
+            .Select(a => a.VehicleId)
+            .Distinct()
+            .ToListAsync();
+
+        var busyDriverIds = await _db.DeliveryAssignments
+            .Where(a => a.Status == AssignmentStatus.Assigned || a.Status == AssignmentStatus.InProgress)
+            .Select(a => a.DriverId)
+            .Distinct()
+            .ToListAsync();
+
+        var now = DateTime.Now;
+
+        model.AssignedDeliveries = await _db.Deliveries.CountAsync(d => d.Status == DeliveryStatus.Assigned);
+        model.InTransitDeliveries = await _db.Deliveries.CountAsync(d => d.Status == DeliveryStatus.InTransit);
+        model.FailedDeliveries = await _db.Deliveries.CountAsync(d => d.Status == DeliveryStatus.Failed);
+        model.DelayedDeliveries = await _db.Deliveries.CountAsync(d =>
+            d.Status != DeliveryStatus.Delivered &&
+            d.Status != DeliveryStatus.Cancelled &&
+            d.Status != DeliveryStatus.Failed &&
+            d.ScheduledDate < now);
+        model.TodayDeliveries = await _db.Deliveries.CountAsync(d =>
+            d.ScheduledDate >= DateTime.Today && d.ScheduledDate < DateTime.Today.AddDays(1));
+        model.AvailableDriversCount = await _db.Drivers.CountAsync(d =>
+            d.EmploymentStatus == EmploymentStatus.Active &&
+            d.LicenseExpiryDate >= today &&
+            !busyDriverIds.Contains(d.DriverId));
+
         if (isAdmin)
         {
             model.TotalUsers = await _db.Users.CountAsync();
             model.ActiveUsers = await _db.Users.CountAsync(u => u.IsActive);
         }
 
+        // Fleet headcounts feed both the dispatcher tiles and the fleet manager tiles.
+        model.TotalVehicles = await _db.Vehicles.CountAsync();
+        model.TotalDrivers = await _db.Drivers.CountAsync();
+        model.ActiveDrivers = await _db.Drivers.CountAsync(d => d.EmploymentStatus == EmploymentStatus.Active);
+        model.AvailableVehicles = await _db.Vehicles.CountAsync(v =>
+            v.Status == VehicleStatus.Available && !busyVehicleIds.Contains(v.VehicleId));
+
         if (isAdmin || isFleetManager)
         {
-            model.TotalVehicles = await _db.Vehicles.CountAsync();
-            model.AvailableVehicles = await _db.Vehicles.CountAsync(v => v.Status == VehicleStatus.Available);
-            model.TotalDrivers = await _db.Drivers.CountAsync();
-            model.ActiveDrivers = await _db.Drivers.CountAsync(d => d.EmploymentStatus == EmploymentStatus.Active);
-
             model.OverdueMaintenanceCount = await _db.MaintenanceRecords.CountAsync(m =>
                 (m.Status == MaintenanceStatus.Scheduled || m.Status == MaintenanceStatus.InProgress) &&
                 m.ScheduledDate < today);
+
+            var in30Days = today.AddDays(30);
+
+            // A vehicle is in use while it is on an active delivery; the status enum alone
+            // stays Available because assigning does not rewrite the vehicle status.
+            model.VehiclesInUse = busyVehicleIds.Count;
+            model.VehiclesUnderMaintenance = await _db.Vehicles.CountAsync(v => v.Status == VehicleStatus.UnderMaintenance);
+            model.VehiclesOutOfService = await _db.Vehicles.CountAsync(v => v.Status == VehicleStatus.OutOfService);
+
+            model.DocumentsExpiringSoon = await _db.VehicleDocuments.CountAsync(d =>
+                d.ExpiryDate >= today && d.ExpiryDate <= in30Days);
+            model.DocumentsExpired = await _db.VehicleDocuments.CountAsync(d => d.ExpiryDate < today);
+
+            model.FuelCostTotal = await _db.FuelRecords.SumAsync(f => (decimal?)f.Cost) ?? 0m;
+            model.MaintenanceCostTotal = await _db.MaintenanceRecords.SumAsync(m => (decimal?)m.Cost) ?? 0m;
+            model.UtilizationPercent = model.TotalVehicles == 0
+                ? 0
+                : (int)Math.Round(model.VehiclesInUse * 100.0 / model.TotalVehicles);
 
             model.MaintenanceDueNext7Days = await _db.MaintenanceRecords.CountAsync(m =>
                 (m.Status == MaintenanceStatus.Scheduled || m.Status == MaintenanceStatus.InProgress) &&

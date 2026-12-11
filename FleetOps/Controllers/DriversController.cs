@@ -30,6 +30,9 @@ public class DriversController : Controller
         var driver = await _drivers.GetByIdAsync(id);
         if (driver == null) return NotFound();
 
+        ViewBag.Performance = await _drivers.GetPerformanceAsync(id);
+        ViewBag.AssignmentHistory = await _drivers.GetAssignmentHistoryAsync(id);
+
         return View(driver);
     }
 

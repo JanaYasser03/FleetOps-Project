@@ -4,7 +4,7 @@ namespace FleetOps.Services.Deliveries;
 
 public interface IDeliveryService
 {
-    Task<List<Delivery>> GetAllAsync(string? search, DeliveryStatus? status);
+    Task<List<Delivery>> GetAllAsync(string? search, DeliveryStatus? status, bool delayedOnly = false);
     Task<Delivery?> GetByIdAsync(int id);
     Task<List<Customer>> GetCustomersAsync();
 
@@ -18,6 +18,10 @@ public interface IDeliveryService
 
     /// Assigns a vehicle and driver to a Pending delivery. Returns null on success, otherwise the error text.
     Task<string?> AssignAsync(int deliveryId, int vehicleId, int driverId, string userId);
+
+    /// Swaps the vehicle and/or driver of a delivery that is already Assigned or InTransit.
+    /// The old assignment is closed and a new one opened, with a history note. Returns null on success.
+    Task<string?> ReassignAsync(int deliveryId, int vehicleId, int driverId, string userId, string? reason);
 
     /// Moves the delivery to a new status (Assigned is only reachable through AssignAsync).
     /// Writes a DeliveryStatusHistory row. Returns null on success, otherwise the error text.

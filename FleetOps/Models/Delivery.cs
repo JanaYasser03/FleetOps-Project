@@ -53,6 +53,16 @@ public class Delivery
     [Display(Name = "Delivered at")]
     public DateTime? DeliveredAt { get; set; }
 
+    /// <summary>
+    /// Read-only helper (no setter, so EF Core does not create a column):
+    /// the scheduled start has passed and the delivery is still open.
+    /// </summary>
+    public bool IsDelayed =>
+        Status != DeliveryStatus.Delivered &&
+        Status != DeliveryStatus.Cancelled &&
+        Status != DeliveryStatus.Failed &&
+        ScheduledDate < DateTime.Now;
+
     public ICollection<DeliveryItem> Items { get; set; } = new List<DeliveryItem>();
     public ICollection<DeliveryAssignment> Assignments { get; set; } = new List<DeliveryAssignment>();
     public ICollection<DeliveryStatusHistory> StatusHistory { get; set; } = new List<DeliveryStatusHistory>();

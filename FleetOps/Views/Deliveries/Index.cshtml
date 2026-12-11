@@ -1,10 +1,11 @@
-﻿@using FleetOps.Helpers
+@using FleetOps.Helpers
 @model IEnumerable<Delivery>
 @{
     ViewData["Title"] = "Deliveries";
     ViewData["Section"] = "Deliveries";
     var search = ViewData["Search"] as string;
     var selectedStatus = ViewData["Status"] as DeliveryStatus?;
+    var delayedOnly = ViewData["Delayed"] as bool? ?? false;
 }
 <partial name="_FleetPageStart" />
 
@@ -32,6 +33,12 @@
                 }
             </select>
         </label>
+        <label class="field">
+            <select name="delayed">
+                <option value="false" selected="@(!delayedOnly)">All deliveries</option>
+                <option value="true" selected="@delayedOnly">Delayed only</option>
+            </select>
+        </label>
         <button class="btn sm primary" type="submit">Filter</button>
         <a class="btn sm" asp-action="Index">Reset</a>
     </form>
@@ -53,7 +60,13 @@
                     <tr>
                         <td>@d.DeliveryId</td>
                         <td><b>@d.Customer?.FullName</b><small>@d.Customer?.PhoneNumber</small></td>
-                        <td>@d.ScheduledDate.ToString("dd MMM yyyy, HH:mm")</td>
+                        <td>
+                            @d.ScheduledDate.ToString("dd MMM yyyy, HH:mm")
+                            @if (d.IsDelayed)
+                            {
+                                <small><span class="chip expired">Delayed</span></small>
+                            }
+                        </td>
                         <td>@d.PickupAddress<small>to @d.DeliveryAddress</small></td>
                         <td>@d.Priority.GetDisplayName()</td>
                         <td><span class="status @DeliveryStatusStyle.For(d.Status)">@d.Status.GetDisplayName()</span></td>

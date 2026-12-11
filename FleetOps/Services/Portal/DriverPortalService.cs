@@ -166,10 +166,15 @@ public class DriverPortalService : IDriverPortalService
         if (model.VehicleId == null || !await _db.Vehicles.AnyAsync(v => v.VehicleId == model.VehicleId))
             return "Vehicle not found.";
 
+        if (model.DeliveryId != null && !await _db.DeliveryAssignments
+                .AnyAsync(a => a.DeliveryId == model.DeliveryId && a.DriverId == driver.DriverId))
+            return "That delivery is not yours.";
+
         _db.DriverComplaints.Add(new DriverComplaint
         {
             DriverId = driver.DriverId,
             VehicleId = model.VehicleId.Value,
+            DeliveryId = model.DeliveryId,
             IssueType = model.IssueType,
             Severity = model.Severity,
             Description = model.Description.Trim(),

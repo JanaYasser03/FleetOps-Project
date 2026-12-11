@@ -26,7 +26,8 @@
         (grp: "Cost & care", href: "", c: "MaintenanceProviders", icon: "user-round", label: "Maintenance providers", badge: "", warn: false),
         (grp: "Cost & care", href: "", c: "Complaints", icon: "alert-triangle", label: "Vehicle issues", badge: "", warn: false),
         (grp: "Cost & care", href: "", c: "FuelRecords", icon: "fuel", label: "Fuel records", badge: "", warn: false),
-        (grp: "Cost & care", href: "", c: "Expenses", icon: "wallet", label: "Expenses", badge: "", warn: false)
+        (grp: "Cost & care", href: "", c: "Expenses", icon: "wallet", label: "Expenses", badge: "", warn: false),
+        (grp: "Cost & care", href: "", c: "Reports", icon: "chart-no-axes-column", label: "Reports", badge: "", warn: false)
     };
 
     var customerNav = new[]
@@ -87,7 +88,7 @@
 
     var navLinks = canManageProviders
         ? nav
-        : nav.Where(n => n.c != "MaintenanceProviders" && n.c != "Maintenance").ToArray();
+        : nav.Where(n => n.c != "MaintenanceProviders" && n.c != "Maintenance" && n.c != "Reports").ToArray();
 
     var fullName = currentUser?.FullName ?? User.Identity?.Name ?? "Employee";
 
