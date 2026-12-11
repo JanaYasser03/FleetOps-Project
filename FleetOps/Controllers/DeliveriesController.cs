@@ -102,6 +102,7 @@ public class DeliveriesController : Controller
     public async Task<IActionResult> Create()
     {
         await LoadCustomersAsync();
+        ViewData["Governorates"] = _pricing.Governorates;
         return View(new StaffCreateDeliveryViewModel());
     }
 
@@ -128,6 +129,7 @@ public class DeliveriesController : Controller
         if (!ModelState.IsValid)
         {
             await LoadCustomersAsync();
+            ViewData["Governorates"] = _pricing.Governorates;
             return View(model);
         }
 
@@ -143,6 +145,7 @@ public class DeliveriesController : Controller
             DurationHours = model.DurationHours,
             RequiredCapacity = model.RequiredCapacity,
             Priority = model.Priority,
+            Governorate = model.Governorate.Trim(),
             Status = DeliveryStatus.Pending,
             CreatedAt = DateTime.UtcNow
         };
@@ -193,6 +196,7 @@ public class DeliveriesController : Controller
             "CustomerId",
             "FullName"
         );
+        ViewData["Governorates"] = _pricing.Governorates;
 
         return View(delivery);
     }
@@ -267,6 +271,7 @@ public class DeliveriesController : Controller
                 "FullName",
                 model.CustomerId
             );
+            ViewData["Governorates"] = _pricing.Governorates;
 
             return View(model);
         }
@@ -279,6 +284,14 @@ public class DeliveriesController : Controller
         delivery.DurationHours = model.DurationHours;
         delivery.RequiredCapacity = model.RequiredCapacity;
         delivery.Priority = model.Priority;
+        delivery.Governorate = string.IsNullOrWhiteSpace(model.Governorate)
+            ? delivery.Governorate
+            : model.Governorate.Trim();
+
+        // The price follows the governorate, but only until the customer has paid:
+        // changing the price after payment would not match what they were charged.
+        if (!await _deliveries.IsPaidAsync(id))
+            delivery.TotalPrice = _pricing.PriceFor(delivery);
 
         // Replace the existing items with the submitted items.
         _context.RemoveRange(delivery.Items);

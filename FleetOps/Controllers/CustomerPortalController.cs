@@ -1,5 +1,6 @@
 using FleetOps.Models;
 using FleetOps.Security;
+using FleetOps.Services.Deliveries;
 using FleetOps.Services.Portal;
 using FleetOps.ViewModels;
 using Microsoft.AspNetCore.Authorization;
@@ -14,13 +15,16 @@ public class CustomerPortalController : Controller
 {
     private readonly ICustomerPortalService _portal;
     private readonly UserManager<ApplicationUser> _users;
+    private readonly IDeliveryPricing _pricing;
 
     public CustomerPortalController(
         ICustomerPortalService portal,
-        UserManager<ApplicationUser> users)
+        UserManager<ApplicationUser> users,
+        IDeliveryPricing pricing)
     {
         _portal = portal;
         _users = users;
+        _pricing = pricing;
     }
 
     private async Task<(Customer? customer, string userId)> GetCustomerAsync()
@@ -80,6 +84,8 @@ public class CustomerPortalController : Controller
         if (customer == null)
             return View("NotLinked");
 
+        ViewData["Governorates"] = _pricing.Governorates;
+
         return View(new RequestDeliveryViewModel
         {
             PickupAddress = customer.Address,
@@ -106,7 +112,10 @@ public class CustomerPortalController : Controller
         }
 
         if (!ModelState.IsValid)
+        {
+            ViewData["Governorates"] = _pricing.Governorates;
             return View(model);
+        }
 
         var id = await _portal.RequestDeliveryAsync(
             customer, model, userId);

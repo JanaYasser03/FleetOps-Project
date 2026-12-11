@@ -215,6 +215,7 @@ public class CustomerPortalService : ICustomerPortalService
             DeliveryAddress = model.DeliveryAddress.Trim(),
             ScheduledDate = model.ScheduledDate ?? DateTime.Today,
             Priority = model.Priority,
+            Governorate = model.Governorate.Trim(),
             RequiredCapacity = totalWeight,
             DurationHours = DeliveryService.DefaultDurationHours,
 

@@ -36,6 +36,11 @@ public class RequestDeliveryViewModel
 
     public DeliveryPriority Priority { get; set; } = DeliveryPriority.Normal;
 
+    [Required(ErrorMessage = "Please choose the governorate.")]
+    [StringLength(60)]
+    [Display(Name = "Governorate")]
+    public string Governorate { get; set; } = string.Empty;
+
     [Required(ErrorMessage = "Please say what we are delivering."), StringLength(150)]
     [Display(Name = "What are we delivering?")]
     public string ItemName { get; set; } = string.Empty;

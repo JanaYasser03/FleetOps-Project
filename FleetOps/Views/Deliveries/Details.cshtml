@@ -44,6 +44,7 @@
         <div><dt>Delivery address</dt><dd>@Model.DeliveryAddress</dd></div>
         <div><dt>Scheduled</dt><dd>@Model.ScheduledDate.ToString("dd MMM yyyy, HH:mm") (@Model.DurationHours h)</dd></div>
         <div><dt>Required capacity</dt><dd>@Model.RequiredCapacity kg</dd></div>
+        <div><dt>Governorate</dt><dd>@(string.IsNullOrWhiteSpace(Model.Governorate) ? "-" : Model.Governorate)</dd></div>
         <div><dt>Created</dt><dd>@Model.CreatedAt.ToString("dd MMM yyyy, HH:mm")</dd></div>
         <div><dt>Delivered at</dt><dd>@(Model.DeliveredAt?.ToString("dd MMM yyyy, HH:mm") ?? "-")</dd></div>
         <div><dt>Total price</dt><dd>@(Model.TotalPrice.HasValue ? Model.TotalPrice.Value.ToString("N2") + " EGP" : "not priced")</dd></div>

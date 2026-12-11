@@ -5,54 +5,32 @@ namespace FleetOps.Services.Deliveries;
 
 public interface IDeliveryPricing
 {
-    /// <summary>Billable weight of the delivery: the sum of its items, or the required capacity when it has none.</summary>
-    decimal WeightFor(Delivery delivery);
+    /// <summary>Governorates that can be chosen on the request forms, in configuration order.</summary>
+    IReadOnlyList<string> Governorates { get; }
 
-    /// <summary>Distance of the delivery: its own distance, the route's estimated distance, or the default below.</summary>
-    decimal DistanceFor(Delivery delivery);
+    /// <summary>Flat price of a governorate, or null when the governorate is empty or not priced.</summary>
+    decimal? PriceFor(string? governorate);
 
-    /// <summary>Price of the delivery from the PricingSettings rates (per kg and per km).</summary>
-    decimal PriceFor(Delivery delivery);
+    /// <summary>Price of the delivery, from its governorate.</summary>
+    decimal? PriceFor(Delivery delivery);
 }
 
+/// <summary>
+/// Delivery price = the flat GovernoratePrices price of the delivery's governorate.
+/// No weight or distance is added: the price is exactly the governorate price.
+/// </summary>
 public class DeliveryPricing : IDeliveryPricing
 {
-    /// <summary>
-    /// Nothing in the app fills Delivery.DistanceKm yet, and a delivery is priced when it is created,
-    /// before a route exists. Without a distance the price would be zero and the customer could never
-    /// pay, so a delivery with no distance is priced as this many kilometres. Replace it once the team
-    /// has a real distance (geocoding or a distance field on the request form).
-    /// </summary>
-    public const decimal DefaultDistanceKm = 10m;
+    private readonly GovernoratePrices _prices;
 
-    private readonly IPricingService _pricing;
-
-    public DeliveryPricing(IPricingService pricing)
+    public DeliveryPricing(GovernoratePrices prices)
     {
-        _pricing = pricing;
+        _prices = prices;
     }
 
-    public decimal WeightFor(Delivery delivery)
-    {
-        var fromItems = delivery.Items?.Sum(i => i.UnitWeight * i.Quantity) ?? 0m;
+    public IReadOnlyList<string> Governorates => _prices.Names;
 
-        if (fromItems > 0)
-            return fromItems;
+    public decimal? PriceFor(string? governorate) => _prices.PriceFor(governorate);
 
-        return delivery.RequiredCapacity > 0 ? delivery.RequiredCapacity : 1m;
-    }
-
-    public decimal DistanceFor(Delivery delivery)
-    {
-        if (delivery.DistanceKm is > 0)
-            return delivery.DistanceKm.Value;
-
-        if (delivery.Route is { EstimatedDistance: > 0 })
-            return delivery.Route.EstimatedDistance;
-
-        return DefaultDistanceKm;
-    }
-
-    public decimal PriceFor(Delivery delivery)
-        => _pricing.CalculatePrice(WeightFor(delivery), DistanceFor(delivery));
+    public decimal? PriceFor(Delivery delivery) => _prices.PriceFor(delivery.Governorate);
 }

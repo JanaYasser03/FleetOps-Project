@@ -1,4 +1,4 @@
-﻿using System.ComponentModel.DataAnnotations;
+using System.ComponentModel.DataAnnotations;
 
 namespace FleetOps.Models.ViewModels;
 
@@ -24,4 +24,9 @@ public class StaffCreateDeliveryViewModel
     public decimal RequiredCapacity { get; set; }
 
     public DeliveryPriority Priority { get; set; } = DeliveryPriority.Normal;
+
+    [Required(ErrorMessage = "Please choose the governorate.")]
+    [StringLength(60)]
+    [Display(Name = "Governorate")]
+    public string Governorate { get; set; } = string.Empty;
 }
