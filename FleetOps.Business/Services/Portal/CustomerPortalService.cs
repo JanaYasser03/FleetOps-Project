@@ -268,7 +268,9 @@ public class CustomerPortalService : ICustomerPortalService
             DeliveryId = deliveryId,
             Amount = delivery.TotalPrice.Value,
             Method = method,
-            Status = PaymentStatus.Pending,
+            // The customer pays online here, so the payment is recorded as Paid straight away.
+            // Staff recording a payment by hand (Payments > Record payment) still choose the status.
+            Status = PaymentStatus.Paid,
             PaymentDate = DateTime.UtcNow,
             RecordedByUserId = userId
         };

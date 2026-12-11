@@ -57,6 +57,12 @@ public class AssignmentsController : Controller
         if (delivery == null)
             return NotFound();
 
+        if (!await _deliveries.IsPaidAsync(deliveryId))
+        {
+            TempData["Error"] = DeliveryService.UnpaidMessage;
+            return RedirectToAction("Details", "Deliveries", new { id = deliveryId });
+        }
+
         await LoadOptionsAsync(delivery);
 
         return View(delivery);

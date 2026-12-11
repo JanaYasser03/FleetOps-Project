@@ -30,6 +30,9 @@ public interface IDeliveryService
     /// Cancels the delivery (reason required) and closes its active assignment. Returns null on success.
     Task<string?> CancelAsync(int deliveryId, string userId, string reason);
 
+    /// True when the customer has a Paid payment for the delivery. Staff cannot prepare it before that.
+    Task<bool> IsPaidAsync(int deliveryId);
+
     /// Statuses the delivery may move to from its current status (for the status dropdown).
     List<DeliveryStatus> GetAllowedNextStatuses(DeliveryStatus current);
 }

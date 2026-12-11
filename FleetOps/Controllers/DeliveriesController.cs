@@ -17,15 +17,18 @@ public class DeliveriesController : Controller
 {
     private readonly ApplicationDbContext _context;
     private readonly IDeliveryService _deliveries;
+    private readonly IDeliveryPricing _pricing;
     private readonly UserManager<ApplicationUser> _userManager;
 
     public DeliveriesController(
         ApplicationDbContext context,
         IDeliveryService deliveries,
+        IDeliveryPricing pricing,
         UserManager<ApplicationUser> userManager)
     {
         _context = context;
         _deliveries = deliveries;
+        _pricing = pricing;
         _userManager = userManager;
     }
 
@@ -143,6 +146,10 @@ public class DeliveriesController : Controller
             Status = DeliveryStatus.Pending,
             CreatedAt = DateTime.UtcNow
         };
+
+        // Priced here as well as in DeliveryService.CreateAsync, so a delivery made by staff
+        // still has a price for the customer to pay.
+        delivery.TotalPrice = _pricing.PriceFor(delivery);
 
         delivery.StatusHistory.Add(new DeliveryStatusHistory
         {
