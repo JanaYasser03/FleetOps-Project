@@ -20,12 +20,13 @@ builder.Services.AddScoped<IVehicleService, VehicleService>();
 builder.Services.AddScoped<IEmailService, SmtpEmailService>();
 builder.Services.AddScoped<IEmployeeService, EmployeeService>();
 
-builder.Services.AddControllersWithViews()
+builder.Services.AddControllers()
     .AddJsonOptions(o =>
     {
         o.JsonSerializerOptions.ReferenceHandler = ReferenceHandler.IgnoreCycles;
         o.JsonSerializerOptions.Converters.Add(new JsonStringEnumConverter()); // "Available" instead of 0
     });
+builder.Services.AddProblemDetails();
 builder.Services.AddEndpointsApiExplorer();
 builder.Services.AddSwaggerGen(options =>
 {
@@ -75,19 +76,14 @@ builder.Services.AddIdentity<ApplicationUser, IdentityRole>(options =>
 
 builder.Services.ConfigureApplicationCookie(options =>
 {
-    options.LoginPath = "/Account/Login";
-    options.AccessDeniedPath = "/Account/AccessDenied";
-
     options.Events.OnRedirectToLogin = ctx =>
     {
-        if (ctx.Request.Path.StartsWithSegments("/api")) ctx.Response.StatusCode = 401;
-        else ctx.Response.Redirect(ctx.RedirectUri);
+        ctx.Response.StatusCode = StatusCodes.Status401Unauthorized;
         return Task.CompletedTask;
     };
     options.Events.OnRedirectToAccessDenied = ctx =>
     {
-        if (ctx.Request.Path.StartsWithSegments("/api")) ctx.Response.StatusCode = 403;
-        else ctx.Response.Redirect(ctx.RedirectUri);
+        ctx.Response.StatusCode = StatusCodes.Status403Forbidden;
         return Task.CompletedTask;
     };
 });
@@ -160,11 +156,13 @@ using (var scope = app.Services.CreateScope())
 
 if (!app.Environment.IsDevelopment())
 {
-    app.UseExceptionHandler("/Home/Error");
+    app.UseExceptionHandler();
     app.UseHsts();
 }
 
 app.UseHttpsRedirection();
+app.UseDefaultFiles();
+app.UseStaticFiles();
 app.UseRouting();
 
 app.UseAuthentication();
@@ -177,12 +175,8 @@ app.Use(async (context, next) =>
     {
         var path = context.Request.Path;
         bool allowed =
-            path.StartsWithSegments("/Account/ChangePassword", StringComparison.OrdinalIgnoreCase) ||
-            path.StartsWithSegments("/Account/Logout", StringComparison.OrdinalIgnoreCase) ||
             path.StartsWithSegments("/api/account", StringComparison.OrdinalIgnoreCase) ||
-            path.StartsWithSegments("/css") || path.StartsWithSegments("/js") ||
-            path.StartsWithSegments("/img") || path.StartsWithSegments("/fonts") ||
-            path.StartsWithSegments("/lib") || path.StartsWithSegments("/favicon.ico");
+            path.StartsWithSegments("/swagger", StringComparison.OrdinalIgnoreCase);
 
         if (!allowed)
         {
@@ -192,10 +186,7 @@ app.Use(async (context, next) =>
 
             if (user?.MustChangePassword == true)
             {
-                if (path.StartsWithSegments("/api"))
-                    context.Response.StatusCode = StatusCodes.Status403Forbidden;
-                else
-                    context.Response.Redirect("/Account/ChangePassword");
+                context.Response.StatusCode = StatusCodes.Status403Forbidden;
                 return;
             }
         }
@@ -203,11 +194,6 @@ app.Use(async (context, next) =>
     await next();
 });
 
-app.MapStaticAssets();
-
-app.MapControllerRoute(
-    name: "default",
-    pattern: "{controller=Dashboard}/{action=Index}/{id?}")
-    .WithStaticAssets();
+app.MapControllers();
 
 app.Run();

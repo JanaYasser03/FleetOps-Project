@@ -12,12 +12,15 @@ public class CreateEmployeeViewModel : IValidatableObject
     [Required, EmailAddress]
     public string Email { get; set; } = string.Empty;
 
+    [StringLength(100, MinimumLength = 6, ErrorMessage = "Password must be at least 6 characters.")]
+    [DataType(DataType.Password)]
+    public string? Password { get; set; }
+
     [Required]
     [Display(Name = "Employee role")]
     public string SelectedRole { get; set; } = string.Empty;
 
-    // Driver-only fields
-    [Phone, StringLength(30)]
+    [Required(ErrorMessage = "Phone number is required."), Phone, StringLength(30)]
     [Display(Name = "Phone number")]
     public string? PhoneNumber { get; set; }
 
@@ -29,12 +32,19 @@ public class CreateEmployeeViewModel : IValidatableObject
     [Display(Name = "Licence expiry date")]
     public DateOnly? LicenseExpiryDate { get; set; }
 
+    [StringLength(300)]
+    public string? Address { get; set; }
+
     public IEnumerable<ValidationResult> Validate(ValidationContext context)
     {
-        if (SelectedRole != FleetRoles.Driver) yield break;
+        if (SelectedRole == FleetRoles.Customer)
+        {
+            if (string.IsNullOrWhiteSpace(Address))
+                yield return new ValidationResult("Address is required for a customer.", new[] { nameof(Address) });
+            yield break;
+        }
 
-        if (string.IsNullOrWhiteSpace(PhoneNumber))
-            yield return new ValidationResult("Phone number is required for drivers.", new[] { nameof(PhoneNumber) });
+        if (SelectedRole != FleetRoles.Driver) yield break;
 
         if (string.IsNullOrWhiteSpace(LicenseNumber))
             yield return new ValidationResult("Licence number is required for drivers.", new[] { nameof(LicenseNumber) });

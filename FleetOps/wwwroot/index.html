@@ -1,0 +1,46 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>FleetOps</title>
+    <meta name="theme-color" content="#3B2D80" />
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <link rel="icon" href="/favicon.ico" sizes="any" />
+    <link rel="preload" href="/fonts/mulish-latin-700-normal.woff2" as="font" type="font/woff2" crossorigin="anonymous" />
+    <link rel="stylesheet" href="/css/fleetops.css" />
+    <link rel="stylesheet" href="/css/fleet.css" />
+    <link rel="stylesheet" href="/css/portal.css" />
+    <style>
+        .spa-form { display: grid; grid-template-columns: minmax(0, 1fr); gap: 14px; }
+        .spa-form.cols-2 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+        @media (max-width: 640px) { .spa-form.cols-2 { grid-template-columns: minmax(0, 1fr); } }
+        .spa-field { display: flex; flex-direction: column; gap: 6px; min-width: 0; }
+        .spa-field label { font-size: 12.5px; font-weight: 700; color: var(--ink-2); }
+        .spa-field input, .spa-field select, .spa-field textarea {
+            width: 100%; min-width: 0; min-height: 40px; padding: 8px 12px;
+            border: 1px solid var(--line); border-radius: var(--r-sm);
+            background: var(--card); color: var(--ink); font: inherit;
+        }
+        .spa-field input:focus, .spa-field select:focus, .spa-field textarea:focus {
+            outline: none; border-color: var(--violet-2); box-shadow: 0 0 0 3px var(--violet-100);
+        }
+        .alert { padding: 12px 14px; border-radius: var(--r-sm); font-weight: 600; font-size: 13px; margin-bottom: 14px; }
+        .alert.err { background: #FEE2E2; color: #991B1B; }
+        .alert.ok { background: var(--cyan-50); color: #1B7C93; }
+        .alert.warn { background: var(--yellow-50); color: #6E5600; }
+        .row-actions { display: flex; gap: 8px; flex-wrap: wrap; }
+        .modal-backdrop {
+            position: fixed; inset: 0; background: rgba(20, 18, 36, .45);
+            display: grid; place-items: center; padding: 20px; z-index: 60;
+        }
+        .modal-card { width: 100%; max-width: 640px; max-height: 90vh; overflow-y: auto; padding: 24px; }
+        .mono { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: 12.5px; }
+    </style>
+    <script src="/lib/lucide/lucide.min.js"></script>
+</head>
+<body>
+    <div id="app"></div>
+    <script src="/js/app.js"></script>
+</body>
+</html>

@@ -40,6 +40,7 @@ public class EmployeeService : IEmployeeService
             return Fail("The selected role does not exist.");
 
         var isDriver = model.SelectedRole == FleetRoles.Driver;
+        var isCustomer = model.SelectedRole == FleetRoles.Customer;
         var license = model.LicenseNumber?.Trim();
 
         if (isDriver && !string.IsNullOrWhiteSpace(license) &&
@@ -59,14 +60,16 @@ public class EmployeeService : IEmployeeService
         // (returning early without CommitAsync rolls everything back).
         await using var tx = await _db.Database.BeginTransactionAsync();
 
-        var password = PasswordGenerator.Generate();
+        var password = string.IsNullOrWhiteSpace(model.Password)
+            ? PasswordGenerator.Generate()
+            : model.Password;
 
         var user = new ApplicationUser
         {
             UserName = model.Email,
             Email = model.Email,
             FullName = model.FullName.Trim(),
-            PhoneNumber = isDriver ? model.PhoneNumber?.Trim() : null,
+            PhoneNumber = model.PhoneNumber?.Trim(),
             EmailConfirmed = true,
             IsActive = true,
             MustChangePassword = true,
@@ -92,6 +95,19 @@ public class EmployeeService : IEmployeeService
                 LicenseNumber = license!,
                 LicenseExpiryDate = model.LicenseExpiryDate!.Value,
                 EmploymentStatus = EmploymentStatus.Active,
+                CreatedAt = DateTime.UtcNow
+            });
+            await _db.SaveChangesAsync();
+        }
+        else if (isCustomer)
+        {
+            _db.Customers.Add(new Customer
+            {
+                ApplicationUserId = user.Id,
+                FullName = model.FullName.Trim(),
+                PhoneNumber = model.PhoneNumber!.Trim(),
+                Email = model.Email,
+                Address = model.Address!.Trim(),
                 CreatedAt = DateTime.UtcNow
             });
             await _db.SaveChangesAsync();

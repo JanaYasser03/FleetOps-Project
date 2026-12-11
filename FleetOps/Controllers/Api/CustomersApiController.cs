@@ -3,6 +3,7 @@ using FleetOps.Data;
 using FleetOps.Models;
 using FleetOps.Security;
 using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 
@@ -15,7 +16,13 @@ namespace FleetOps.Controllers.Api;
 public class CustomersApiController : ControllerBase
 {
     private readonly ApplicationDbContext _db;
-    public CustomersApiController(ApplicationDbContext db) => _db = db;
+    private readonly UserManager<ApplicationUser> _users;
+
+    public CustomersApiController(ApplicationDbContext db, UserManager<ApplicationUser> users)
+    {
+        _db = db;
+        _users = users;
+    }
 
     [HttpGet]
     [ProducesResponseType(typeof(List<CustomerApiResponse>), StatusCodes.Status200OK)]
@@ -82,17 +89,73 @@ public class CustomersApiController : ControllerBase
             return ValidationProblem(ModelState);
         }
 
+        var email = string.IsNullOrWhiteSpace(input.Email) ? null : input.Email.Trim();
+        string? appUserId = null;
+
+        if (!string.IsNullOrWhiteSpace(input.Password))
+        {
+            if (string.IsNullOrWhiteSpace(email))
+            {
+                ModelState.AddModelError(nameof(CustomerApiRequest.Email), "Email is required when setting a password.");
+                return ValidationProblem(ModelState);
+            }
+
+            var user = new ApplicationUser
+            {
+                UserName = email,
+                Email = email,
+                FullName = input.FullName.Trim(),
+                PhoneNumber = phone,
+                EmailConfirmed = true,
+                IsActive = true,
+                MustChangePassword = true,
+                AccountType = AccountType.Customer
+            };
+
+            var created = await _users.CreateAsync(user, input.Password);
+            if (!created.Succeeded)
+            {
+                foreach (var e in created.Errors)
+                    ModelState.AddModelError(string.Empty, e.Description);
+                return ValidationProblem(ModelState);
+            }
+
+            var roleRes = await _users.AddToRoleAsync(user, FleetRoles.Customer);
+            if (!roleRes.Succeeded)
+            {
+                await _users.DeleteAsync(user);
+                foreach (var e in roleRes.Errors)
+                    ModelState.AddModelError(string.Empty, e.Description);
+                return ValidationProblem(ModelState);
+            }
+
+            appUserId = user.Id;
+        }
+
         var customer = new Customer
         {
             FullName = input.FullName.Trim(),
             PhoneNumber = phone,
-            Email = string.IsNullOrWhiteSpace(input.Email) ? null : input.Email.Trim(),
+            Email = email,
             Address = input.Address.Trim(),
+            ApplicationUserId = appUserId,
             CreatedAt = DateTime.UtcNow
         };
 
-        _db.Customers.Add(customer);
-        await _db.SaveChangesAsync();
+        try
+        {
+            _db.Customers.Add(customer);
+            await _db.SaveChangesAsync();
+        }
+        catch
+        {
+            if (appUserId is not null)
+            {
+                var u = await _users.FindByIdAsync(appUserId);
+                if (u is not null) await _users.DeleteAsync(u);
+            }
+            throw;
+        }
 
         return CreatedAtAction(nameof(Get), new { id = customer.CustomerId }, ToResponse(customer));
     }
@@ -166,6 +229,9 @@ public class CustomerApiRequest
 
     [Required, StringLength(300)]
     public string Address { get; set; } = string.Empty;
+
+    [StringLength(100, MinimumLength = 6, ErrorMessage = "Password must be at least 6 characters.")]
+    public string? Password { get; set; }
 }
 
 public class CustomerApiResponse
