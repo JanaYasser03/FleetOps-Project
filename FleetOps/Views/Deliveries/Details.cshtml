@@ -87,6 +87,10 @@
             <div><dt>Assignment status</dt><dd><span class="status @DeliveryStatusStyle.For(active.Status)">@active.Status.GetDisplayName()</span></dd></div>
             <div><dt>Assigned at</dt><dd>@active.AssignedAt.ToString("dd MMM yyyy, HH:mm")</dd></div>
         </dl>
+        @if (Model.Status == DeliveryStatus.Assigned || Model.Status == DeliveryStatus.InTransit)
+        {
+            <a class="btn sm primary" asp-controller="Assignments" asp-action="Reassign" asp-route-deliveryId="@Model.DeliveryId">Reassign</a>
+        }
         @if (Model.Status == DeliveryStatus.Assigned)
         {
             <form asp-controller="Assignments" asp-action="Unassign" method="post" class="filters"

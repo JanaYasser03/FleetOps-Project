@@ -14,6 +14,12 @@
     </div>
     <div class="actions">
         <a class="btn" asp-controller="Deliveries" asp-action="Details" asp-route-id="@Model.DeliveryId"><i data-lucide="arrow-left"></i>Back to delivery</a>
+        <a class="btn" asp-action="Edit" asp-route-id="@Model.RouteId"><i data-lucide="pencil"></i>Edit route</a>
+        <form asp-action="Delete" asp-route-id="@Model.RouteId" method="post" class="inline-form"
+              onsubmit="return confirm('Delete this route and its stops?');">
+            @Html.AntiForgeryToken()
+            <button class="btn sm" type="submit">Delete route</button>
+        </form>
     </div>
 </section>
 
@@ -45,10 +51,43 @@
                         <td>@s.StopType.GetDisplayName()</td>
                         <td>@(s.EstimatedArrival?.ToString("dd MMM yyyy, HH:mm") ?? "-")</td>
                         <td>
-                            <form asp-action="DeleteStop" asp-route-id="@s.RouteStopId" method="post" class="inline-form"
-                                  onsubmit="return confirm('Remove this stop?');">
-                                <button class="btn sm" type="submit">Remove</button>
-                            </form>
+                            <div class="row-actions">
+                                <form asp-action="MoveStop" asp-route-id="@s.RouteStopId" method="post" class="inline-form">
+                                    @Html.AntiForgeryToken()
+                                    <input type="hidden" name="direction" value="up" />
+                                    <button class="btn sm" type="submit" title="Move up">Up</button>
+                                </form>
+                                <form asp-action="MoveStop" asp-route-id="@s.RouteStopId" method="post" class="inline-form">
+                                    @Html.AntiForgeryToken()
+                                    <input type="hidden" name="direction" value="down" />
+                                    <button class="btn sm" type="submit" title="Move down">Down</button>
+                                </form>
+                                <form asp-action="DeleteStop" asp-route-id="@s.RouteStopId" method="post" class="inline-form"
+                                      onsubmit="return confirm('Remove this stop?');">
+                                    @Html.AntiForgeryToken()
+                                    <button class="btn sm" type="submit">Remove</button>
+                                </form>
+                            </div>
+                            <details class="inline-edit">
+                                <summary class="btn sm">Edit stop</summary>
+                                <form asp-action="EditStop" asp-route-id="@s.RouteStopId" method="post" class="filters">
+                                    @Html.AntiForgeryToken()
+                                    <label class="field"><input name="location" value="@s.Location" maxlength="300" required /></label>
+                                    <label class="field">
+                                        <select name="stopType">
+                                            @foreach (var t in Enum.GetValues<StopType>())
+                                            {
+                                                <option value="@t" selected="@(t == s.StopType)">@t.GetDisplayName()</option>
+                                            }
+                                        </select>
+                                    </label>
+                                    <label class="field">
+                                        <input name="estimatedArrival" type="datetime-local"
+                                               value="@(s.EstimatedArrival?.ToString("yyyy-MM-ddTHH:mm"))" />
+                                    </label>
+                                    <button class="btn sm primary" type="submit">Save stop</button>
+                                </form>
+                            </details>
                         </td>
                     </tr>
                 }

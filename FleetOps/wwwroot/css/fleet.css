@@ -35,8 +35,32 @@
 /* ---------- Table row actions ---------- */
 .row-actions{display:flex;gap:6px;align-items:center;justify-content:flex-end}
 .inline-form{display:inline;margin:0}
+.inline-edit{margin-top:8px;text-align:right}
+.inline-edit summary{cursor:pointer;display:inline-block}
+.inline-edit .filters{margin-top:8px}
 
 @media (max-width:720px){
   .form-grid{grid-template-columns:1fr}
   .filters .field input{width:100%}
 }
+
+
+/* ---------- Sign-in / account pages ---------- */
+.auth-body{min-height:100vh;display:flex;align-items:center;justify-content:center;padding:40px 20px;background:var(--bg)}
+.auth-shell{width:100%;max-width:440px;display:flex;flex-direction:column;gap:18px}
+.auth-brand{justify-content:center;margin:0}
+.auth-card{padding:30px 28px}
+.auth-card h1{font-size:22px;font-weight:800;letter-spacing:-.2px}
+.auth-card h2{font-size:20px;font-weight:800}
+.auth-card .auth-subtitle{color:var(--muted);font-size:13.5px;margin-top:6px}
+.auth-card form{display:flex;flex-direction:column;gap:14px;margin-top:20px}
+.auth-card form + form{margin-top:10px}
+.auth-card .form-field label{font-size:12.5px;font-weight:700;color:var(--ink-2)}
+.auth-card .btn{width:100%}
+.auth-card .btn.sm{width:auto}
+.auth-help{margin:0;font-size:13px;font-weight:700}
+.auth-help a,.auth-switch a{color:var(--violet);font-weight:700}
+.auth-switch{margin:18px 0 0;text-align:center;font-size:13px;color:var(--ink-2)}
+.auth-switch + .auth-switch{margin-top:10px}
+.auth-footer{text-align:center;color:var(--muted);font-size:12px}
+.auth-note{color:var(--ink-2);font-size:13.5px;margin-top:8px}

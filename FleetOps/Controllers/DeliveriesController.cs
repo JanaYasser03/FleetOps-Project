@@ -4,9 +4,11 @@ using FleetOps.Models;
 using FleetOps.Security;
 using Microsoft.AspNetCore.Mvc;
 using FleetOps.Models.ViewModels;
+using FleetOps.Services.Deliveries;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.AspNetCore.Mvc.Rendering;
 using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.Identity;
 
 namespace FleetOps.Controllers;
 
@@ -14,10 +16,17 @@ namespace FleetOps.Controllers;
 public class DeliveriesController : Controller
 {
     private readonly ApplicationDbContext _context;
+    private readonly IDeliveryService _deliveries;
+    private readonly UserManager<ApplicationUser> _userManager;
 
-    public DeliveriesController(ApplicationDbContext context)
+    public DeliveriesController(
+        ApplicationDbContext context,
+        IDeliveryService deliveries,
+        UserManager<ApplicationUser> userManager)
     {
         _context = context;
+        _deliveries = deliveries;
+        _userManager = userManager;
     }
 
     public async Task<IActionResult> Index(string? search, DeliveryStatus? status, bool delayed = false)
@@ -64,14 +73,14 @@ public class DeliveriesController : Controller
 
     public async Task<IActionResult> Details(int id)
     {
-        var delivery = await _context.Deliveries
-            .Include(d => d.Customer)
-            .FirstOrDefaultAsync(d => d.DeliveryId == id);
+        var delivery = await _deliveries.GetByIdAsync(id);
 
         if (delivery == null)
         {
             return NotFound();
         }
+
+        ViewData["NextStatuses"] = _deliveries.GetAllowedNextStatuses(delivery.Status);
 
         return View(delivery);
     }
@@ -289,6 +298,27 @@ public class DeliveriesController : Controller
     }
 
 
+        [HttpPost]
+    [ValidateAntiForgeryToken]
+    public async Task<IActionResult> ChangeStatus(int id, DeliveryStatus newStatus, string? notes)
+    {
+        if (!ModelState.IsValid)
+        {
+            TempData["Error"] = "Choose a status from the list.";
+            return RedirectToAction(nameof(Details), new { id });
+        }
+
+        var error = await _deliveries.ChangeStatusAsync(
+            id, newStatus, _userManager.GetUserId(User)!, notes);
+
+        if (error != null)
+            TempData["Error"] = error;
+        else
+            TempData["Success"] = "Status changed.";
+
+        return RedirectToAction(nameof(Details), new { id });
+    }
+
     [HttpPost]
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> Cancel(int id, string reason)
@@ -297,7 +327,9 @@ public class DeliveriesController : Controller
             .FirstOrDefaultAsync(d => d.DeliveryId == id);
 
         if (delivery == null)
+        {
             return NotFound();
+        }
 
         if (string.IsNullOrWhiteSpace(reason))
         {
@@ -313,24 +345,21 @@ public class DeliveriesController : Controller
             return RedirectToAction(nameof(Details), new { id });
         }
 
-        var previousStatus = delivery.Status;
-        var userId = User.FindFirstValue(ClaimTypes.NameIdentifier);
+        // Cancelling goes through the status machine, so the active assignment is cancelled
+        // and the route is cancelled with it, instead of writing the status straight to the row.
+        var error = await _deliveries.CancelAsync(
+            id,
+            _userManager.GetUserId(User)!,
+            reason.Trim());
 
-        delivery.Status = DeliveryStatus.Cancelled;
-
-        delivery.StatusHistory.Add(new DeliveryStatusHistory
+        if (error != null)
         {
-            DeliveryId = delivery.DeliveryId,
-            ChangedByUserId = userId!,
-            PreviousStatus = previousStatus,
-            NewStatus = DeliveryStatus.Cancelled,
-            ChangedAt = DateTime.UtcNow,
-            Notes = reason.Trim()
-        });
-
-        await _context.SaveChangesAsync();
-
-        TempData["Success"] = "Delivery cancelled successfully.";
+            TempData["Error"] = error;
+        }
+        else
+        {
+            TempData["Success"] = "Delivery cancelled successfully.";
+        }
 
         return RedirectToAction(nameof(Details), new { id });
     }
