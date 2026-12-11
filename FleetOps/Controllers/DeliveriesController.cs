@@ -319,7 +319,7 @@ public class DeliveriesController : Controller
         return RedirectToAction(nameof(Details), new { id });
     }
 
-[HttpPost]
+    [HttpPost]
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> Cancel(int id, string reason)
     {
@@ -327,7 +327,9 @@ public class DeliveriesController : Controller
             .FirstOrDefaultAsync(d => d.DeliveryId == id);
 
         if (delivery == null)
+        {
             return NotFound();
+        }
 
         if (string.IsNullOrWhiteSpace(reason))
         {
@@ -343,24 +345,21 @@ public class DeliveriesController : Controller
             return RedirectToAction(nameof(Details), new { id });
         }
 
-        var previousStatus = delivery.Status;
-        var userId = User.FindFirstValue(ClaimTypes.NameIdentifier);
+        // Cancelling goes through the status machine, so the active assignment is cancelled
+        // and the route is cancelled with it, instead of writing the status straight to the row.
+        var error = await _deliveries.CancelAsync(
+            id,
+            _userManager.GetUserId(User)!,
+            reason.Trim());
 
-        delivery.Status = DeliveryStatus.Cancelled;
-
-        delivery.StatusHistory.Add(new DeliveryStatusHistory
+        if (error != null)
         {
-            DeliveryId = delivery.DeliveryId,
-            ChangedByUserId = userId!,
-            PreviousStatus = previousStatus,
-            NewStatus = DeliveryStatus.Cancelled,
-            ChangedAt = DateTime.UtcNow,
-            Notes = reason.Trim()
-        });
-
-        await _context.SaveChangesAsync();
-
-        TempData["Success"] = "Delivery cancelled successfully.";
+            TempData["Error"] = error;
+        }
+        else
+        {
+            TempData["Success"] = "Delivery cancelled successfully.";
+        }
 
         return RedirectToAction(nameof(Details), new { id });
     }

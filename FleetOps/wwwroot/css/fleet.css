@@ -35,6 +35,9 @@
 /* ---------- Table row actions ---------- */
 .row-actions{display:flex;gap:6px;align-items:center;justify-content:flex-end}
 .inline-form{display:inline;margin:0}
+.inline-edit{margin-top:8px;text-align:right}
+.inline-edit summary{cursor:pointer;display:inline-block}
+.inline-edit .filters{margin-top:8px}
 
 @media (max-width:720px){
   .form-grid{grid-template-columns:1fr}

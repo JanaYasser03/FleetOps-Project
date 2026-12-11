@@ -38,7 +38,7 @@
         <div class="table-scroll">
             <table class="data-table">
                 <thead>
-                    <tr><th>Delivery</th><th>Vehicle</th><th>Driver</th><th>Assigned</th><th>Started</th><th>Completed</th><th>Status</th></tr>
+                    <tr><th>Delivery</th><th>Vehicle</th><th>Driver</th><th>Assigned</th><th>Started</th><th>Completed</th><th>Status</th><th></th></tr>
                 </thead>
                 <tbody>
                 @foreach (var a in Model)
@@ -51,6 +51,12 @@
                         <td>@(a.StartedAt?.ToString("dd MMM yyyy, HH:mm") ?? "-")</td>
                         <td>@(a.CompletedAt?.ToString("dd MMM yyyy, HH:mm") ?? "-")</td>
                         <td><span class="status @DeliveryStatusStyle.For(a.Status)">@a.Status.GetDisplayName()</span></td>
+                        <td>
+                            @if (a.Status == AssignmentStatus.Assigned || a.Status == AssignmentStatus.InProgress)
+                            {
+                                <a class="btn sm" asp-action="Reassign" asp-route-deliveryId="@a.DeliveryId">Reassign</a>
+                            }
+                        </td>
                     </tr>
                 }
                 </tbody>

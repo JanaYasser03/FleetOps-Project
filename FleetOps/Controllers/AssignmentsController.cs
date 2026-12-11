@@ -87,6 +87,75 @@ public class AssignmentsController : Controller
         return RedirectToAction("Details", "Deliveries", new { id = deliveryId });
     }
 
+    public async Task<IActionResult> Reassign(int deliveryId)
+    {
+        var delivery = await _context.Deliveries
+            .Include(d => d.Assignments)
+            .FirstOrDefaultAsync(d => d.DeliveryId == deliveryId);
+
+        if (delivery == null)
+            return NotFound();
+
+        var active = delivery.Assignments
+            .FirstOrDefault(a => a.Status == AssignmentStatus.Assigned
+                              || a.Status == AssignmentStatus.InProgress);
+
+        if (active == null || (delivery.Status != DeliveryStatus.Assigned
+                            && delivery.Status != DeliveryStatus.InTransit))
+        {
+            TempData["Error"] = "Only an assigned or in-transit delivery can be reassigned. Use Assign instead.";
+
+            return RedirectToAction("Details", "Deliveries", new { id = deliveryId });
+        }
+
+        ViewData["Vehicles"] = new SelectList(
+            await _deliveries.GetAvailableVehiclesAsync(delivery.DeliveryId),
+            "VehicleId", "PlateNumber", active.VehicleId);
+
+        ViewData["Drivers"] = new SelectList(
+            await _deliveries.GetAvailableDriversAsync(delivery.DeliveryId),
+            "DriverId", "FullName", active.DriverId);
+
+        return View(delivery);
+    }
+
+    [HttpPost]
+    [ValidateAntiForgeryToken]
+    public async Task<IActionResult> Reassign(int deliveryId, int vehicleId, int driverId, string? reason)
+    {
+        var delivery = await _context.Deliveries
+            .FirstOrDefaultAsync(d => d.DeliveryId == deliveryId);
+
+        if (delivery == null)
+            return NotFound();
+
+        var error = await _deliveries.ReassignAsync(
+            deliveryId, vehicleId, driverId, _userManager.GetUserId(User)!, reason);
+
+        if (error != null)
+        {
+            ModelState.AddModelError(string.Empty, error);
+
+            var active = await _context.DeliveryAssignments
+                .FirstOrDefaultAsync(a => a.DeliveryId == deliveryId
+                    && (a.Status == AssignmentStatus.Assigned || a.Status == AssignmentStatus.InProgress));
+
+            ViewData["Vehicles"] = new SelectList(
+                await _deliveries.GetAvailableVehiclesAsync(deliveryId),
+                "VehicleId", "PlateNumber", active?.VehicleId ?? vehicleId);
+
+            ViewData["Drivers"] = new SelectList(
+                await _deliveries.GetAvailableDriversAsync(deliveryId),
+                "DriverId", "FullName", active?.DriverId ?? driverId);
+
+            return View(delivery);
+        }
+
+        TempData["Success"] = "Vehicle and driver changed.";
+
+        return RedirectToAction("Details", "Deliveries", new { id = deliveryId });
+    }
+
     [HttpPost]
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> Unassign(int deliveryId, string? reason)

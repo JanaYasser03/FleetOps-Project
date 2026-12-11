@@ -1,0 +1,50 @@
+@using FleetOps.Helpers
+@model Delivery
+@{
+    ViewData["Title"] = "Reassign delivery #" + Model.DeliveryId;
+    ViewData["Section"] = "Deliveries";
+    var vehicles = ViewData["Vehicles"] as Microsoft.AspNetCore.Mvc.Rendering.SelectList;
+    var drivers = ViewData["Drivers"] as Microsoft.AspNetCore.Mvc.Rendering.SelectList;
+}
+<partial name="_FleetPageStart" />
+
+<section class="page-head">
+    <div>
+        <h1>Reassign delivery #@Model.DeliveryId</h1>
+        <p>Swap the vehicle or driver in one step. The current assignment is closed and the change is written to the delivery history.</p>
+    </div>
+    <div class="actions">
+        <a class="btn" asp-controller="Deliveries" asp-action="Details" asp-route-id="@Model.DeliveryId"><i data-lucide="arrow-left"></i>Back to delivery</a>
+    </div>
+</section>
+
+<article class="card">
+    <form asp-action="Reassign" method="post">
+        <div asp-validation-summary="All" class="field-error"></div>
+        <input type="hidden" name="deliveryId" value="@Model.DeliveryId" />
+
+        <div class="form-grid">
+            <div class="form-field">
+                <label for="vehicleId">Vehicle</label>
+                <select id="vehicleId" name="vehicleId" asp-items="vehicles"></select>
+            </div>
+            <div class="form-field">
+                <label for="driverId">Driver</label>
+                <select id="driverId" name="driverId" asp-items="drivers"></select>
+            </div>
+            <div class="form-field">
+                <label for="reason">Reason (optional)</label>
+                <input id="reason" name="reason" maxlength="300" placeholder="Why the change" />
+            </div>
+        </div>
+
+        <div class="form-actions">
+            <button class="btn primary" type="submit">Save reassignment</button>
+            <a class="btn" asp-controller="Deliveries" asp-action="Details" asp-route-id="@Model.DeliveryId">Cancel</a>
+        </div>
+    </form>
+</article>
+
+@section Scripts {
+    <partial name="_FleetScripts" />
+}
