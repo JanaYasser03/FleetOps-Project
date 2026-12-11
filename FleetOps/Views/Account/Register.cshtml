@@ -1,60 +1,60 @@
-﻿@model FleetOps.Models.ViewModels.CustomerRegisterViewModel
+@model FleetOps.Models.ViewModels.CustomerRegisterViewModel
 
 @{
     Layout = "_AccountLayout";
     ViewData["Title"] = "Customer Signup";
 }
 
-<h2>Create Account</h2>
+<h1>Create account</h1>
 <p class="auth-subtitle">Join FleetOps to request and track deliveries.</p>
 
 <form asp-controller="Account" asp-action="Register" method="post">
     @Html.AntiForgeryToken()
 
-    <div asp-validation-summary="ModelOnly" class="text-danger mb-3"></div>
+    <div asp-validation-summary="ModelOnly" class="field-error"></div>
 
-    <div class="mb-3">
-        <label asp-for="FullName" class="form-label"></label>
+    <div class="form-field">
+        <label asp-for="FullName"></label>
         <input asp-for="FullName" class="form-control" />
-        <span asp-validation-for="FullName" class="text-danger"></span>
+        <span asp-validation-for="FullName" class="field-error"></span>
     </div>
 
-    <div class="mb-3">
-        <label asp-for="Email" class="form-label"></label>
+    <div class="form-field">
+        <label asp-for="Email"></label>
         <input asp-for="Email" class="form-control" />
-        <span asp-validation-for="Email" class="text-danger"></span>
+        <span asp-validation-for="Email" class="field-error"></span>
     </div>
 
-    <div class="mb-3">
-        <label asp-for="PhoneNumber" class="form-label"></label>
+    <div class="form-field">
+        <label asp-for="PhoneNumber"></label>
         <input asp-for="PhoneNumber" class="form-control" />
-        <span asp-validation-for="PhoneNumber" class="text-danger"></span>
+        <span asp-validation-for="PhoneNumber" class="field-error"></span>
     </div>
 
-    <div class="mb-3">
-        <label asp-for="Address" class="form-label"></label>
+    <div class="form-field">
+        <label asp-for="Address"></label>
         <input asp-for="Address" class="form-control" />
-        <span asp-validation-for="Address" class="text-danger"></span>
+        <span asp-validation-for="Address" class="field-error"></span>
     </div>
 
-    <div class="mb-3">
-        <label asp-for="Password" class="form-label"></label>
+    <div class="form-field">
+        <label asp-for="Password"></label>
         <input asp-for="Password" type="password" class="form-control" />
-        <span asp-validation-for="Password" class="text-danger"></span>
+        <span asp-validation-for="Password" class="field-error"></span>
     </div>
 
-    <div class="mb-3">
-        <label asp-for="ConfirmPassword" class="form-label"></label>
+    <div class="form-field">
+        <label asp-for="ConfirmPassword"></label>
         <input asp-for="ConfirmPassword" type="password" class="form-control" />
-        <span asp-validation-for="ConfirmPassword" class="text-danger"></span>
+        <span asp-validation-for="ConfirmPassword" class="field-error"></span>
     </div>
 
-    <button type="submit" class="btn btn-primary w-100">
-        Create Account
+    <button type="submit" class="btn primary">
+        Create account
     </button>
 </form>
 
-<p class="text-center mt-4 mb-0">
+<p class="auth-switch">
     Already have an account?
     <a asp-action="Login">Login</a>
 </p>
@@ -62,4 +62,3 @@
 @section Scripts {
     <partial name="_ValidationScriptsPartial" />
 }
-

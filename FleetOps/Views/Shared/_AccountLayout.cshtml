@@ -1,94 +1,48 @@
-﻿<!DOCTYPE html>
+@* Layout for the sign-in / account pages. Uses the same design system as the app shell
+   (fleetops.css + fleet.css) so the auth pages match the rest of the site. *@
+<!DOCTYPE html>
 <html lang="en">
 <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
+
     <title>@ViewData["Title"] - FleetOps</title>
 
-    <link rel="icon" href="~/favicon.ico" />
-    <link rel="stylesheet" href="~/lib/bootstrap/dist/css/bootstrap.min.css" />
+    <meta name="theme-color" content="#3B2D80" />
 
-    <style>
-        body {
-            min-height: 100vh;
-            background: #f5f4fa;
-            display: flex;
-            align-items: center;
-            justify-content: center;
-            font-family: Arial, sans-serif;
-        }
+    <link rel="icon" type="image/svg+xml" href="~/favicon.svg" />
+    <link rel="icon" href="~/favicon.ico" sizes="any" />
 
-        .auth-card {
-            width: 100%;
-            max-width: 460px;
-            background: white;
-            padding: 40px;
-            border-radius: 18px;
-            box-shadow: 0 8px 35px rgba(40, 30, 80, 0.08);
-        }
+    <link rel="preload"
+          href="~/fonts/mulish-latin-700-normal.woff2"
+          as="font"
+          type="font/woff2"
+          crossorigin="anonymous" />
 
-        .auth-brand {
-            color: #49358c;
-            font-size: 28px;
-            font-weight: 800;
-            text-align: center;
-            margin-bottom: 25px;
-        }
+    <link rel="stylesheet" href="~/css/fleetops.css" asp-append-version="true" />
+    <link rel="stylesheet" href="~/css/fleet.css" asp-append-version="true" />
 
-        .auth-card h2 {
-            font-weight: 700;
-            text-align: center;
-            margin-bottom: 8px;
-        }
-
-        .auth-subtitle {
-            color: #777;
-            text-align: center;
-            margin-bottom: 28px;
-        }
-
-        .auth-card .form-control {
-            padding: 11px;
-            border-radius: 8px;
-        }
-
-        .auth-card .btn-primary {
-            background: #49358c;
-            border-color: #49358c;
-            padding: 11px;
-            border-radius: 8px;
-        }
-
-        .auth-card .btn-primary:hover {
-            background: #35266c;
-        }
-
-        .auth-footer {
-            text-align: center;
-            margin-top: 25px;
-            color: #777;
-            font-size: 13px;
-        }
-
-        a {
-            color: #49358c;
-            text-decoration: none;
-        }
-    </style>
+    <script src="~/lib/lucide/lucide.min.js"></script>
 </head>
+<body class="auth-body">
+    <main class="auth-shell">
+        <a class="brand auth-brand" href="/" aria-label="FleetOps home">
+            <img src="~/img/logo-mark.svg" alt="" />
+            <span class="wordmark">Fleet<b>Ops</b></span>
+        </a>
 
-<body>
-    <main class="auth-card">
-        <div class="auth-brand">FleetOps</div>
+        <section class="card auth-card">
+            @RenderBody()
+        </section>
 
-        @RenderBody()
-
-        <div class="auth-footer">
+        <p class="auth-footer">
             © 2026 FleetOps · Move smarter. Deliver better.
-        </div>
+        </p>
     </main>
 
-    <script src="~/lib/bootstrap/dist/js/bootstrap.bundle.min.js"></script>
+    <script>
+        if (window.lucide) { lucide.createIcons(); }
+    </script>
 
     @await RenderSectionAsync("Scripts", required: false)
 </body>
