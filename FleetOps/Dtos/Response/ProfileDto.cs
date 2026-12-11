@@ -1,6 +1,4 @@
-﻿using System.ComponentModel.DataAnnotations;
-
-namespace FleetOps.ViewModels;
+namespace FleetOps.Dtos.Response;
 
 public class ProfileDto
 {
@@ -11,13 +9,4 @@ public class ProfileDto
     public IList<string> Roles { get; set; } = new List<string>();
     public bool IsActive { get; set; }
     public DateTime CreatedAt { get; set; }
-}
-
-public class UpdateProfileDto
-{
-    [Required, StringLength(150)]
-    public string FullName { get; set; } = string.Empty;
-
-    [Phone, StringLength(30)]
-    public string? PhoneNumber { get; set; }
 }

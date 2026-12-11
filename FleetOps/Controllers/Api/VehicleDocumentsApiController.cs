@@ -1,5 +1,6 @@
-using FleetOps.Contracts.VehicleDocuments;
 using FleetOps.Data;
+using FleetOps.Dtos.Request;
+using FleetOps.Dtos.Response;
 using FleetOps.Models;
 using FleetOps.Services.Fleet;
 using Microsoft.AspNetCore.Authorization;

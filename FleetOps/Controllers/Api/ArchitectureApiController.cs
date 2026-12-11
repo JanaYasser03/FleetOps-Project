@@ -1,11 +1,11 @@
-using System.Reflection;
 using FleetOps.Data;
 using FleetOps.Security;
 using FleetOps.ViewModels;
 using Microsoft.AspNetCore.Authorization;
-using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.Routing;
+using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
+using System.Reflection;
 
 namespace FleetOps.Controllers.Api;
 
@@ -79,8 +79,8 @@ public class ArchitectureApiController : ControllerBase
     {
         new("HTTP layer", "FleetOps/Controllers, FleetOps/Controllers/Api",
             "[ApiController] controllers for JSON endpoints. Protected endpoints carry an [Authorize(Roles = ...)] attribute."),
-        new("Contracts", "FleetOps.Business/Contracts",
-            "Request and response DTOs for the JSON APIs: Assignments and VehicleDocuments."),
+        new("Contracts", "FleetOps/Dtos/Request, FleetOps/Dtos/Response",
+            "Request and response DTOs for the JSON APIs, one class per file."),
         new("Application services", "FleetOps.Business/Services",
             "Fleet (vehicles, drivers, shifts, documents, maintenance, providers, expenses, fuel), Deliveries, Portal (customer and driver portals), Recommendation and Emails. Each one is an interface plus a class."),
         new("Data access", "FleetOps.Data/Data, FleetOps.Data/Data/Configurations, FleetOps.Data/Migrations",

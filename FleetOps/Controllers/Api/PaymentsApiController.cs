@@ -1,11 +1,13 @@
-using System.ComponentModel.DataAnnotations;
-using System.Security.Claims;
 using FleetOps.Data;
+using FleetOps.Dtos.Request;
+using FleetOps.Dtos.Response;
 using FleetOps.Models;
 using FleetOps.Security;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
+using System.ComponentModel.DataAnnotations;
+using System.Security.Claims;
 
 namespace FleetOps.Controllers.Api;
 
@@ -150,37 +152,4 @@ public class PaymentsApiController : ControllerBase
         Notes = p.Notes,
         RecordedByUserId = p.RecordedByUserId
     };
-}
-
-public class PaymentRequest
-{
-    [Range(1, int.MaxValue)]
-    public int DeliveryId { get; set; }
-
-    [Range(0.01, 99999999.99)]
-    public decimal Amount { get; set; }
-
-    public PaymentMethod Method { get; set; } = PaymentMethod.Cash;
-    public PaymentStatus Status { get; set; } = PaymentStatus.Pending;
-    public DateTime? PaymentDate { get; set; }
-
-    [StringLength(150)]
-    public string? TransactionReference { get; set; }
-
-    [StringLength(500)]
-    public string? Notes { get; set; }
-}
-
-public class PaymentResponse
-{
-    public int PaymentId { get; set; }
-    public int DeliveryId { get; set; }
-    public string? CustomerName { get; set; }
-    public decimal Amount { get; set; }
-    public PaymentMethod Method { get; set; }
-    public PaymentStatus Status { get; set; }
-    public DateTime PaymentDate { get; set; }
-    public string? TransactionReference { get; set; }
-    public string? Notes { get; set; }
-    public string RecordedByUserId { get; set; } = string.Empty;
 }

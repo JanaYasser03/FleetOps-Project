@@ -1,11 +1,12 @@
-using System.Linq.Expressions;
-using System.Security.Claims;
 using FleetOps.Data;
+using FleetOps.Dtos.Request;
+using FleetOps.Dtos.Response;
 using FleetOps.Models;
-using FleetOps.ViewModels;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
+using System.Linq.Expressions;
+using System.Security.Claims;
 
 namespace FleetOps.Controllers.Api;
 

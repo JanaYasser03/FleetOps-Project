@@ -1,10 +1,11 @@
-using System.ComponentModel.DataAnnotations;
+using FleetOps.Dtos.Request;
 using FleetOps.Models;
 using FleetOps.Security;
 using FleetOps.Services.Fleet;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Mvc;
+using System.ComponentModel.DataAnnotations;
 
 namespace FleetOps.Controllers.Api;
 
@@ -166,28 +167,4 @@ public class DriversApiController : ControllerBase
                 ModelState.AddModelError(nameof(Driver.ApplicationUserId), "User account not found.");
         }
     }
-}
-
-public class DriverCreateRequest
-{
-    public string? ApplicationUserId { get; set; }
-
-    [Required, StringLength(150)]
-    public string FullName { get; set; } = string.Empty;
-
-    [Required, Phone, StringLength(30)]
-    public string PhoneNumber { get; set; } = string.Empty;
-
-    [EmailAddress, StringLength(256)]
-    public string? Email { get; set; }
-
-    [Required, StringLength(80)]
-    public string LicenseNumber { get; set; } = string.Empty;
-
-    public DateOnly LicenseExpiryDate { get; set; }
-
-    public EmploymentStatus EmploymentStatus { get; set; } = EmploymentStatus.Active;
-
-    [StringLength(100, MinimumLength = 6, ErrorMessage = "Password must be at least 6 characters.")]
-    public string? Password { get; set; }
 }

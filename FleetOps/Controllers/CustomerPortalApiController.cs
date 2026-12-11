@@ -1,5 +1,6 @@
-using System.Security.Claims;
 using FleetOps.Data;
+using FleetOps.Dtos.Request;
+using FleetOps.Dtos.Response;
 using FleetOps.Helpers;
 using FleetOps.Models;
 using FleetOps.Security;
@@ -10,6 +11,7 @@ using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
+using System.Security.Claims;
 
 namespace FleetOps.Controllers.Api;
 
@@ -305,89 +307,4 @@ public class CustomerPortalApiController : ControllerBase
             Notes = payment.Notes
         });
     }
-}
-
-public class CustomerPayRequest
-{
-    public PaymentMethod Method { get; set; } = PaymentMethod.Cash;
-    public string? TransactionReference { get; set; }
-}
-
-public class CustomerPaymentDto
-{
-    public int PaymentId { get; set; }
-    public int DeliveryId { get; set; }
-    public decimal Amount { get; set; }
-    public string Method { get; set; } = string.Empty;
-    public string Status { get; set; } = string.Empty;
-    public DateTime PaymentDate { get; set; }
-    public string? TransactionReference { get; set; }
-    public string? Notes { get; set; }
-}
-
-public class DeliverySummary
-{
-    public int DeliveryId { get; set; }
-    public string Number { get; set; } = string.Empty;
-    public string PickupAddress { get; set; } = string.Empty;
-    public string DeliveryAddress { get; set; } = string.Empty;
-    public DateTime ScheduledDate { get; set; }
-    public string Priority { get; set; } = string.Empty;
-    public string Status { get; set; } = string.Empty;
-    public decimal? TotalPrice { get; set; }
-    public bool HasPayment { get; set; }
-
-    public static DeliverySummary From(Delivery d) => new()
-    {
-        DeliveryId = d.DeliveryId,
-        Number = DeliveryDisplay.Number(d.DeliveryId),
-        PickupAddress = d.PickupAddress,
-        DeliveryAddress = d.DeliveryAddress,
-        ScheduledDate = d.ScheduledDate,
-        Priority = d.Priority.ToString(),
-        Status = d.Status.ToString(),
-        TotalPrice = d.TotalPrice
-    };
-}
-
-public class CustomerDashboardResponse
-{
-    public string CustomerName { get; set; } = string.Empty;
-    public int Active { get; set; }
-    public int Delivered { get; set; }
-    public int Cancelled { get; set; }
-    public int Total { get; set; }
-    public CurrentDeliveryResponse? Current { get; set; }
-    public List<DeliverySummary> Recent { get; set; } = new();
-}
-
-public class CurrentDeliveryResponse
-{
-    public DeliverySummary Delivery { get; set; } = null!;
-    /// <summary>0 = Pending, 1 = Assigned, 2 = In transit, 3 = Delivered.</summary>
-    public int ProgressStep { get; set; }
-    public string? DriverName { get; set; }
-    public string? Vehicle { get; set; }
-}
-
-public class CustomerDeliveryDetail
-{
-    public DeliverySummary Delivery { get; set; } = null!;
-    public string? DriverName { get; set; }
-    public string? Vehicle { get; set; }
-    public List<ItemResponse> Items { get; set; } = new();
-    public List<HistoryResponse> History { get; set; } = new();
-}
-
-public class ItemResponse
-{
-    public string Name { get; set; } = string.Empty;
-    public int Quantity { get; set; }
-    public decimal WeightKg { get; set; }
-}
-
-public class HistoryResponse
-{
-    public string Status { get; set; } = string.Empty;
-    public DateTime At { get; set; }
 }
