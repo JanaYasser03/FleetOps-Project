@@ -32,6 +32,14 @@
             <i data-lucide="pencil"></i>
             Edit
         </a>
+
+        @if (Model.Status != MaintenanceStatus.Completed && Model.Status != MaintenanceStatus.Cancelled)
+        {
+            <form asp-action="Complete" asp-route-id="@Model.MaintenanceRecordId" method="post" class="inline-form"
+                  onsubmit="return confirm('Mark this maintenance as complete and return the vehicle to service?');">
+                <button class="btn primary" type="submit"><i data-lucide="check"></i>Mark complete</button>
+            </form>
+        }
     </div>
 </section>
 

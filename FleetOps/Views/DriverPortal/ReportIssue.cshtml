@@ -28,6 +28,14 @@
                     <span asp-validation-for="VehicleId" class="field-error"></span>
                 </div>
                 <div class="form-field">
+                    <label asp-for="DeliveryId"></label>
+                    <select asp-for="DeliveryId" asp-items="ViewBag.Deliveries" class="form-control">
+                        <option value="">Not about a specific delivery</option>
+                    </select>
+                    <span asp-validation-for="DeliveryId" class="field-error"></span>
+                </div>
+
+                <div class="form-field">
                     <label asp-for="IssueType"></label>
                     <select asp-for="IssueType" asp-items="Html.GetEnumSelectList<VehicleIssueType>()" class="form-control"></select>
                 </div>

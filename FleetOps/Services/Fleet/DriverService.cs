@@ -131,4 +131,64 @@ public class DriverService : IDriverService
             .OrderBy(d => d.LicenseExpiryDate)
             .ToListAsync();
     }
+
+    public async Task<List<DeliveryAssignment>> GetAssignmentHistoryAsync(int driverId, int take = 15)
+    {
+        return await _db.DeliveryAssignments
+            .AsNoTracking()
+            .Include(a => a.Delivery)
+            .Include(a => a.Vehicle)
+            .Where(a => a.DriverId == driverId)
+            .OrderByDescending(a => a.AssignedAt)
+            .Take(take)
+            .ToListAsync();
+    }
+
+    public async Task<DriverPerformanceSummary> GetPerformanceAsync(int driverId)
+    {
+        var assignments = await _db.DeliveryAssignments
+            .AsNoTracking()
+            .Include(a => a.Delivery)
+            .Where(a => a.DriverId == driverId && a.Status != AssignmentStatus.Cancelled)
+            .ToListAsync();
+
+        var delivered = assignments
+            .Where(a => a.Delivery != null && a.Delivery.Status == DeliveryStatus.Delivered)
+            .Select(a => a.Delivery!)
+            .ToList();
+
+        var openComplaints = await _db.DriverComplaints
+            .AsNoTracking()
+            .CountAsync(c => c.DriverId == driverId &&
+                             (c.Status == ComplaintStatus.Open || c.Status == ComplaintStatus.InReview));
+
+        var upcomingShifts = await _db.DriverShifts
+            .AsNoTracking()
+            .CountAsync(s => s.DriverId == driverId &&
+                             s.Status != ShiftStatus.Cancelled &&
+                             s.EndTime >= DateTime.Now);
+
+        return new DriverPerformanceSummary
+        {
+            Assigned = assignments.Count,
+            Completed = delivered.Count,
+            Failed = assignments.Count(a => a.Delivery != null && a.Delivery.Status == DeliveryStatus.Failed),
+            OnTime = delivered.Count(d => d.DeliveredAt != null && d.DeliveredAt <= d.ScheduledDate),
+            OpenComplaints = openComplaints,
+            UpcomingShifts = upcomingShifts
+        };
+    }
+}
+
+/// <summary>Delivery record of one driver, used on the driver page.</summary>
+public class DriverPerformanceSummary
+{
+    public int Assigned { get; set; }
+    public int Completed { get; set; }
+    public int Failed { get; set; }
+    public int OnTime { get; set; }
+    public int OpenComplaints { get; set; }
+    public int UpcomingShifts { get; set; }
+
+    public int OnTimePercent => Completed == 0 ? 0 : (int)Math.Round(OnTime * 100.0 / Completed);
 }

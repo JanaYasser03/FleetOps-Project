@@ -94,3 +94,50 @@
         </div>
     }
 </article>
+
+<div class="section-title">
+    <div><h2>Assignment history</h2><p>The deliveries this vehicle was last assigned to.</p></div>
+    <a class="btn" asp-controller="Deliveries" asp-action="Index"><i data-lucide="package"></i>All deliveries</a>
+</div>
+
+<article class="card">
+    @{
+        var history = ViewBag.AssignmentHistory as List<DeliveryAssignment> ?? new List<DeliveryAssignment>();
+    }
+    @if (!history.Any())
+    {
+        <div class="empty-state">This vehicle has not been assigned to a delivery yet.</div>
+    }
+    else
+    {
+        <div class="table-scroll">
+            <table class="data-table">
+                <thead>
+                    <tr><th>Delivery</th><th>Driver</th><th>Assigned</th><th>Started</th><th>Completed</th><th>Assignment</th><th>Delivery status</th></tr>
+                </thead>
+                <tbody>
+                @foreach (var a in history)
+                {
+                    <tr>
+                        <td>
+                            <b>#@DeliveryDisplay.Number(a.DeliveryId)</b>
+                            <small>@(a.Delivery == null ? "-" : a.Delivery.ScheduledDate.ToString("dd MMM yyyy, HH:mm"))</small>
+                        </td>
+                        <td>@(a.Driver?.FullName ?? "-")</td>
+                        <td>@a.AssignedAt.ToString("dd MMM yyyy, HH:mm")</td>
+                        <td>@(a.StartedAt?.ToString("dd MMM yyyy, HH:mm") ?? "-")</td>
+                        <td>@(a.CompletedAt?.ToString("dd MMM yyyy, HH:mm") ?? "-")</td>
+                        <td>@a.Status.GetDisplayName()</td>
+                        <td>
+                            @if (a.Delivery != null)
+                            {
+                                <span class="status @DeliveryStatusStyle.For(a.Delivery.Status)">@a.Delivery.Status.GetDisplayName()</span>
+                            }
+                        </td>
+                    </tr>
+                }
+                </tbody>
+            </table>
+        </div>
+    }
+</article>

@@ -31,7 +31,7 @@
     {
         <div class="table-scroll">
             <table class="data-table">
-                <thead><tr><th>Reported</th><th>Vehicle</th><th>Driver</th><th>Issue</th><th>Severity</th><th>Status</th></tr></thead>
+                <thead><tr><th>Reported</th><th>Vehicle</th><th>Driver</th><th>Delivery</th><th>Issue</th><th>Severity</th><th>Status</th></tr></thead>
                 <tbody>
                 @foreach (var c in Model)
                 {
@@ -39,6 +39,16 @@
                         <td>@c.CreatedAt.ToLocalTime().ToString("dd MMM yyyy, HH:mm")</td>
                         <td><b>@c.Vehicle?.PlateNumber</b><small>@c.Vehicle?.Make @c.Vehicle?.Model</small></td>
                         <td>@c.Driver?.FullName</td>
+                        <td>
+                            @if (c.DeliveryId != null)
+                            {
+                                <a asp-controller="Deliveries" asp-action="Details" asp-route-id="@c.DeliveryId">#@c.DeliveryId</a>
+                            }
+                            else
+                            {
+                                <span>-</span>
+                            }
+                        </td>
                         <td>@c.IssueType.GetDisplayName()<small>@c.Description</small></td>
                         <td><span class="chip @(c.Severity == ComplaintSeverity.Critical ? "expired" : c.Severity == ComplaintSeverity.High ? "yellow" : "")">@c.Severity.GetDisplayName()</span></td>
                         <td>

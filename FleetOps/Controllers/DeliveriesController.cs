@@ -20,7 +20,7 @@ public class DeliveriesController : Controller
         _context = context;
     }
 
-    public async Task<IActionResult> Index(string? search, DeliveryStatus? status)
+    public async Task<IActionResult> Index(string? search, DeliveryStatus? status, bool delayed = false)
     {
         var deliveries = _context.Deliveries
             .Include(d => d.Customer)
@@ -38,6 +38,19 @@ public class DeliveriesController : Controller
         {
             deliveries = deliveries.Where(d => d.Status == status.Value);
         }
+
+        if (delayed)
+        {
+            // Same rule as Delivery.IsDelayed, written out so the database can filter it.
+            var now = DateTime.Now;
+            deliveries = deliveries.Where(d =>
+                d.Status != DeliveryStatus.Delivered &&
+                d.Status != DeliveryStatus.Cancelled &&
+                d.Status != DeliveryStatus.Failed &&
+                d.ScheduledDate < now);
+        }
+
+        ViewData["Delayed"] = delayed;
 
         ViewData["Search"] = search;
         ViewData["Status"] = status;

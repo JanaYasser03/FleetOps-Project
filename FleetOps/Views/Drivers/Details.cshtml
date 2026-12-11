@@ -73,3 +73,68 @@
         </div>
     }
 </article>
+
+@{
+    var performance = ViewBag.Performance as FleetOps.Services.Fleet.DriverPerformanceSummary;
+}
+@if (performance != null)
+{
+    <div class="section-title">
+        <div><h2>Performance</h2><p>All-time delivery record for this driver.</p></div>
+    </div>
+    <article class="card">
+        <dl class="facts-grid">
+            <div><dt>Deliveries assigned</dt><dd>@performance.Assigned</dd></div>
+            <div><dt>Completed</dt><dd>@performance.Completed</dd></div>
+            <div><dt>Failed</dt><dd>@performance.Failed</dd></div>
+            <div><dt>On time</dt><dd>@(performance.Completed == 0 ? "-" : $"{performance.OnTimePercent}%")</dd></div>
+            <div><dt>Open issues</dt><dd>@performance.OpenComplaints</dd></div>
+            <div><dt>Upcoming shifts</dt><dd>@performance.UpcomingShifts</dd></div>
+        </dl>
+    </article>
+}
+
+<div class="section-title">
+    <div><h2>Assignment history</h2><p>The deliveries this driver was last assigned to.</p></div>
+</div>
+
+<article class="card">
+    @{
+        var history = ViewBag.AssignmentHistory as List<DeliveryAssignment> ?? new List<DeliveryAssignment>();
+    }
+    @if (!history.Any())
+    {
+        <div class="empty-state">This driver has not been assigned to a delivery yet.</div>
+    }
+    else
+    {
+        <div class="table-scroll">
+            <table class="data-table">
+                <thead>
+                    <tr><th>Delivery</th><th>Vehicle</th><th>Assigned</th><th>Completed</th><th>Assignment</th><th>Delivery status</th></tr>
+                </thead>
+                <tbody>
+                @foreach (var a in history)
+                {
+                    <tr>
+                        <td>
+                            <b>#@DeliveryDisplay.Number(a.DeliveryId)</b>
+                            <small>@(a.Delivery == null ? "-" : a.Delivery.ScheduledDate.ToString("dd MMM yyyy, HH:mm"))</small>
+                        </td>
+                        <td>@(a.Vehicle?.PlateNumber ?? "-")</td>
+                        <td>@a.AssignedAt.ToString("dd MMM yyyy, HH:mm")</td>
+                        <td>@(a.CompletedAt?.ToString("dd MMM yyyy, HH:mm") ?? "-")</td>
+                        <td>@a.Status.GetDisplayName()</td>
+                        <td>
+                            @if (a.Delivery != null)
+                            {
+                                <span class="status @DeliveryStatusStyle.For(a.Delivery.Status)">@a.Delivery.Status.GetDisplayName()</span>
+                            }
+                        </td>
+                    </tr>
+                }
+                </tbody>
+            </table>
+        </div>
+    }
+</article>
