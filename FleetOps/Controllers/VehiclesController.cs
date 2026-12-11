@@ -31,6 +31,8 @@ public class VehiclesController : Controller
         var vehicle = await _vehicles.GetByIdAsync(id);
         if (vehicle == null) return NotFound();
 
+        ViewBag.AssignmentHistory = await _vehicles.GetAssignmentHistoryAsync(id);
+
         return View(vehicle);
     }
 

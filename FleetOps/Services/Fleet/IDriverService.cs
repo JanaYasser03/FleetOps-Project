@@ -28,4 +28,10 @@ public interface IDriverService
 
     /// <summary>Licences that are already expired or expire within the next N days (for the dashboard).</summary>
     Task<List<Driver>> GetLicensesExpiringAsync(int withinDays);
+
+    /// <summary>Most recent deliveries this driver was assigned to, newest first (assignment history).</summary>
+    Task<List<DeliveryAssignment>> GetAssignmentHistoryAsync(int driverId, int take = 15);
+
+    /// <summary>All-time delivery record and open issues for one driver.</summary>
+    Task<DriverPerformanceSummary> GetPerformanceAsync(int driverId);
 }

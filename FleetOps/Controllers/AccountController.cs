@@ -137,8 +137,8 @@ public class AccountController : Controller
             UserName = model.Email,
             Email = model.Email,
             FullName = model.FullName,
-            AccountType = AccountType.Customer,
-            IsActive = true
+            IsActive = true,
+            AccountType = AccountType.Customer
         };
 
         var createResult = await _userManager.CreateAsync(

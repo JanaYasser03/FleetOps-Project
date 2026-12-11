@@ -211,6 +211,10 @@ public class IdentitySeeder
             }
         }
 
+        // Accounts created before Register set the account type kept the default (Staff).
+        // Put every role holder back on the type that belongs to the role.
+        await FixAccountTypesAsync(userManager, db, logger);
+
         if (!await db.Customers.AnyAsync(c => c.ApplicationUserId == customerUser.Id))
         {
             db.Customers.Add(new Customer
@@ -226,4 +230,35 @@ public class IdentitySeeder
             await db.SaveChangesAsync();
         }
     }
+
+    /// <summary>
+    /// AccountType is stored next to the Identity role. Accounts made before Register set it
+    /// are left on the default (Staff) even though they are Customers, so fix them here.
+    /// Idempotent: it only writes rows that are wrong.
+    /// </summary>
+    private static async Task FixAccountTypesAsync(
+        UserManager<ApplicationUser> userManager,
+        ApplicationDbContext db,
+        ILogger logger)
+    {
+        var expected = new[]
+        {
+            (Role: FleetRoles.Customer, Type: AccountType.Customer),
+            (Role: FleetRoles.Driver, Type: AccountType.Driver)
+        };
+
+        foreach (var (role, type) in expected)
+        {
+            var users = await userManager.GetUsersInRoleAsync(role);
+            var wrong = users.Where(u => u.AccountType != type).ToList();
+            if (wrong.Count == 0) continue;
+
+            foreach (var user in wrong) user.AccountType = type;
+            await db.SaveChangesAsync();
+
+            logger.LogInformation(
+                "Corrected the account type of {Count} {Role} account(s).", wrong.Count, role);
+        }
+    }
 }
+

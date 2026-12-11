@@ -38,6 +38,25 @@ public class StaffOverviewViewModel
     public int OpenComplaintsCount { get; set; }
     public int UnassignedPendingCount { get; set; }
 
+    // Dispatcher: the delivery pipeline in detail
+    public int AssignedDeliveries { get; set; }
+    public int InTransitDeliveries { get; set; }
+    public int FailedDeliveries { get; set; }
+    public int DelayedDeliveries { get; set; }
+    public int TodayDeliveries { get; set; }
+    public int AvailableDriversCount { get; set; }
+
+    // Fleet Manager: fleet state, documents, money and utilization
+    public int VehiclesInUse { get; set; }
+    public int VehiclesUnderMaintenance { get; set; }
+    public int VehiclesOutOfService { get; set; }
+    public int DocumentsExpiringSoon { get; set; }
+    public int DocumentsExpired { get; set; }
+    public decimal FuelCostTotal { get; set; }
+    public decimal MaintenanceCostTotal { get; set; }
+    public int UtilizationPercent { get; set; }
+    public decimal TotalRunningCost => FuelCostTotal + MaintenanceCostTotal;
+
     // 7-day chart
     public int WeeklyOrdersTotal { get; set; }
     public int ChartMaxCount { get; set; }

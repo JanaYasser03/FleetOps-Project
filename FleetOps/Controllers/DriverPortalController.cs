@@ -121,5 +121,15 @@ public class DriverPortalController : Controller
         ViewData["Vehicles"] = vehicles.Select(v => new SelectListItem(
             $"{v.PlateNumber} - {v.Make} {v.Model}", v.VehicleId.ToString(), v.VehicleId == model.VehicleId)).ToList();
         ViewData["MyComplaints"] = await _portal.GetMyComplaintsAsync(driver.DriverId);
+
+        var assignments = await _portal.GetMyDeliveriesAsync(driver.DriverId);
+        ViewData["Deliveries"] = assignments
+            .Select(a => a.Delivery)
+            .Where(d => d != null)
+            .Select(d => new SelectListItem(
+                $"#{d!.DeliveryId} - {d.ScheduledDate:dd MMM yyyy}",
+                d.DeliveryId.ToString(),
+                d.DeliveryId == model.DeliveryId))
+            .ToList();
     }
 }

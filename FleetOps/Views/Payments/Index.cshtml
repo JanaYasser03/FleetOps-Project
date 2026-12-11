@@ -1,4 +1,5 @@
-﻿@model IEnumerable<FleetOps.Models.Payment>
+@using FleetOps.Security
+@model IEnumerable<FleetOps.Models.Payment>
 
 @{
     ViewData["Title"] = "Payments";
@@ -13,9 +14,12 @@
         <p>Manage delivery payments and payment records.</p>
     </div>
     <div class="actions">
-        <a class="btn primary" asp-action="Create">
-            <i data-lucide="plus"></i>Record Payment
-        </a>
+        @if (User.IsInRole(FleetRoles.Admin))
+        {
+            <a class="btn primary" asp-action="Create">
+                <i data-lucide="plus"></i>Record Payment
+            </a>
+        }
     </div>
 </section>
 
@@ -62,10 +66,13 @@
                             <div class="row-actions">
                                 <a class="btn sm" asp-action="Details"
                                    asp-route-id="@p.PaymentId">View</a>
-                                <a class="btn sm" asp-action="Edit"
-                                   asp-route-id="@p.PaymentId">Edit</a>
-                                <a class="btn sm" asp-action="Delete"
-                                   asp-route-id="@p.PaymentId">Delete</a>
+                                @if (User.IsInRole(FleetRoles.Admin))
+                                {
+                                    <a class="btn sm" asp-action="Edit"
+                                       asp-route-id="@p.PaymentId">Edit</a>
+                                    <a class="btn sm" asp-action="Delete"
+                                       asp-route-id="@p.PaymentId">Delete</a>
+                                }
                             </div>
                         </td>
                     </tr>
