@@ -13,24 +13,36 @@ namespace FleetOps.Controllers;
 public class CustomerPortalController : Controller
 {
     private readonly ICustomerPortalService _portal;
+    private readonly UserManager<ApplicationUser> _users;
 
-    public CustomerPortalController(ICustomerPortalService portal, UserManager<ApplicationUser> users)
+    public CustomerPortalController(
+        ICustomerPortalService portal,
+        UserManager<ApplicationUser> users)
     {
         _portal = portal;
+        _users = users;
     }
 
     private async Task<(Customer? customer, string userId)> GetCustomerAsync()
     {
         var user = await _users.GetUserAsync(User);
-        if (user == null) return (null, string.Empty);
-        return (await _portal.GetCustomerAsync(user.Id, user.Email), user.Id);
+
+        if (user == null)
+            return (null, string.Empty);
+
+        return (
+            await _portal.GetCustomerAsync(user.Id, user.Email),
+            user.Id
+        );
     }
 
     [HttpGet("")]
     public async Task<IActionResult> Index()
     {
         var (customer, _) = await GetCustomerAsync();
-        if (customer == null) return View("NotLinked");
+
+        if (customer == null)
+            return View("NotLinked");
 
         return View(await _portal.GetDashboardAsync(customer));
     }
@@ -39,7 +51,9 @@ public class CustomerPortalController : Controller
     public async Task<IActionResult> Deliveries(DeliveryStatus? status)
     {
         var (customer, _) = await GetCustomerAsync();
-        if (customer == null) return View("NotLinked");
+
+        if (customer == null)
+            return View("NotLinked");
 
         ViewData["Status"] = status;
 
@@ -51,10 +65,15 @@ public class CustomerPortalController : Controller
     public async Task<IActionResult> Details(int id)
     {
         var (customer, _) = await GetCustomerAsync();
-        if (customer == null) return View("NotLinked");
 
-        var delivery = await _portal.GetDeliveryAsync(customer.CustomerId, id);
-        if (delivery == null) return NotFound();   // someone else's delivery looks the same as a missing one
+        if (customer == null)
+            return View("NotLinked");
+
+        var delivery = await _portal.GetDeliveryAsync(
+            customer.CustomerId, id);
+
+        if (delivery == null)
+            return NotFound();
 
         return View(delivery);
     }
@@ -63,36 +82,6 @@ public class CustomerPortalController : Controller
     public async Task<IActionResult> RequestDelivery()
     {
         var (customer, _) = await GetCustomerAsync();
-        if (customer == null) return View("NotLinked");
-
-        return View(new RequestDeliveryViewModel
-        {
-            PickupAddress = customer.Address,
-            ScheduledDate = DateTime.Today.AddDays(1).AddHours(9)
-        });
-    }
-
-    [HttpPost("request")]
-    [ValidateAntiForgeryToken]
-    public async Task<IActionResult> RequestDelivery(RequestDeliveryViewModel model)
-    {
-        var (customer, userId) = await GetCustomerAsync();
-        if (customer == null) return View("NotLinked");
-
-        if (model.ScheduledDate.HasValue && model.ScheduledDate.Value < DateTime.Now.AddMinutes(-5))
-            ModelState.AddModelError(nameof(model.ScheduledDate), "The pickup time cannot be in the past.");
-
-        if (!ModelState.IsValid) return View(model);
-
-        var id = await _portal.RequestDeliveryAsync(customer, model, userId);
-        TempData["Success"] = "Your delivery request was sent. We will assign a driver soon.";
-        return RedirectToAction(nameof(Details), new { id });
-    }
-
-    [HttpGet("request")]
-    public async Task<IActionResult> RequestDelivery()
-    {
-        var customer = await GetCurrentCustomerAsync();
 
         if (customer == null)
             return View("NotLinked");
@@ -109,7 +98,7 @@ public class CustomerPortalController : Controller
     public async Task<IActionResult> RequestDelivery(
         RequestDeliveryViewModel model)
     {
-        var customer = await GetCurrentCustomerAsync();
+        var (customer, userId) = await GetCustomerAsync();
 
         if (customer == null)
             return View("NotLinked");
@@ -125,11 +114,6 @@ public class CustomerPortalController : Controller
         if (!ModelState.IsValid)
             return View(model);
 
-        var userId = _userManager.GetUserId(User);
-
-        if (string.IsNullOrEmpty(userId))
-            return Unauthorized();
-
         var id = await _portal.RequestDeliveryAsync(
             customer, model, userId);
 
@@ -137,5 +121,112 @@ public class CustomerPortalController : Controller
             "Your delivery request was sent. We will assign a driver soon.";
 
         return RedirectToAction(nameof(Details), new { id });
+    }
+
+    // CUSTOMER PAYMENTS
+
+    [HttpGet("deliveries/{id:int}/pay")]
+    public async Task<IActionResult> Pay(int id)
+    {
+        var (customer, _) = await GetCustomerAsync();
+
+        if (customer == null)
+            return View("NotLinked");
+
+        var delivery = await _portal.GetDeliveryAsync(
+            customer.CustomerId, id);
+
+        if (delivery == null)
+            return NotFound();
+
+        if (!delivery.TotalPrice.HasValue ||
+            delivery.TotalPrice.Value <= 0)
+        {
+            TempData["Error"] =
+                "The delivery price has not been calculated yet.";
+
+            return RedirectToAction(nameof(Details), new { id });
+        }
+
+        return View(new CustomerPaymentViewModel
+        {
+            DeliveryId = delivery.DeliveryId,
+            Amount = delivery.TotalPrice.Value
+        });
+    }
+
+    [HttpPost("deliveries/{id:int}/pay")]
+    [ValidateAntiForgeryToken]
+    public async Task<IActionResult> Pay(
+        int id,
+        CustomerPaymentViewModel model)
+    {
+        var (customer, userId) = await GetCustomerAsync();
+
+        if (customer == null)
+            return View("NotLinked");
+
+        var delivery = await _portal.GetDeliveryAsync(
+            customer.CustomerId, id);
+
+        if (delivery == null)
+            return NotFound();
+
+        if (!ModelState.IsValid)
+        {
+            model.DeliveryId = id;
+            model.Amount = delivery.TotalPrice ?? 0;
+            return View(model);
+        }
+
+        var success = await _portal.SubmitPaymentAsync(
+            customer.CustomerId,
+            id,
+            model.Method,
+            userId);
+
+        if (!success)
+        {
+            TempData["Error"] =
+                "Payment could not be submitted. Check whether a payment already exists.";
+
+            return RedirectToAction(nameof(Pay), new { id });
+        }
+
+        TempData["Success"] =
+            "Your payment request was submitted successfully and is awaiting verification.";
+
+        return RedirectToAction(nameof(PaymentHistory));
+    }
+
+    [HttpGet("payments")]
+    public async Task<IActionResult> PaymentHistory()
+    {
+        var (customer, _) = await GetCustomerAsync();
+
+        if (customer == null)
+            return View("NotLinked");
+
+        var payments = await _portal.GetCustomerPaymentsAsync(
+            customer.CustomerId);
+
+        return View(payments);
+    }
+
+    [HttpGet("payments/{id:int}")]
+    public async Task<IActionResult> PaymentDetails(int id)
+    {
+        var (customer, _) = await GetCustomerAsync();
+
+        if (customer == null)
+            return View("NotLinked");
+
+        var payment = await _portal.GetCustomerPaymentAsync(
+            customer.CustomerId, id);
+
+        if (payment == null)
+            return NotFound();
+
+        return View(payment);
     }
 }

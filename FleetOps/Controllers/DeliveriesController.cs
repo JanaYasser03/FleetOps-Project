@@ -2,7 +2,6 @@ using System.Security.Claims;
 using FleetOps.Data;
 using FleetOps.Models;
 using FleetOps.Security;
-using System.Security.Claims;
 using Microsoft.AspNetCore.Mvc;
 using FleetOps.Models.ViewModels;
 using Microsoft.EntityFrameworkCore;

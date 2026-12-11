@@ -1,4 +1,5 @@
 using System.ComponentModel.DataAnnotations;
+using System.ComponentModel.DataAnnotations.Schema;
 
 namespace FleetOps.Models;
 
@@ -33,6 +34,14 @@ public class Delivery
     [Range(0.01, 99999999.99, ErrorMessage = "Required capacity must be greater than 0.")]
     [Display(Name = "Required capacity (kg)")]
     public decimal RequiredCapacity { get; set; }
+
+    [Range(0.01, 100000)]
+    [Display(Name = "Distance (km)")]
+    public decimal? DistanceKm { get; set; }
+
+    [Column(TypeName = "decimal(10,2)")]
+    [Display(Name = "Total Price")]
+    public decimal? TotalPrice { get; set; }
 
     public DeliveryPriority Priority { get; set; }
 

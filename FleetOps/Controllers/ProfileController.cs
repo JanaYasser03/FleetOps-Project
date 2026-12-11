@@ -31,13 +31,24 @@ public class ProfileController : Controller
 
         var roles = await _userManager.GetRolesAsync(user);
 
-        var driverProfile = await _db.Drivers
-            .AsNoTracking()
-            .FirstOrDefaultAsync(d => d.ApplicationUserId == user.Id);
+        Driver? driverProfile = null;
+        Customer? customerProfile = null;
 
-        var customerProfile = await _db.Customers
-            .AsNoTracking()
-            .FirstOrDefaultAsync(c => c.ApplicationUserId == user.Id);
+        // Only retrieve a Driver profile for actual Drivers.
+        if (await _userManager.IsInRoleAsync(user, "Driver"))
+        {
+            driverProfile = await _db.Drivers
+                .AsNoTracking()
+                .FirstOrDefaultAsync(d => d.ApplicationUserId == user.Id);
+        }
+
+        // Only retrieve a Customer profile for actual Customers.
+        if (await _userManager.IsInRoleAsync(user, "Customer"))
+        {
+            customerProfile = await _db.Customers
+                .AsNoTracking()
+                .FirstOrDefaultAsync(c => c.ApplicationUserId == user.Id);
+        }
 
         var model = new ProfileViewModel
         {

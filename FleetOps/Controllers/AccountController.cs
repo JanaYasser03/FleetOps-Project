@@ -137,6 +137,7 @@ public class AccountController : Controller
             UserName = model.Email,
             Email = model.Email,
             FullName = model.FullName,
+            AccountType = AccountType.Customer,
             IsActive = true
         };
 
@@ -171,7 +172,7 @@ public class AccountController : Controller
                 Email = model.Email,
                 PhoneNumber = model.PhoneNumber,
                 Address = model.Address,
-                UserId = user.Id
+                ApplicationUserId = user.Id
             };
 
             _context.Customers.Add(customer);
@@ -196,8 +197,6 @@ public class AccountController : Controller
         }
     }
 
-    // LOGOUT
-
     [HttpPost]
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> Logout()
@@ -207,15 +206,11 @@ public class AccountController : Controller
         return RedirectToAction("Login", "Account");
     }
 
-    // ACCESS DENIED
-
     [HttpGet]
     public IActionResult AccessDenied()
     {
         return View();
     }
-
-    // CHANGE PASSWORD
 
     [Authorize]
     [HttpGet]
@@ -265,8 +260,6 @@ public class AccountController : Controller
             dashboard.Controller);
     }
 
-    // FORGOT PASSWORD
-
     [HttpGet]
     public IActionResult ForgotPassword()
     {
@@ -283,8 +276,6 @@ public class AccountController : Controller
 
         var user = await _userManager.FindByEmailAsync(model.Email);
 
-        // Always show the same confirmation to avoid revealing whether
-        // an email address has an account.
         if (user != null && user.IsActive)
         {
             var token = await _userManager.GeneratePasswordResetTokenAsync(user);
@@ -306,7 +297,6 @@ public class AccountController : Controller
             }
             catch (Exception ex)
             {
-                // A broken mail server must not reveal whether the account exists.
                 _logger.LogError(ex, "Could not send the password reset email for {Email}.", user.Email);
             }
         }

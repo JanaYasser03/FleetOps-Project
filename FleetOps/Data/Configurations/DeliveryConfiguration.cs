@@ -14,6 +14,8 @@ public class DeliveryConfiguration : IEntityTypeConfiguration<Delivery>
         builder.Property(x => x.DurationHours).HasPrecision(6, 2);
         builder.Property(x => x.DeliveryAddress).IsRequired().HasMaxLength(300);
         builder.Property(x => x.RequiredCapacity).HasPrecision(10, 2);
+        builder.Property(x => x.DistanceKm).HasPrecision(10, 2);
+        builder.Property(x => x.TotalPrice).HasPrecision(10, 2);
         builder.Property(x => x.Priority).HasConversion<string>().HasMaxLength(30).IsRequired();
         builder.Property(x => x.Status).HasConversion<string>().HasMaxLength(30).IsRequired();
         builder.Property(x => x.CreatedAt).HasColumnType("datetime2").HasDefaultValueSql("SYSUTCDATETIME()");

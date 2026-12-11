@@ -1,0 +1,96 @@
+﻿@model FleetOps.ViewModels.CustomerPaymentViewModel
+@using FleetOps.Models
+
+@{
+    ViewData["Title"] = "Make Payment";
+    ViewData["Section"] = "Payments";
+}
+
+<partial name="_FleetPageStart" />
+
+<section class="page-head">
+    <div class="back">
+        <a class="icon-btn" asp-action="Details"
+           asp-route-id="@Model.DeliveryId" aria-label="Back">
+            <i data-lucide="arrow-left"></i>
+        </a>
+        <div>
+            <h1>Make Payment</h1>
+            <p>Delivery #@Model.DeliveryId</p>
+        </div>
+    </div>
+</section>
+
+<section class="portal-grid">
+    <article class="card">
+        <div class="card-head">
+            <div><h3>Payment Summary</h3></div>
+        </div>
+
+        <div class="payment-summary">
+            <dt>Total Amount</dt>
+            <h2>@Model.Amount.ToString("N2") EGP</h2>
+        </div>
+
+        <hr />
+
+        <h3>Choose Payment Method</h3>
+
+        <form asp-action="Pay"
+              asp-route-id="@Model.DeliveryId"
+              method="post">
+
+            @Html.AntiForgeryToken()
+
+            <input type="hidden" asp-for="DeliveryId" />
+
+            <div class="form-group mb-3">
+                <label class="form-check">
+                    <input asp-for="Method"
+                           type="radio"
+                           value="@PaymentMethod.Cash"
+                           class="form-check-input" />
+                    <span>Cash</span>
+                </label>
+            </div>
+
+            <div class="form-group mb-3">
+                <label class="form-check">
+                    <input asp-for="Method"
+                           type="radio"
+                           value="@PaymentMethod.BankTransfer"
+                           class="form-check-input" />
+                    <span>Bank Transfer</span>
+                </label>
+            </div>
+
+            <div class="form-group mb-3">
+                <label class="form-check">
+                    <input asp-for="Method"
+                           type="radio"
+                           value="@PaymentMethod.Card"
+                           class="form-check-input" />
+                    <span>Card</span>
+                </label>
+            </div>
+
+            <span asp-validation-for="Method"
+                  class="text-danger"></span>
+
+            <p class="text-muted">
+                Your payment will remain pending until it is verified by staff.
+                Card selection does not charge a card.
+            </p>
+
+            <button type="submit" class="btn btn-primary">
+                Submit Payment
+            </button>
+
+            <a asp-action="Details"
+               asp-route-id="@Model.DeliveryId"
+               class="btn btn-secondary">
+                Cancel
+            </a>
+        </form>
+    </article>
+</section>

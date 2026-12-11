@@ -4,6 +4,7 @@ using FleetOps.Security;
 using FleetOps.Services;
 using FleetOps.Services.Deliveries;
 using FleetOps.Services.Fleet;
+using FleetOps.Services.Pricing;
 using FleetOps.Services.Recommendation;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
@@ -36,7 +37,7 @@ builder.Services.AddSwaggerGen(options =>
 
 builder.Services.AddDbContext<ApplicationDbContext>(options =>
     options.UseSqlServer(
-        builder.Configuration.GetConnectionString("DefaultConnection")));
+builder.Configuration.GetConnectionString("DefaultConnection")));
 
 builder.Services.AddScoped<IVehicleService, VehicleService>();
 builder.Services.AddScoped<IVehicleDocumentService, VehicleDocumentService>();
@@ -49,6 +50,11 @@ builder.Services.AddScoped<IFuelService, FuelService>();
 
 builder.Services.AddScoped<IDeliveryService, DeliveryService>();
 builder.Services.AddScoped<IRecommendationService, RecommendationService>();
+
+builder.Services.Configure<PricingSettings>(
+builder.Configuration.GetSection("PricingSettings"));
+builder.Services.AddSingleton<IPricingService>(sp =>
+    new PricingService(sp.GetRequiredService<Microsoft.Extensions.Options.IOptions<PricingSettings>>().Value));
 
 builder.Services.AddScoped<FleetOps.Services.Deliveries.IDeliveryService, FleetOps.Services.Deliveries.DeliveryService>();
 builder.Services.AddScoped<FleetOps.Services.Portal.ICustomerPortalService, FleetOps.Services.Portal.CustomerPortalService>();
