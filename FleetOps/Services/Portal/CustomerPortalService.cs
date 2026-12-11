@@ -8,8 +8,12 @@ namespace FleetOps.Services.Portal;
 
 public interface ICustomerPortalService
 {
-    Task<Customer?> GetCustomerAsync(string userId, string? email);
-
+    /// <summary>
+    /// Finds the customer record of a login account. Links an existing unlinked record by e-mail,
+    /// and creates a fresh record when the account has none, so a brand new customer always lands
+    /// on a working dashboard.
+    /// </summary>
+    Task<Customer?> GetCustomerAsync(ApplicationUser user);
     Task<CustomerDashboardViewModel> GetDashboardAsync(Customer customer);
 
     Task<List<Delivery>> GetDeliveriesAsync(
@@ -58,38 +62,52 @@ public class CustomerPortalService : ICustomerPortalService
         _deliveries = deliveries;
     }
 
-    public async Task<Customer?> GetCustomerAsync(
-        string userId,
-        string? email)
+    public async Task<Customer?> GetCustomerAsync(ApplicationUser user)
     {
-        var customer = await _db.Customers
-            .FirstOrDefaultAsync(c => c.ApplicationUserId == userId);
+        var customer = await _db.Customers.FirstOrDefaultAsync(c => c.ApplicationUserId == user.Id);
+        if (customer != null) return customer;
 
-        if (customer != null || string.IsNullOrWhiteSpace(email))
-            return customer;
-
-        var mail = email.Trim().ToLower();
-
-        customer = await _db.Customers.FirstOrDefaultAsync(c =>
-            c.ApplicationUserId == null &&
-            c.Email != null &&
-            c.Email.ToLower() == mail);
-
-        if (customer != null)
+        if (!string.IsNullOrWhiteSpace(user.Email))
         {
-            customer.ApplicationUserId = userId;
+            var mail = user.Email.Trim().ToLower();
+            customer = await _db.Customers.FirstOrDefaultAsync(c =>
+                c.ApplicationUserId == null && c.Email != null && c.Email.ToLower() == mail);
 
-            try
+            if (customer != null)
             {
-                await _db.SaveChangesAsync();
-            }
-            catch (DbUpdateException)
-            {
-                return null;
+                customer.ApplicationUserId = user.Id;
+                try { await _db.SaveChangesAsync(); }
+                catch (DbUpdateException) { return null; }   // account already linked elsewhere
+                return customer;
             }
         }
 
-        return customer;
+        // No customer record for this login yet (for example an account created by the fleet team).
+        // Create one so the customer has their own dashboard, deliveries list and request form.
+        var created = new Customer
+        {
+            FullName = string.IsNullOrWhiteSpace(user.FullName)
+                ? (user.Email ?? "Customer")
+                : user.FullName,
+            Email = user.Email,
+            PhoneNumber = user.PhoneNumber ?? string.Empty,
+            Address = string.Empty,
+            ApplicationUserId = user.Id,
+            CreatedAt = DateTime.UtcNow
+        };
+
+        _db.Customers.Add(created);
+
+        try
+        {
+            await _db.SaveChangesAsync();
+        }
+        catch (DbUpdateException)
+        {
+            return null;
+        }
+
+        return created;
     }
 
     public async Task<CustomerDashboardViewModel> GetDashboardAsync(

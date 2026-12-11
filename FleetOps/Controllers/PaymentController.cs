@@ -1,4 +1,4 @@
-﻿using FleetOps.Data;
+using FleetOps.Data;
 using FleetOps.Models;
 using FleetOps.Security;
 using Microsoft.AspNetCore.Authorization;
@@ -43,6 +43,7 @@ public class PaymentsController : Controller
         return View(payment);
     }
 
+    [Authorize(Roles = FleetRoles.Admin)]
     [HttpGet]
     public async Task<IActionResult> Create()
     {
@@ -50,6 +51,7 @@ public class PaymentsController : Controller
         return View(new Payment { PaymentDate = DateTime.Today });
     }
 
+    [Authorize(Roles = FleetRoles.Admin)]
     [HttpPost]
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> Create(
@@ -81,6 +83,7 @@ public class PaymentsController : Controller
     }
 
     [HttpGet]
+    [Authorize(Roles = FleetRoles.Admin)]
     public async Task<IActionResult> Edit(int id)
     {
         var payment = await _context.Payments.FindAsync(id);
@@ -92,6 +95,7 @@ public class PaymentsController : Controller
         return View(payment);
     }
 
+    [Authorize(Roles = FleetRoles.Admin)]
     [HttpPost]
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> Edit(
@@ -136,6 +140,7 @@ public class PaymentsController : Controller
     }
 
     [HttpGet]
+    [Authorize(Roles = FleetRoles.Admin)]
     public async Task<IActionResult> Delete(int id)
     {
         var payment = await _context.Payments
@@ -150,6 +155,7 @@ public class PaymentsController : Controller
 
     [HttpPost, ActionName("Delete")]
     [ValidateAntiForgeryToken]
+    [Authorize(Roles = FleetRoles.Admin)]
     public async Task<IActionResult> DeleteConfirmed(int id)
     {
         var payment = await _context.Payments.FindAsync(id);

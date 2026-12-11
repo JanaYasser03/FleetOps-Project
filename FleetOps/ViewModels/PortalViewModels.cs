@@ -74,6 +74,10 @@ public class DriverComplaintViewModel
     [Display(Name = "Vehicle")]
     public int? VehicleId { get; set; }
 
+    // Optional: which of the driver's deliveries this report is about.
+    [Display(Name = "Delivery (optional)")]
+    public int? DeliveryId { get; set; }
+
     [Display(Name = "Issue type")]
     public VehicleIssueType IssueType { get; set; }
 

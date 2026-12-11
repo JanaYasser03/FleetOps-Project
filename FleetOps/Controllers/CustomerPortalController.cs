@@ -26,14 +26,8 @@ public class CustomerPortalController : Controller
     private async Task<(Customer? customer, string userId)> GetCustomerAsync()
     {
         var user = await _users.GetUserAsync(User);
-
-        if (user == null)
-            return (null, string.Empty);
-
-        return (
-            await _portal.GetCustomerAsync(user.Id, user.Email),
-            user.Id
-        );
+        if (user == null) return (null, string.Empty);
+        return (await _portal.GetCustomerAsync(user), user.Id);
     }
 
     [HttpGet("")]

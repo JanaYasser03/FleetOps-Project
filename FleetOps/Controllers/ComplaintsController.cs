@@ -18,7 +18,7 @@ public class ComplaintsController : Controller
     public async Task<IActionResult> Index(ComplaintStatus? status)
     {
         var query = _db.DriverComplaints.AsNoTracking()
-            .Include(c => c.Driver).Include(c => c.Vehicle).AsQueryable();
+            .Include(c => c.Driver).Include(c => c.Vehicle).Include(c => c.Delivery).AsQueryable();
         if (status.HasValue) query = query.Where(c => c.Status == status.Value);
 
         ViewData["Status"] = status;

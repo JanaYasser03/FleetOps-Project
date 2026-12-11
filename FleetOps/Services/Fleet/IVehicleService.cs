@@ -26,4 +26,7 @@ public interface IVehicleService
     /// Returns null when the vehicle can be assigned, otherwise a short reason to show to the user.
     /// </summary>
     Task<string?> GetAssignmentBlockReasonAsync(int vehicleId);
+
+    /// <summary>Most recent deliveries this vehicle was assigned to, newest first (assignment history).</summary>
+    Task<List<DeliveryAssignment>> GetAssignmentHistoryAsync(int vehicleId, int take = 15);
 }

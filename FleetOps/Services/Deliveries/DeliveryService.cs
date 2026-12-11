@@ -31,7 +31,7 @@ public class DeliveryService : IDeliveryService
         _vehicleService = vehicleService;
     }
 
-    public async Task<List<Delivery>> GetAllAsync(string? search, DeliveryStatus? status)
+    public async Task<List<Delivery>> GetAllAsync(string? search, DeliveryStatus? status, bool delayedOnly = false)
     {
         var query = _db.Deliveries.Include(d => d.Customer).AsQueryable();
 
@@ -46,6 +46,17 @@ public class DeliveryService : IDeliveryService
         if (status.HasValue)
         {
             query = query.Where(d => d.Status == status.Value);
+        }
+
+        if (delayedOnly)
+        {
+            // Same rule as Delivery.IsDelayed, written out so the database can filter it.
+            var now = DateTime.Now;
+            query = query.Where(d =>
+                d.Status != DeliveryStatus.Delivered &&
+                d.Status != DeliveryStatus.Cancelled &&
+                d.Status != DeliveryStatus.Failed &&
+                d.ScheduledDate < now);
         }
 
         return await query.OrderByDescending(d => d.ScheduledDate).ToListAsync();
@@ -152,6 +163,60 @@ public class DeliveryService : IDeliveryService
         delivery.Status = DeliveryStatus.Assigned;
 
         await _db.SaveChangesAsync();   // assignment + status + history are saved together
+        return null;
+    }
+
+    public async Task<string?> ReassignAsync(int deliveryId, int vehicleId, int driverId, string userId, string? reason)
+    {
+        var delivery = await _db.Deliveries
+            .Include(d => d.Assignments)
+            .FirstOrDefaultAsync(d => d.DeliveryId == deliveryId);
+
+        if (delivery == null) return "Delivery not found.";
+
+        if (delivery.Status != DeliveryStatus.Assigned && delivery.Status != DeliveryStatus.InTransit)
+            return $"Only assigned or in-transit deliveries can be reassigned (this one is {delivery.Status}).";
+
+        var current = delivery.Assignments
+            .FirstOrDefault(a => a.Status == AssignmentStatus.Assigned || a.Status == AssignmentStatus.InProgress);
+
+        if (current == null)
+            return "This delivery has no active assignment to change. Use Assign instead.";
+
+        // The delivery's own assignment is excluded from the availability checks, so swapping
+        // back to the same vehicle or driver still works.
+        var vehicles = await GetAvailableVehiclesAsync(deliveryId);
+        if (!vehicles.Any(v => v.VehicleId == vehicleId))
+            return "This vehicle is not available for the delivery (status, capacity or another delivery at the same time).";
+
+        var drivers = await GetAvailableDriversAsync(deliveryId);
+        if (!drivers.Any(d => d.DriverId == driverId))
+            return "This driver is not available for the delivery (shift, licence or another delivery at the same time).";
+
+        var now = DateTime.UtcNow;
+        var newStatus = current.Status == AssignmentStatus.InProgress
+            ? AssignmentStatus.InProgress
+            : AssignmentStatus.Assigned;
+
+        current.Status = AssignmentStatus.Cancelled;
+
+        _db.DeliveryAssignments.Add(new DeliveryAssignment
+        {
+            DeliveryId = deliveryId,
+            VehicleId = vehicleId,
+            DriverId = driverId,
+            AssignedByUserId = userId,
+            AssignedAt = now,
+            Status = newStatus
+        });
+
+        var note = $"Reassigned from vehicle {current.VehicleId}, driver {current.DriverId} to vehicle {vehicleId}, driver {driverId}";
+        if (!string.IsNullOrWhiteSpace(reason))
+            note += $" - {reason.Trim()}";
+
+        AddHistory(delivery, delivery.Status, userId, now, note);
+
+        await _db.SaveChangesAsync();
         return null;
     }
 
