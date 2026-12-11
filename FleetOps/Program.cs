@@ -51,6 +51,9 @@ builder.Services.AddScoped<IExpenseService, ExpenseService>();
 builder.Services.AddScoped<IFuelService, FuelService>();
 
 builder.Services.AddScoped<IDeliveryService, DeliveryService>();
+builder.Services.AddSingleton(new GovernoratePrices(
+    builder.Configuration.GetSection("GovernoratePrices").Get<Dictionary<string, decimal>>()
+        ?? new Dictionary<string, decimal>()));
 builder.Services.AddScoped<IDeliveryPricing, DeliveryPricing>();
 builder.Services.AddScoped<IRecommendationService, RecommendationService>();
 
@@ -120,19 +123,25 @@ using (var scope = app.Services.CreateScope())
     // and staff could never prepare them. Price them once, on startup, with the same rule as new ones.
     var pricing = services.GetRequiredService<IDeliveryPricing>();
     var unpriced = await db.Deliveries
-        .Include(d => d.Items)
-        .Include(d => d.Route)
-        .Where(d => d.TotalPrice == null)
+        .Where(d => d.TotalPrice == null && d.Governorate != null)
         .ToListAsync();
 
-    foreach (var delivery in unpriced)
-        delivery.TotalPrice = pricing.PriceFor(delivery);
+    var priced = 0;
 
-    if (unpriced.Count > 0)
+    foreach (var delivery in unpriced)
+    {
+        var price = pricing.PriceFor(delivery);
+        if (price == null) continue;
+
+        delivery.TotalPrice = price;
+        priced++;
+    }
+
+    if (priced > 0)
     {
         await db.SaveChangesAsync();
         app.Logger.LogInformation(
-            "Priced {Count} deliveries that had no price.", unpriced.Count);
+            "Priced {Count} deliveries from their governorate.", priced);
     }
 }
 
