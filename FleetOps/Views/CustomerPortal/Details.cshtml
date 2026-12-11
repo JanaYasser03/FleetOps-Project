@@ -121,7 +121,7 @@
 
                     <p>
                         <strong>Status:</strong>
-                        <span class="badge bg-@(existingPayment.Status == PaymentStatus.Paid ? "success" : "warning")">
+                        <span class="status @(existingPayment.Status == PaymentStatus.Paid ? "done" : "pending")">
                             @existingPayment.Status
                         </span>
                     </p>
@@ -130,7 +130,7 @@
                 <a asp-controller="CustomerPortal"
                    asp-action="PaymentDetails"
                    asp-route-id="@existingPayment.PaymentId"
-                   class="btn btn-secondary">
+                   class="btn">
                     View Payment
                 </a>
             </div>
@@ -146,7 +146,7 @@
                 <a asp-controller="CustomerPortal"
                    asp-action="Pay"
                    asp-route-id="@Model.DeliveryId"
-                   class="btn btn-primary">
+                   class="btn primary">
                     <i data-lucide="credit-card"></i>
                     Pay Now
                 </a>
@@ -154,9 +154,9 @@
         }
         else
         {
-            <div class="alert alert-info mt-3">
-                Your delivery price has not been calculated yet.
-                Please check back later.
+            <div class="note">
+                <i data-lucide="info"></i>
+                <span>Your delivery price has not been calculated yet. Please check back later.</span>
             </div>
         }
     </article>

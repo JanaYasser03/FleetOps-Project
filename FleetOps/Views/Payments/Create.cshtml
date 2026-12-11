@@ -1,10 +1,8 @@
-﻿@model FleetOps.Models.Payment
-
+@model FleetOps.Models.Payment
 @{
     ViewData["Title"] = "Record Payment";
     ViewData["Section"] = "Payments";
 }
-
 <partial name="_FleetPageStart" />
 
 <section class="page-head">
@@ -12,65 +10,60 @@
         <h1>Record Payment</h1>
         <p>Record a payment for an existing delivery.</p>
     </div>
+    <div class="actions">
+        <a class="btn" asp-action="Index"><i data-lucide="arrow-left"></i>Back to payments</a>
+    </div>
 </section>
 
 <article class="card">
     <form asp-action="Create" method="post">
         @Html.AntiForgeryToken()
 
-        <div asp-validation-summary="ModelOnly" class="text-danger mb-3"></div>
+        <div asp-validation-summary="ModelOnly" class="field-error"></div>
 
-        <div class="mb-3">
-            <label asp-for="DeliveryId" class="form-label">Delivery</label>
-            <select asp-for="DeliveryId" asp-items="ViewBag.Deliveries"
-                    class="form-select">
-                <option value="">-- Select Delivery --</option>
-            </select>
-            <span asp-validation-for="DeliveryId" class="text-danger"></span>
+        <div class="form-grid">
+            <div class="form-field">
+                <label asp-for="DeliveryId">Delivery</label>
+                <select asp-for="DeliveryId" asp-items="ViewBag.Deliveries" class="form-control">
+                    <option value="">Choose a delivery</option>
+                </select>
+                <span asp-validation-for="DeliveryId" class="field-error"></span>
+            </div>
+            <div class="form-field">
+                <label asp-for="Amount"></label>
+                <input asp-for="Amount" type="number" step="0.01" class="form-control" />
+                <span asp-validation-for="Amount" class="field-error"></span>
+            </div>
+            <div class="form-field">
+                <label asp-for="Method">Payment method</label>
+                <select asp-for="Method" asp-items="Html.GetEnumSelectList<FleetOps.Models.PaymentMethod>()" class="form-control"></select>
+            </div>
+            <div class="form-field">
+                <label asp-for="Status"></label>
+                <select asp-for="Status" asp-items="Html.GetEnumSelectList<FleetOps.Models.PaymentStatus>()" class="form-control"></select>
+            </div>
+            <div class="form-field">
+                <label asp-for="PaymentDate">Payment date</label>
+                <input asp-for="PaymentDate" type="date" class="form-control" />
+                <span asp-validation-for="PaymentDate" class="field-error"></span>
+            </div>
+            <div class="form-field">
+                <label asp-for="TransactionReference">Transaction reference</label>
+                <input asp-for="TransactionReference" class="form-control" />
+            </div>
+            <div class="form-field wide">
+                <label asp-for="Notes"></label>
+                <textarea asp-for="Notes" class="form-control"></textarea>
+            </div>
         </div>
 
-        <div class="mb-3">
-            <label asp-for="Amount" class="form-label"></label>
-            <input asp-for="Amount" type="number" step="0.01"
-                   class="form-control" />
-            <span asp-validation-for="Amount" class="text-danger"></span>
+        <div class="form-actions">
+            <button type="submit" class="btn primary">Save payment</button>
+            <a asp-action="Index" class="btn">Cancel</a>
         </div>
-
-        <div class="mb-3">
-            <label asp-for="Method" class="form-label">Payment Method</label>
-            <select asp-for="Method"
-                    asp-items="Html.GetEnumSelectList<FleetOps.Models.PaymentMethod>()"
-                    class="form-select"></select>
-        </div>
-
-        <div class="mb-3">
-            <label asp-for="Status" class="form-label"></label>
-            <select asp-for="Status"
-                    asp-items="Html.GetEnumSelectList<FleetOps.Models.PaymentStatus>()"
-                    class="form-select"></select>
-        </div>
-
-        <div class="mb-3">
-            <label asp-for="PaymentDate" class="form-label"></label>
-            <input asp-for="PaymentDate" type="date" class="form-control" />
-            <span asp-validation-for="PaymentDate" class="text-danger"></span>
-        </div>
-
-        <div class="mb-3">
-            <label asp-for="TransactionReference" class="form-label"></label>
-            <input asp-for="TransactionReference" class="form-control" />
-        </div>
-
-        <div class="mb-3">
-            <label asp-for="Notes" class="form-label"></label>
-            <textarea asp-for="Notes" class="form-control"></textarea>
-        </div>
-
-        <button type="submit" class="btn btn-primary">Save Payment</button>
-        <a asp-action="Index" class="btn btn-secondary">Cancel</a>
     </form>
 </article>
 
 @section Scripts {
-    <partial name="_ValidationScriptsPartial" />
+    <partial name="_FleetScripts" />
 }

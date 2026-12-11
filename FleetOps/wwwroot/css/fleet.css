@@ -9,6 +9,7 @@
 
 /* ---------- Extra pill colours ---------- */
 .status.muted{background:var(--grey-50);color:var(--ink-2)}
+.status.failed{background:#FDE8E8;color:#A12626}
 .chip.expired{background:#FDE8E8;color:#A12626}
 
 /* ---------- Search / filter bar ---------- */
