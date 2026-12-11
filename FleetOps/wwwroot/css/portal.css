@@ -149,26 +149,26 @@
         grid-column: 1/-1
     }
 
-.route-line {
+.trip-line {
     display: grid;
     gap: 10px;
     margin-bottom: 18px
 }
 
-    .route-line div {
+    .trip-line div {
         display: flex;
         gap: 12px;
         align-items: flex-start
     }
 
-    .route-line .tile {
+    .trip-line .tile {
         width: 34px;
         height: 34px;
         border-radius: 10px;
         flex: none
     }
 
-    .route-line b {
+    .trip-line b {
         display: block
     }
 
