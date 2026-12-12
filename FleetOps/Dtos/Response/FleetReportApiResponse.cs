@@ -8,6 +8,9 @@ public class FleetReportApiResponse
     public DateOnly To { get; set; }
     public int? VehicleId { get; set; }
     public int DaysInRange { get; set; }
+
+    /// <summary>Deliveries scheduled inside the range (after the optional vehicle filter).</summary>
+    public int TotalDeliveries { get; set; }
     public int TotalVehicles { get; set; }
     public int AvailableVehicles { get; set; }
     public int AssignedVehicles { get; set; }
