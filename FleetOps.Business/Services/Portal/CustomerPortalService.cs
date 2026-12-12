@@ -1,7 +1,7 @@
+using FleetOps.Business.Dtos;
 using FleetOps.Data;
 using FleetOps.Models;
 using FleetOps.Services.Deliveries;
-using FleetOps.ViewModels;
 using Microsoft.EntityFrameworkCore;
 
 namespace FleetOps.Services.Portal;
@@ -14,7 +14,7 @@ public interface ICustomerPortalService
     /// on a working dashboard.
     /// </summary>
     Task<Customer?> GetCustomerAsync(ApplicationUser user);
-    Task<CustomerDashboardViewModel> GetDashboardAsync(Customer customer);
+    Task<CustomerPortalDashboard> GetDashboardAsync(Customer customer);
 
     Task<List<Delivery>> GetDeliveriesAsync(
         int customerId,
@@ -26,7 +26,7 @@ public interface ICustomerPortalService
 
     Task<int> RequestDeliveryAsync(
         Customer customer,
-        RequestDeliveryViewModel model,
+        CustomerDeliveryRequest model,
         string userId);
 
     /// <summary>
@@ -35,7 +35,7 @@ public interface ICustomerPortalService
     /// </summary>
     Task<int?> SubmitPaidRequestAsync(
         Customer customer,
-        RequestDeliveryViewModel model,
+        CustomerDeliveryRequest model,
         PaymentMethod method,
         string userId);
 
@@ -54,7 +54,7 @@ public interface ICustomerPortalService
     Task<HashSet<int>> GetPaidOrPendingDeliveryIdsAsync(IEnumerable<int> deliveryIds);
 
     Task<(bool Found, string? ConflictMessage, string? GovernorateError, Delivery? Updated)> UpdatePendingDeliveryAsync(
-        int customerId, int deliveryId, RequestDeliveryViewModel model, string userId);
+        int customerId, int deliveryId, CustomerDeliveryRequest model, string userId);
 
     /// <summary>
     /// Cancels a customer's own delivery while it is still Pending. Works whether or not the delivery
@@ -138,7 +138,7 @@ public class CustomerPortalService : ICustomerPortalService
         return created;
     }
 
-    public async Task<CustomerDashboardViewModel> GetDashboardAsync(
+    public async Task<CustomerPortalDashboard> GetDashboardAsync(
         Customer customer)
     {
         var mine = _db.Deliveries
@@ -158,7 +158,7 @@ public class CustomerPortalService : ICustomerPortalService
             counts.Where(c => statuses.Contains(c.Status))
                   .Sum(c => c.Count);
 
-        var vm = new CustomerDashboardViewModel
+        var vm = new CustomerPortalDashboard
         {
             Customer = customer,
             Active = Count(ActiveStatuses),
@@ -230,7 +230,7 @@ public class CustomerPortalService : ICustomerPortalService
 
     public async Task<int> RequestDeliveryAsync(
         Customer customer,
-        RequestDeliveryViewModel model,
+        CustomerDeliveryRequest model,
         string userId)
     {
         var quantity = Math.Max(1, model.Quantity);
@@ -264,7 +264,7 @@ public class CustomerPortalService : ICustomerPortalService
 
     public async Task<int?> SubmitPaidRequestAsync(
         Customer customer,
-        RequestDeliveryViewModel model,
+        CustomerDeliveryRequest model,
         PaymentMethod method,
         string userId)
     {
@@ -416,7 +416,7 @@ public class CustomerPortalService : ICustomerPortalService
     }
 
     public async Task<(bool Found, string? ConflictMessage, string? GovernorateError, Delivery? Updated)> UpdatePendingDeliveryAsync(
-        int customerId, int deliveryId, RequestDeliveryViewModel model, string userId)
+        int customerId, int deliveryId, CustomerDeliveryRequest model, string userId)
     {
         var delivery = await _db.Deliveries
             .Include(d => d.Items)

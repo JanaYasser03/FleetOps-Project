@@ -1,8 +1,9 @@
-﻿using System.ComponentModel.DataAnnotations;
+using System.ComponentModel.DataAnnotations;
 
-namespace FleetOps.Models.ViewModels;
+namespace FleetOps.Business.Dtos;
 
-public class CustomerRegisterViewModel
+/// <summary>The body of the customer self-registration request.</summary>
+public class CustomerRegisterRequest
 {
     [Required]
     [StringLength(150)]

@@ -1,8 +1,8 @@
+using FleetOps.Business.Dtos;
 using FleetOps.Dtos.Request;
 using FleetOps.Dtos.Response;
 using FleetOps.Models;
 using FleetOps.Services.Accounts;
-using FleetOps.ViewModels;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Mvc;
@@ -50,7 +50,7 @@ public class AdminApiController : ControllerBase
 
     /// <summary>Creates an employee with a generated temporary password. For role Driver, phone and licence fields are required and a Driver record is created too.</summary>
     [HttpPost]
-    public async Task<ActionResult<EmployeeCreatedDto>> Create(CreateEmployeeViewModel input)
+    public async Task<ActionResult<EmployeeCreatedDto>> Create(CreateAccountRequest input)
     {
         var result = await _employees.CreateAsync(input);
 

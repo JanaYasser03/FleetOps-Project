@@ -1,11 +1,10 @@
-﻿using FleetOps.Dtos.Request;
+using FleetOps.Business.Dtos;
+using FleetOps.Dtos.Request;
 using FleetOps.Dtos.Response;
-using FleetOps.Models.ViewModels;
 using FleetOps.Models;
 using FleetOps.Security;
 using FleetOps.Services;
 using FleetOps.Services.Customers;
-using FleetOps.ViewModels;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Mvc;
@@ -107,7 +106,7 @@ public class AccountApiController : ControllerBase
     /// <summary>Registers a new customer account.</summary>
     [HttpPost("register")]
     [AllowAnonymous]
-    public async Task<IActionResult> Register(CustomerRegisterViewModel input)
+    public async Task<IActionResult> Register(CustomerRegisterRequest input)
     {
         var user = new ApplicationUser
         {

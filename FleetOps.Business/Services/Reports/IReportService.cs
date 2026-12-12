@@ -1,4 +1,4 @@
-using FleetOps.ViewModels;
+using FleetOps.Business.Dtos;
 
 namespace FleetOps.Services.Reports;
 

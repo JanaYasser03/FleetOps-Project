@@ -1,6 +1,6 @@
+using FleetOps.Business.Dtos;
 using FleetOps.Data;
 using FleetOps.Models;
-using FleetOps.ViewModels;
 using Microsoft.EntityFrameworkCore;
 
 namespace FleetOps.Services.Reports;
