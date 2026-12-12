@@ -523,11 +523,37 @@
         const roleTitle = hasRole("Admin") ? "Fleet Admin" : hasRole("FleetManager") ? "Fleet Manager" : "Dispatcher";
         const todayStr = new Date().toLocaleDateString("en-US", { weekday: "long", month: "long", day: "numeric", year: "numeric" });
         renderShell("/dashboard", roleTitle, roleTitle, `<div class="card">Loading dashboard...</div>`);
-        const [summary, activity, recent] = await Promise.all([
+        const [summary, activity, recent, rec] = await Promise.all([
             api("/api/dashboard/summary"),
             api("/api/dashboard/activity"),
-            api("/api/dashboard/recent-deliveries?take=6")
+            api("/api/dashboard/recent-deliveries?take=6"),
+            api("/api/dashboard/recommendations?take=2")
         ]);
+
+        // Smart recommendations: a suggestion for the next delivery that can be assigned.
+        // The dispatcher still picks and confirms on the Cargo loading page.
+        const recVehicle = (v, i) => `<div class="option">
+                <span class="tile ${i > 0 ? "cyan" : ""}"><i data-lucide="truck"></i></span>
+                <div>
+                    <b>${esc(v.plateNumber)} · ${esc(v.vehicleName)}</b>
+                    <small>Capacity ${v.capacity} kg · ${esc(v.status)}</small>
+                    ${v.reason ? `<small class="${i === 0 ? "good" : ""}">${esc(v.reason)}</small>` : ""}
+                </div>
+                <strong class="${i > 0 ? "score" : ""}">${Math.round(v.score)}<small>match</small></strong>
+            </div>`;
+        const recBody = rec.deliveryId
+            ? `<div class="rec-intro">
+                    <b>${esc(rec.number)}</b>
+                    <small>${esc(rec.pickupAddress)} → ${esc(rec.deliveryAddress)}</small>
+                    <span class="chip">${esc(rec.priority)}</span>
+                </div>
+                <p class="muted" style="margin:0 0 10px">${rec.availableDrivers === 1 ? "1 driver" : rec.availableDrivers + " drivers"} free for this window</p>
+                ${rec.vehicles.length
+                    ? rec.vehicles.map(recVehicle).join("")
+                    : `<div class="empty-state">No eligible vehicles available for this delivery right now.</div>`}
+                <div class="disclaimer"><i data-lucide="info"></i>Recommendations are suggestions. The dispatcher makes the final assignment.</div>
+                <a class="btn dark full" href="#/assignments">Review recommendations<i data-lucide="arrow-right"></i></a>`
+            : `<div class="empty-state">No paid pending delivery is waiting for a vehicle right now.</div>`;
         const maxAct = Math.max(1, ...activity.map(a => a.deliveredCount + a.inProgressCount));
         const barsHtml = activity.map(a => {
             const delH = Math.round((a.deliveredCount / maxAct) * 160);
@@ -607,6 +633,13 @@
                     </div>
                 </article>
             </div>
+            <article class="card" style="margin-top:16px">
+                <div class="card-head">
+                    <div><h3>Smart recommendations</h3><p>Decision support for dispatch</p></div>
+                    <span class="smart"><i data-lucide="sparkles"></i>Smart</span>
+                </div>
+                ${recBody}
+            </article>
             <article class="card" style="margin-top:16px">
                 <div class="card-head"><div><h3>Recent deliveries</h3></div><a class="link" href="#/deliveries">View all <i data-lucide="arrow-up-right"></i></a></div>
                 <div class="table-scroll">
