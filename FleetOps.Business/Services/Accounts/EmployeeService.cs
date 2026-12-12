@@ -1,7 +1,7 @@
+using FleetOps.Business.Dtos;
 using FleetOps.Data;
 using FleetOps.Models;
 using FleetOps.Security;
-using FleetOps.ViewModels;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
 
@@ -31,7 +31,7 @@ public class EmployeeService : IEmployeeService
         _db = db;
     }
 
-    public async Task<EmployeeCreationResult> CreateAsync(CreateEmployeeViewModel model)
+    public async Task<EmployeeCreationResult> CreateAsync(CreateAccountRequest model)
     {
         if (!AllowedRoles.Contains(model.SelectedRole))
             return Fail("Invalid role selected.");

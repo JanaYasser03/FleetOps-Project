@@ -1,9 +1,10 @@
 using System.ComponentModel.DataAnnotations;
 using FleetOps.Security;
 
-namespace FleetOps.ViewModels;
+namespace FleetOps.Business.Dtos;
 
-public class CreateEmployeeViewModel : IValidatableObject
+/// <summary>The body of the create-account request: staff, driver or customer.</summary>
+public class CreateAccountRequest : IValidatableObject
 {
     [Required, StringLength(150)]
     [Display(Name = "Full name")]

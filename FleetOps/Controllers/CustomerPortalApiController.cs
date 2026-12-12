@@ -1,10 +1,10 @@
+using FleetOps.Business.Dtos;
 using FleetOps.Dtos.Request;
 using FleetOps.Dtos.Response;
 using FleetOps.Helpers;
 using FleetOps.Models;
 using FleetOps.Security;
 using FleetOps.Services.Portal;
-using FleetOps.ViewModels;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Mvc;
@@ -133,7 +133,7 @@ public class CustomerPortalApiController : ControllerBase
     [ProducesResponseType(typeof(DeliverySummary), StatusCodes.Status201Created)]
     [ProducesResponseType(typeof(ValidationProblemDetails), StatusCodes.Status400BadRequest)]
     public async Task<IActionResult> RequestDelivery(
-        RequestDeliveryViewModel model,
+        CustomerDeliveryRequest model,
         [FromQuery] PaymentMethod method = PaymentMethod.Cash)
     {
         var (customer, userId) = await GetCustomerAsync();
@@ -159,7 +159,7 @@ public class CustomerPortalApiController : ControllerBase
     [ProducesResponseType(typeof(DeliverySummary), StatusCodes.Status200OK)]
     [ProducesResponseType(StatusCodes.Status404NotFound)]
     [ProducesResponseType(StatusCodes.Status409Conflict)]
-    public async Task<IActionResult> UpdatePendingDelivery(int id, RequestDeliveryViewModel model)
+    public async Task<IActionResult> UpdatePendingDelivery(int id, CustomerDeliveryRequest model)
     {
         var (customer, userId) = await GetCustomerAsync();
         if (customer == null) return NotLinked();

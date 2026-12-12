@@ -1,7 +1,7 @@
+using FleetOps.Business.Dtos;
 using FleetOps.Data;
 using FleetOps.Models;
 using FleetOps.Services.Deliveries;
-using FleetOps.ViewModels;
 using Microsoft.EntityFrameworkCore;
 
 namespace FleetOps.Services.Portal;
@@ -9,7 +9,7 @@ namespace FleetOps.Services.Portal;
 public interface IDriverPortalService
 {
     Task<Driver?> GetDriverAsync(string userId);
-    Task<DriverDashboardViewModel> GetDashboardAsync(Driver driver);
+    Task<DriverPortalDashboard> GetDashboardAsync(Driver driver);
     Task<List<DeliveryAssignment>> GetMyDeliveriesAsync(int driverId);
     Task<List<DriverShift>> GetMyShiftsAsync(int driverId);
 
@@ -18,7 +18,7 @@ public interface IDriverPortalService
 
     Task<List<Vehicle>> GetVehiclesAsync();
     Task<int?> GetCurrentVehicleIdAsync(int driverId);
-    Task<string?> SubmitComplaintAsync(Driver driver, DriverComplaintViewModel model);
+    Task<string?> SubmitComplaintAsync(Driver driver, DriverComplaintRequest model);
     Task<List<DriverComplaint>> GetMyComplaintsAsync(int driverId);
 }
 
@@ -42,7 +42,7 @@ public class DriverPortalService : IDriverPortalService
         .Include(a => a.Vehicle)
         .AsSplitQuery();
 
-    public async Task<DriverDashboardViewModel> GetDashboardAsync(Driver driver)
+    public async Task<DriverPortalDashboard> GetDashboardAsync(Driver driver)
     {
         var today = DateTime.Today;
         var tomorrow = today.AddDays(1);
@@ -83,7 +83,7 @@ public class DriverPortalService : IDriverPortalService
         var vehicle = current?.Vehicle
             ?? todayList.FirstOrDefault(a => a.Delivery!.Status != DeliveryStatus.Failed)?.Vehicle;
 
-        return new DriverDashboardViewModel
+        return new DriverPortalDashboard
         {
             Driver = driver,
             Today = today,
@@ -161,7 +161,7 @@ public class DriverPortalService : IDriverPortalService
             .FirstOrDefaultAsync();
     }
 
-    public async Task<string?> SubmitComplaintAsync(Driver driver, DriverComplaintViewModel model)
+    public async Task<string?> SubmitComplaintAsync(Driver driver, DriverComplaintRequest model)
     {
         if (model.VehicleId == null || !await _db.Vehicles.AnyAsync(v => v.VehicleId == model.VehicleId))
             return "Vehicle not found.";

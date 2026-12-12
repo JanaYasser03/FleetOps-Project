@@ -1,9 +1,9 @@
+using FleetOps.Business.Dtos;
 using FleetOps.Dtos.Request;
 using FleetOps.Dtos.Response;
 using FleetOps.Models;
 using FleetOps.Security;
 using FleetOps.Services.Portal;
-using FleetOps.ViewModels;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Mvc;
@@ -144,7 +144,7 @@ public class DriverPortalApiController : ControllerBase
     [HttpPost("issues")]
     [ProducesResponseType(StatusCodes.Status201Created)]
     [ProducesResponseType(typeof(ValidationProblemDetails), StatusCodes.Status400BadRequest)]
-    public async Task<IActionResult> ReportIssue(DriverComplaintViewModel model)
+    public async Task<IActionResult> ReportIssue(DriverComplaintRequest model)
     {
         var driver = await GetDriverAsync();
         if (driver == null) return NotLinked();
