@@ -1191,8 +1191,8 @@
             <td><span class="status ${statusClass(a.status)}">${esc(a.status)}</span></td>
             <td>${esc(a.reason || "—")}</td>
             <td><div class="row-actions">
-                <button class="btn sm" data-edit="${a.assignmentId}">Reassign</button>
-                <button class="btn sm" data-del="${a.assignmentId}">Delete</button>
+                ${a.status === "Assigned" ? `<button class="btn sm" data-edit="${a.assignmentId}">Reassign</button>
+                <button class="btn sm" data-del="${a.assignmentId}">Cancel</button>` : `<span class="muted">—</span>`}
             </div></td>
         </tr>`).join("") : `<tr><td colspan="7" class="empty-state">No assignments found.</td></tr>`;
 
