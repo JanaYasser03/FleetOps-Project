@@ -177,7 +177,7 @@
             );
         }
         if (hasRole("Admin")) {
-            items.push({ grp: "Administration", route: "/employees", icon: "users-round", label: "Employees" });
+            items.push({ grp: "Administration", route: "/users", icon: "users-round", label: "Users" });
         }
         return items;
     }
@@ -559,7 +559,7 @@
                     <p>${esc(todayStr)} · Live operations summary from FleetOps.</p>
                 </div>
                 <div class="actions">
-                    ${hasRole("Admin") ? `<a class="btn" href="#/employees"><i data-lucide="user-plus"></i>Employees</a>` : ""}
+                    ${hasRole("Admin") ? `<a class="btn" href="#/users"><i data-lucide="user-plus"></i>Users</a>` : ""}
                     <a class="btn primary" href="#/deliveries?new=1"><i data-lucide="plus"></i>New delivery</a>
                 </div>
             </section>
@@ -618,12 +618,42 @@
             </article>`);
     }
 
-    async function pageEmployees() {
-        renderShell("/employees", "Employees", "Administration", `<div class="card">Loading employees...</div>`);
+    // One page for every account: staff, drivers and customers. The filter is client side because
+    // the list is small and the API already returns every account with its roles.
+    let userFilter = "all";
+
+    function accountTypes(roles) {
+        const r = (roles || []).map(x => String(x).toLowerCase());
+        const types = [];
+        if (r.includes("customer")) types.push("Customer");
+        if (r.includes("driver")) types.push("Driver");
+        if (r.some(x => x === "admin" || x === "fleetmanager" || x === "dispatcher")) types.push("Staff");
+        return types;
+    }
+
+    async function pageUsers() {
+        renderShell("/users", "Users", "Administration", `<div class="card">Loading accounts...</div>`);
         const list = await api("/api/admin/employees");
-        const rows = list.length ? list.map(u => `<tr>
+
+        const counts = { all: list.length, staff: 0, driver: 0, customer: 0 };
+        const accounts = list.map(u => {
+            const types = accountTypes(u.roles);
+            const keys = types.map(t => t.toLowerCase());
+            if (keys.includes("staff")) counts.staff += 1;
+            if (keys.includes("driver")) counts.driver += 1;
+            if (keys.includes("customer")) counts.customer += 1;
+            return { u, types, keys };
+        });
+        const shown = userFilter === "all" ? accounts : accounts.filter(a => a.keys.includes(userFilter));
+
+        const tabs = [["all", "All"], ["staff", "Staff"], ["driver", "Drivers"], ["customer", "Customers"]]
+            .map(([key, label]) => `<button type="button" class="btn sm ${userFilter === key ? "primary" : ""}" data-filter="${key}">${label} (${counts[key]})</button>`)
+            .join("");
+
+        const rows = shown.length ? shown.map(({ u, types }) => `<tr>
             <td><b>${esc(u.fullName)}</b>${u.phoneNumber ? `<small>${esc(u.phoneNumber)}</small>` : ""}</td>
             <td>${esc(u.email)}</td>
+            <td>${types.length ? esc(types.join(", ")) : "None"}</td>
             <td>${(u.roles || []).map(r => `<span class="chip violet">${esc(r)}</span>`).join(" ")}</td>
             <td><span class="status ${u.isActive ? "done" : "pending"}">${u.isActive ? "Active" : "Inactive"}</span></td>
             <td><div class="row-actions">
@@ -632,20 +662,30 @@
                     ${u.isActive ? "Deactivate" : "Activate"}
                 </button>
             </div></td>
-        </tr>`).join("") : `<tr><td colspan="5" class="empty-state">No accounts found.</td></tr>`;
+        </tr>`).join("") : `<tr><td colspan="6" class="empty-state">No accounts in this filter.</td></tr>`;
 
-        renderShell("/employees", "Employees", "Administration", `
+        renderShell("/users", "Users", "Administration", `
             <section class="page-head">
-                <div><h1>Employees</h1><p>Manage user accounts, status, and create new employee or driver accounts.</p></div>
+                <div><h1>Users</h1><p>Every account in the system: staff, drivers and customers. Filter by type, or create a new one.</p></div>
                 <div class="actions"><button class="btn primary" id="btn-new-emp"><i data-lucide="user-plus"></i>Create account</button></div>
             </section>
-            <article class="card"><div class="table-scroll"><table class="data-table">
-                <thead><tr><th>Full name</th><th>Email</th><th>Roles</th><th>Status</th><th></th></tr></thead>
-                <tbody>${rows}</tbody>
-            </table></div></article>`);
+            <article class="card">
+                <div class="card-head">
+                    <div><h3>Accounts</h3><small>Showing ${shown.length} of ${list.length}</small></div>
+                    <div class="actions">${tabs}</div>
+                </div>
+                <div class="table-scroll"><table class="data-table">
+                    <thead><tr><th>Full name</th><th>Email</th><th>Type</th><th>Roles</th><th>Status</th><th></th></tr></thead>
+                    <tbody>${rows}</tbody>
+                </table></div>
+            </article>`);
+
+        document.querySelectorAll("[data-filter]").forEach(btn => {
+            btn.onclick = () => { userFilter = btn.dataset.filter; pageUsers(); };
+        });
 
         document.getElementById("btn-new-emp").onclick = () => {
-            openModal("Create employee account", `
+            openModal("Create account", `
                 <div id="emp-err"></div>
                 <form id="emp-form" class="spa-form">
                     <div class="spa-field"><label>Full name</label><input name="fullName" placeholder="e.g. Omar Hassan" required /></div>
@@ -691,7 +731,7 @@
                                 <div class="spa-field"><label>Temporary password</label><input class="mono" value="${esc(res.temporaryPassword)}" readonly /></div>
                                 <button class="btn primary full" type="button" id="emp-done">Done</button>
                             </div>`, (cm) => {
-                            cm.querySelector("#emp-done").onclick = () => { closeModal(); pageEmployees(); };
+                            cm.querySelector("#emp-done").onclick = () => { closeModal(); pageUsers(); };
                         });
                     } catch (err) {
                         m.querySelector("#emp-err").innerHTML = `<div class="alert err">${esc(err.message)}</div>`;
@@ -714,7 +754,7 @@
                             body: JSON.stringify({ isActive: nextActive })
                         });
                         setFlash("ok", `Account ${nextActive ? "activated" : "deactivated"}.`);
-                        pageEmployees();
+                        pageUsers();
                     }
                 );
             };
@@ -724,7 +764,7 @@
             btn.onclick = () => {
                 const u = list.find(x => x.id === btn.dataset.edit);
                 if (!u) return;
-                openModal("Edit employee", `
+                openModal("Edit account", `
                     <div id="emp-ed-err"></div>
                     <form id="emp-ed-form" class="spa-form">
                         <div class="spa-field"><label>Full name</label><input name="fullName" value="${esc(u.fullName)}" required /></div>
@@ -739,8 +779,8 @@
                                 body: JSON.stringify(Object.fromEntries(new FormData(e.target).entries()))
                             });
                             closeModal();
-                            setFlash("ok", "Employee updated.");
-                            pageEmployees();
+                            setFlash("ok", "Account updated.");
+                            pageUsers();
                         } catch (err) {
                             m.querySelector("#emp-ed-err").innerHTML = `<div class="alert err">${esc(err.message)}</div>`;
                         }
@@ -2456,7 +2496,8 @@
         try {
             switch (route) {
                 case "/dashboard": return await pageDashboard();
-                case "/employees": return await pageEmployees();
+                case "/users": return await pageUsers();
+                case "/employees": return await pageUsers();   // old link, same page
                 case "/vehicles": return await pageVehicles();
                 case "/drivers": return await pageDrivers();
                 case "/customers": return await pageCustomers();
