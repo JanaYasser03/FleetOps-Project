@@ -1217,11 +1217,9 @@
 
     async function pageAssignments() {
         renderShell("/assignments", "Cargo loading", "Delivery operations", `<div class="card">Loading assignments...</div>`);
-        const [list, deliveries, vehicles, drivers] = await Promise.all([
+        const [list, deliveries] = await Promise.all([
             api("/api/assignments"),
-            api("/api/deliveries"),
-            canManageFleet() ? api("/api/vehicles") : Promise.resolve([]),
-            canManageFleet() ? api("/api/drivers") : Promise.resolve([])
+            api("/api/deliveries")
         ]);
         const rows = list.length ? list.map(a => `<tr>
             <td>#${a.assignmentId}</td>
@@ -1251,11 +1249,37 @@
                 <div id="asg-err"></div>
                 <form id="asg-form" class="spa-form">
                     ${a ? "" : `<div class="spa-field"><label>Delivery</label><select name="deliveryId" required>${deliveries.map(d => `<option value="${d.deliveryId}">#${d.deliveryId} · ${esc(d.deliveryAddress)}</option>`).join("")}</select></div>`}
-                    <div class="spa-field"><label>Vehicle</label><select name="vehicleId" required>${vehicles.map(v => `<option value="${v.vehicleId}" ${a?.vehicleId == v.vehicleId ? "selected" : ""}>${esc(v.plateNumber)} (${esc(v.status)})</option>`).join("")}</select></div>
-                    <div class="spa-field"><label>Driver</label><select name="driverId" required>${drivers.map(d => `<option value="${d.driverId}" ${a?.driverId == d.driverId ? "selected" : ""}>${esc(d.fullName)}</option>`).join("")}</select></div>
+                    <div class="spa-field"><label>Vehicle</label><select name="vehicleId" required><option value="">Loading...</option></select></div>
+                    <div class="spa-field"><label>Driver</label><select name="driverId" required><option value="">Loading...</option></select></div>
                     <div class="spa-field"><label>Reason</label><input name="reason" maxlength="300" value="${esc(a?.reason || "")}" placeholder="Why this vehicle and driver?" /></div>
                     <button class="btn primary full" type="submit">${a ? "Save" : "Assign"}</button>
                 </form>`, (m) => {
+                // The list of vehicles and drivers that can take this delivery comes from the server,
+                // so every staff role sees the same options the assignment itself will accept.
+                const vSel = m.querySelector('[name=vehicleId]');
+                const dSel = m.querySelector('[name=driverId]');
+                const ddl = m.querySelector('[name=deliveryId]');
+                async function loadOptions(deliveryId, keepVehicle, keepDriver) {
+                    vSel.innerHTML = `<option value="">Loading...</option>`;
+                    dSel.innerHTML = `<option value="">Loading...</option>`;
+                    try {
+                        const o = await api(`/api/assignments/options/${deliveryId}`);
+                        vSel.innerHTML = o.vehicles.length
+                            ? o.vehicles.map(v => `<option value="${v.vehicleId}" ${keepVehicle == v.vehicleId ? "selected" : ""}>${esc(v.plateNumber)} (${esc(v.status)})</option>`).join("")
+                            : `<option value="">No available vehicle</option>`;
+                        dSel.innerHTML = o.drivers.length
+                            ? o.drivers.map(d => `<option value="${d.driverId}" ${keepDriver == d.driverId ? "selected" : ""}>${esc(d.fullName)}</option>`).join("")
+                            : `<option value="">No available driver</option>`;
+                    } catch (err) {
+                        vSel.innerHTML = `<option value="">Not available</option>`;
+                        dSel.innerHTML = `<option value="">Not available</option>`;
+                        m.querySelector("#asg-err").innerHTML = `<div class="alert err">${esc(err.message)}</div>`;
+                    }
+                }
+                const startId = a ? a.deliveryId : (deliveries[0]?.deliveryId);
+                if (startId) loadOptions(startId, a?.vehicleId, a?.driverId);
+                if (ddl) ddl.onchange = () => loadOptions(ddl.value);
+
                 m.querySelector("#asg-form").onsubmit = async (e) => {
                     e.preventDefault();
                     const f = Object.fromEntries(new FormData(e.target).entries());

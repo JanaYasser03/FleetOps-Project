@@ -14,13 +14,16 @@ namespace FleetOps.Controllers.Api;
 public class AssignmentsApiController : ControllerBase
 {
     private readonly IAssignmentService _assignments;
+    private readonly IDeliveryService _deliveries;
     private readonly UserManager<ApplicationUser> _userManager;
 
     public AssignmentsApiController(
         IAssignmentService assignments,
+        IDeliveryService deliveries,
         UserManager<ApplicationUser> userManager)
     {
         _assignments = assignments;
+        _deliveries = deliveries;
         _userManager = userManager;
     }
 
@@ -39,6 +42,31 @@ public class AssignmentsApiController : ControllerBase
         if (assignment == null) return NotFound();
 
         return ToDto(assignment);
+    }
+
+    /// <summary>The vehicles and drivers that can take this delivery, for the assignment dialog.</summary>
+    [HttpGet("options/{deliveryId:int}")]
+    public async Task<ActionResult<AssignmentOptionsDto>> GetOptions(int deliveryId)
+    {
+        if (await _deliveries.GetByIdAsync(deliveryId) is null) return NotFound();
+
+        var vehicles = await _deliveries.GetAvailableVehiclesAsync(deliveryId);
+        var drivers = await _deliveries.GetAvailableDriversAsync(deliveryId);
+
+        return new AssignmentOptionsDto
+        {
+            Vehicles = vehicles.Select(v => new AssignmentVehicleOptionDto
+            {
+                VehicleId = v.VehicleId,
+                PlateNumber = v.PlateNumber,
+                Status = v.Status.ToString()
+            }).ToList(),
+            Drivers = drivers.Select(d => new AssignmentDriverOptionDto
+            {
+                DriverId = d.DriverId,
+                FullName = d.FullName
+            }).ToList()
+        };
     }
 
     [HttpPost]
