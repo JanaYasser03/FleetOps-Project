@@ -2194,8 +2194,6 @@
                             ${(myDeliveries || []).map(d => `<option value="${d.deliveryId}">${esc(d.number)} · ${esc(d.deliveryAddress)}</option>`).join("")}
                         </select>
                     </div>
-                    <div class="spa-field"><label>Vehicle ID (fallback)</label><input name="vehicleId" type="number" min="1" placeholder="only if the list is empty" /></div>
-                    <div class="spa-field"><label>Delivery ID (fallback)</label><input name="deliveryId" type="number" min="1" placeholder="optional" /></div>
                     <div class="spa-field"><label>Issue type</label><select name="issueType">${["Engine", "Brakes", "Tyres", "Electrical", "BodyDamage", "Cleanliness", "Other"].map(t => `<option value="${t}">${t}</option>`).join("")}</select></div>
                     <div class="spa-field"><label>Severity</label><select name="severity">${["Low", "Medium", "High", "Critical"].map(s => `<option value="${s}" ${s === "Medium" ? "selected" : ""}>${s}</option>`).join("")}</select></div>
                     <div class="spa-field" style="grid-column:1/-1"><label>Description (min 10 chars)</label><textarea name="description" rows="3" minlength="10" required></textarea></div>
@@ -2204,17 +2202,14 @@
                 m.querySelector("#iss-form").onsubmit = async (e) => {
                     e.preventDefault();
                     const f = Object.fromEntries(new FormData(e.target).entries());
-                    // A picked value wins; the id boxes stay as a fallback.
-                    f.vehicleId = f.vehiclePick || f.vehicleId;
-                    f.deliveryId = f.deliveryPick || f.deliveryId;
-                    if (!f.vehicleId) {
-                        m.querySelector("#iss-err").innerHTML = `<div class="alert err">Choose a vehicle, or type its id.</div>`;
+                    // The ids are taken from what was picked in the two dropdowns.
+                    if (!f.vehiclePick) {
+                        m.querySelector("#iss-err").innerHTML = `<div class="alert err">Choose a vehicle.</div>`;
                         return;
                     }
-                    if (!f.deliveryId) delete f.deliveryId;
                     const payload = {
-                        vehicleId: Number(f.vehicleId),
-                        deliveryId: f.deliveryId ? Number(f.deliveryId) : null,
+                        vehicleId: Number(f.vehiclePick),
+                        deliveryId: f.deliveryPick ? Number(f.deliveryPick) : null,
                         issueType: f.issueType,
                         severity: f.severity,
                         description: f.description
