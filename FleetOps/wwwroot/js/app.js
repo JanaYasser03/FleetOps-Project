@@ -1751,7 +1751,7 @@
             <td><div class="row-actions">
                 <button class="btn sm" data-cdet="${d.deliveryId}">Details</button>
                 ${!d.hasPayment && d.totalPrice > 0 && d.status !== "Cancelled" ? `<button class="btn sm primary" data-cpay="${d.deliveryId}">Pay</button>` : ""}
-                ${d.status === "Pending" && !d.hasPayment ? `<button class="btn sm" data-cedit="${d.deliveryId}">Edit</button><button class="btn sm" data-cdel="${d.deliveryId}">Delete</button>` : ""}
+                ${d.status === "Pending" ? `<button class="btn sm" data-cedit="${d.deliveryId}" ${d.hasPayment ? "disabled title=\"Paid already, so it can no longer be edited\"" : ""}>Edit</button><button class="btn sm" data-ccancel="${d.deliveryId}">Cancel</button>` : ""}
             </div></td>
         </tr>`).join("") : `<tr><td colspan="6" class="empty-state">No deliveries yet.</td></tr>`;
 
@@ -1836,11 +1836,15 @@
             });
         });
 
-        document.querySelectorAll("[data-cdel]").forEach(b => b.onclick = () => {
-            confirmModal("Delete pending delivery", "Are you sure you want to delete this pending delivery?", "Delete", async () => {
+        document.querySelectorAll("[data-ccancel]").forEach(b => b.onclick = () => {
+            const deliv = list.find(x => x.deliveryId == b.dataset.ccancel);
+            const paid = deliv?.hasPayment
+                ? ` This delivery is already paid (${fmtMoney(deliv?.totalPrice)}), so the office will refund it.`
+                : "";
+            confirmModal("Cancel delivery", `Cancel ${deliv?.number || "this delivery"}?${paid} You can only cancel while the delivery is still Pending.`, "Cancel delivery", async () => {
                 try {
-                    await api(`/api/customer/deliveries/${b.dataset.cdel}`, { method: "DELETE" });
-                    setFlash("ok", "Pending delivery deleted.");
+                    const res = await api(`/api/customer/deliveries/${b.dataset.ccancel}/cancel`, { method: "POST" });
+                    setFlash("ok", res?.message || "Delivery cancelled.");
                 } catch (err) {
                     setFlash("err", err.message);
                 }
