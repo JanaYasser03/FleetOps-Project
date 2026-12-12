@@ -12,6 +12,7 @@ public class DeliveryAssignmentConfiguration : IEntityTypeConfiguration<Delivery
 
         builder.HasKey(x => x.AssignmentId);
         builder.Property(x => x.Status).HasConversion<string>().HasMaxLength(30).IsRequired();
+        builder.Property(x => x.Reason).HasMaxLength(300);
 
         builder.HasOne(x => x.Delivery).WithMany(d => d.Assignments)
             .HasForeignKey(x => x.DeliveryId).OnDelete(DeleteBehavior.Restrict);

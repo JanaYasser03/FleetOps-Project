@@ -20,11 +20,16 @@ public class DeliveriesApiController : ControllerBase
 {
     private readonly ApplicationDbContext _db;
     private readonly IDeliveryService _deliveries;
+    private readonly IDeliveryPricing _pricing;
 
-    public DeliveriesApiController(ApplicationDbContext db, IDeliveryService deliveries)
+    public DeliveriesApiController(
+        ApplicationDbContext db,
+        IDeliveryService deliveries,
+        IDeliveryPricing pricing)
     {
         _db = db;
         _deliveries = deliveries;
+        _pricing = pricing;
     }
 
     private string CurrentUserId => User.FindFirstValue(ClaimTypes.NameIdentifier) ?? string.Empty;
@@ -121,6 +126,12 @@ public class DeliveriesApiController : ControllerBase
         if (DateOnly.FromDateTime(input.ScheduledDate) < FleetRules.Today)
             ModelState.AddModelError(nameof(DeliveryApiRequest.ScheduledDate), "Choose today or a later date.");
 
+        var price = _pricing.PriceFor(input.Governorate);
+
+        if (price == null || price <= 0)
+            ModelState.AddModelError(nameof(DeliveryApiRequest.Governorate),
+                "This governorate has no price, so the delivery cannot be priced.");
+
         if (!ModelState.IsValid) return ValidationProblem(ModelState);
 
         var delivery = new Delivery
@@ -132,6 +143,8 @@ public class DeliveriesApiController : ControllerBase
             DurationHours = input.DurationHours,
             RequiredCapacity = input.RequiredCapacity,
             Priority = input.Priority,
+            Governorate = input.Governorate.Trim(),
+            TotalPrice = price,
             Items = input.Items.Select(i => new DeliveryItem
             {
                 ItemName = i.ItemName.Trim(),
@@ -190,6 +203,8 @@ public class DeliveriesApiController : ControllerBase
         RequiredCapacity = delivery.RequiredCapacity,
         Priority = delivery.Priority,
         Status = delivery.Status,
+        Governorate = delivery.Governorate,
+        TotalPrice = delivery.TotalPrice,
         CreatedAt = delivery.CreatedAt,
         DeliveredAt = delivery.DeliveredAt
     };

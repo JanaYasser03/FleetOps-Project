@@ -348,6 +348,9 @@ public class CustomerPortalService : ICustomerPortalService
 
         _db.Payments.Add(payment);
 
+        DeliveryTimeline.Note(_db, delivery, userId,
+            $"Customer paid {payment.Amount:0.##} EGP by {method}.");
+
         await _db.SaveChangesAsync();
 
         return true;

@@ -57,6 +57,26 @@ public class CustomerPortalApiController : ControllerBase
         if (customer == null) return NotLinked();
 
         var vm = await _portal.GetDashboardAsync(customer);
+
+        // Same rule as the deliveries list: a delivery counts as paid when a payment exists for it.
+        var shown = vm.Recent.Select(d => d.DeliveryId).ToList();
+        if (vm.Current != null) shown.Add(vm.Current.DeliveryId);
+
+        var paidIds = await _db.Payments.AsNoTracking()
+            .Where(p => shown.Contains(p.DeliveryId)
+                     && (p.Status == PaymentStatus.Paid || p.Status == PaymentStatus.Pending))
+            .Select(p => p.DeliveryId)
+            .Distinct()
+            .ToListAsync();
+        var paidSet = paidIds.ToHashSet();
+
+        DeliverySummary Summary(Delivery d)
+        {
+            var s = DeliverySummary.From(d);
+            s.HasPayment = paidSet.Contains(d.DeliveryId);
+            return s;
+        }
+
         return Ok(new CustomerDashboardResponse
         {
             CustomerName = vm.Customer.FullName,
@@ -66,12 +86,12 @@ public class CustomerPortalApiController : ControllerBase
             Total = vm.Total,
             Current = vm.Current == null ? null : new CurrentDeliveryResponse
             {
-                Delivery = DeliverySummary.From(vm.Current),
+                Delivery = Summary(vm.Current),
                 ProgressStep = DeliveryDisplay.Step(vm.Current.Status),
                 DriverName = vm.CurrentAssignment?.Driver?.FullName,
                 Vehicle = vm.CurrentAssignment?.Vehicle?.PlateNumber
             },
-            Recent = vm.Recent.Select(DeliverySummary.From).ToList()
+            Recent = vm.Recent.Select(Summary).ToList()
         });
     }
 
@@ -122,7 +142,7 @@ public class CustomerPortalApiController : ControllerBase
             Vehicle = active?.Vehicle?.PlateNumber,
             Items = d.Items.Select(i => new ItemResponse { Name = i.ItemName, Quantity = i.Quantity, WeightKg = i.UnitWeight * i.Quantity }).ToList(),
             History = d.StatusHistory.OrderBy(h => h.ChangedAt)
-                .Select(h => new HistoryResponse { Status = h.NewStatus.ToString(), At = h.ChangedAt }).ToList()
+                .Select(h => new HistoryResponse { Status = h.NewStatus.ToString(), At = h.ChangedAt, Notes = h.Notes }).ToList()
         });
     }
 
@@ -162,7 +182,7 @@ public class CustomerPortalApiController : ControllerBase
     [ProducesResponseType(StatusCodes.Status409Conflict)]
     public async Task<IActionResult> UpdatePendingDelivery(int id, RequestDeliveryViewModel model)
     {
-        var (customer, _) = await GetCustomerAsync();
+        var (customer, userId) = await GetCustomerAsync();
         if (customer == null) return NotLinked();
 
         var delivery = await _db.Deliveries
@@ -173,7 +193,16 @@ public class CustomerPortalApiController : ControllerBase
         if (delivery.Status != DeliveryStatus.Pending)
             return Conflict(new { message = "Only pending deliveries can be edited." });
 
+        var alreadyPaid = await _db.Payments.AnyAsync(p =>
+            p.DeliveryId == id && (p.Status == PaymentStatus.Paid || p.Status == PaymentStatus.Pending));
+
+        if (alreadyPaid)
+            return Conflict(new { message = "This delivery is already paid, so it can no longer be changed. Ask the office to change it for you." });
+
         if (!ModelState.IsValid) return ValidationProblem(ModelState);
+
+        var oldPrice = delivery.TotalPrice;
+        var oldGovernorate = delivery.Governorate;
 
         delivery.PickupAddress = model.PickupAddress.Trim();
         delivery.DeliveryAddress = model.DeliveryAddress.Trim();
@@ -209,6 +238,12 @@ public class CustomerPortalApiController : ControllerBase
             });
         }
 
+        if (oldPrice != delivery.TotalPrice || !string.Equals(oldGovernorate, delivery.Governorate, StringComparison.OrdinalIgnoreCase))
+        {
+            DeliveryTimeline.Note(_db, delivery, userId ?? string.Empty,
+                $"Price changed from {oldPrice:0.##} EGP ({oldGovernorate}) to {delivery.TotalPrice:0.##} EGP ({delivery.Governorate}).");
+        }
+
         await _db.SaveChangesAsync();
         return Ok(DeliverySummary.From(delivery));
     }
@@ -233,6 +268,9 @@ public class CustomerPortalApiController : ControllerBase
             return Conflict(new { message = "Only pending deliveries can be deleted." });
 
         var payments = await _db.Payments.Where(p => p.DeliveryId == id).ToListAsync();
+
+        if (payments.Any(p => p.Status == PaymentStatus.Paid || p.Status == PaymentStatus.Pending))
+            return Conflict(new { message = "This delivery is already paid, so it cannot be deleted. Ask the office for a refund." });
         _db.Payments.RemoveRange(payments);
         _db.DeliveryItems.RemoveRange(delivery.Items);
         _db.DeliveryStatusHistories.RemoveRange(delivery.StatusHistory);
@@ -285,6 +323,9 @@ public class CustomerPortalApiController : ControllerBase
 
         if (!delivery.TotalPrice.HasValue || delivery.TotalPrice.Value <= 0)
             return BadRequest(new { message = "The delivery price has not been calculated yet." });
+
+        if (input.Method == PaymentMethod.Card)
+            return BadRequest(new { message = "Card payments are not processed online yet. Choose cash or bank transfer." });
 
         var success = await _portal.SubmitPaymentAsync(customer.CustomerId, id, input.Method, userId);
         if (!success)

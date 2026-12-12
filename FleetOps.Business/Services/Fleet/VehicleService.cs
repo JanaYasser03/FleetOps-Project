@@ -94,9 +94,10 @@ public class VehicleService : IVehicleService
         }
     }
 
-    public async Task<List<Vehicle>> GetAvailableVehiclesAsync(decimal requiredCapacity)
+    public async Task<List<Vehicle>> GetAvailableVehiclesAsync(decimal requiredCapacity, DateOnly asOf)
     {
-        var today = FleetRules.Today;
+        // The documents only have to be valid on the day the delivery happens, not today.
+        var today = asOf;
 
         // Same rule as Vehicle.ExpiredRequiredDocuments, written so EF Core can turn it into SQL:
         // "has an Insurance document, but none of them is still valid" => blocked (same for Registration).

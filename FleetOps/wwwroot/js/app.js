@@ -1,5 +1,7 @@
 (() => {
     const appEl = document.getElementById("app");
+    let openNewDelivery = false;
+
     const state = {
         user: null,
         route: "",
@@ -70,7 +72,8 @@
                 state.user = null;
                 render();
             }
-            const msg = extractError(data, res.statusText || `HTTP ${res.status}`);
+            if (res.status === 403 && !data) throw new Error("You do not have access to this page.");
+            const msg = extractError(data, res.status === 403 ? "You do not have access to this page." : (res.statusText || `HTTP ${res.status}`));
             throw new Error(msg);
         }
         return data;
@@ -100,6 +103,22 @@
     function hasRole(r) { return rolesOf().includes(r); }
     function isStaff() { return hasRole("Admin") || hasRole("FleetManager") || hasRole("Dispatcher"); }
     function canManageFleet() { return hasRole("Admin") || hasRole("FleetManager"); }
+
+    // Fixed price list: one flat price per governorate, loaded once per session.
+    let priceCache = null;
+    async function governoratePrices() {
+        if (!priceCache) priceCache = await api("/api/pricing/governorates");
+        return priceCache;
+    }
+    function priceOf(prices, name) {
+        const row = (prices || []).find(p => p.governorate === name);
+        return row ? row.price : null;
+    }
+    function governorateOptions(prices, selected) {
+        return (prices || []).map(p =>
+            `<option value="${esc(p.governorate)}" ${p.governorate === selected ? "selected" : ""}>${esc(p.governorate)} · ${fmtMoney(p.price)}</option>`
+        ).join("");
+    }
 
     function defaultRoute() {
         if (!state.user?.isAuthenticated) return "/login";
@@ -137,8 +156,7 @@
         items.push({ grp: "Fleet management", route: "/customers", icon: "contact-round", label: "Customers" });
         items.push(
             { grp: "Delivery operations", route: "/deliveries", icon: "package", label: "Deliveries" },
-            { grp: "Delivery operations", route: "/assignments", icon: "container", label: "Cargo loading" },
-            { grp: "Delivery operations", route: "/routes", icon: "route", label: "Route planning" }
+            { grp: "Delivery operations", route: "/assignments", icon: "container", label: "Cargo loading" }
         );
         if (canManageFleet()) {
             items.push({ grp: "Delivery operations", route: "/shifts", icon: "calendar-clock", label: "Driver shifts" });
@@ -150,13 +168,14 @@
         }
         items.push(
             { grp: "Cost & care", route: "/complaints", icon: "alert-triangle", label: "Vehicle issues" },
-            { grp: "Cost & care", route: "/expenses", icon: "wallet", label: "Expenses" },
             { grp: "Cost & care", route: "/payments", icon: "credit-card", label: "Payments" }
         );
         if (canManageFleet()) {
-            items.push({ grp: "Cost & care", route: "/reports", icon: "chart-no-axes-column", label: "Reports" });
+            items.push(
+                { grp: "Cost & care", route: "/expenses", icon: "wallet", label: "Expenses" },
+                { grp: "Cost & care", route: "/reports", icon: "chart-no-axes-column", label: "Reports" }
+            );
         }
-        items.push({ grp: "System", route: "/architecture", icon: "layers", label: "Architecture" });
         if (hasRole("Admin")) {
             items.push({ grp: "Administration", route: "/employees", icon: "users-round", label: "Employees" });
         }
@@ -440,10 +459,13 @@
         const fullName = state.user.fullName || state.user.email || "User";
         const initials = fullName.split(/\s+/).filter(Boolean).slice(0, 2).map(p => p[0].toUpperCase()).join("") || "U";
         const roleLabel = rolesOf()[0] || "User";
-        const flashHtml = state.flash
+        // A page renders twice (a "Loading..." placeholder, then the data). Only the second render
+        // may consume the message, otherwise the confirmation is wiped before the user sees it.
+        const isLoadingRender = /Loading/i.test(bodyHtml);
+        const flashHtml = state.flash && !isLoadingRender
             ? `<div class="alert ${state.flash.type === "err" ? "err" : "ok"}">${esc(state.flash.text)}</div>`
             : "";
-        state.flash = null;
+        if (!isLoadingRender) state.flash = null;
 
         appEl.innerHTML = `
             <div class="shell">
@@ -538,7 +560,7 @@
                 </div>
                 <div class="actions">
                     ${hasRole("Admin") ? `<a class="btn" href="#/employees"><i data-lucide="user-plus"></i>Employees</a>` : ""}
-                    <a class="btn primary" href="#/deliveries"><i data-lucide="plus"></i>New delivery</a>
+                    <a class="btn primary" href="#/deliveries?new=1"><i data-lucide="plus"></i>New delivery</a>
                 </div>
             </section>
             <section class="stats">
@@ -993,13 +1015,15 @@
             <td><b>#${d.deliveryId}</b><small>${fmtDate(d.scheduledDate)}</small></td>
             <td>${esc(d.customerName || "—")}</td>
             <td>${esc(d.pickupAddress)} → ${esc(d.deliveryAddress)}</td>
+            <td>${esc(d.governorate || "—")}</td>
+            <td>${fmtMoney(d.totalPrice)}</td>
             <td>${esc(d.priority)}</td>
             <td><span class="status ${statusClass(d.status)}">${esc(d.status)}</span></td>
             <td><div class="row-actions">
                 <button class="btn sm" data-det="${d.deliveryId}">Details</button>
                 ${d.status !== "Delivered" && d.status !== "Cancelled" ? `<button class="btn sm" data-status="${d.deliveryId}">Status</button><button class="btn sm" data-cancel="${d.deliveryId}">Cancel</button>` : ""}
             </div></td>
-        </tr>`).join("") : `<tr><td colspan="6" class="empty-state">No deliveries found.</td></tr>`;
+        </tr>`).join("") : `<tr><td colspan="8" class="empty-state">No deliveries found.</td></tr>`;
 
         renderShell("/deliveries", "Deliveries", "Delivery operations", `
             <section class="page-head">
@@ -1007,11 +1031,14 @@
                 <div class="actions"><button class="btn primary" id="btn-add-del"><i data-lucide="plus"></i>New delivery</button></div>
             </section>
             <article class="card"><div class="table-scroll"><table class="data-table">
-                <thead><tr><th>ID</th><th>Customer</th><th>Route</th><th>Priority</th><th>Status</th><th></th></tr></thead>
+                <thead><tr><th>ID</th><th>Customer</th><th>Route</th><th>Governorate</th><th>Price</th><th>Priority</th><th>Status</th><th></th></tr></thead>
                 <tbody>${rows}</tbody>
             </table></div></article>`);
 
-        document.getElementById("btn-add-del").onclick = () => {
+        const openCreateDelivery = async () => {
+            const prices = await governoratePrices();
+            const defaultGov = prices.length ? prices[0].governorate : "";
+
             openModal("Create delivery", `
                 <div id="del-err"></div>
                 <form id="del-form" class="spa-form cols-2">
@@ -1023,6 +1050,9 @@
                     <div class="spa-field"><label>Pickup address</label><input name="pickupAddress" required /></div>
                     <div class="spa-field"><label>Delivery address</label><input name="deliveryAddress" required /></div>
                     <div class="spa-field"><label>Scheduled date</label><input name="scheduledDate" type="datetime-local" value="${fmtDateTimeInput()}" required /></div>
+                    <div class="spa-field"><label>Governorate (sets the price)</label>
+                        <select name="governorate" required>${governorateOptions(prices, defaultGov)}</select>
+                    </div>
                     <div class="spa-field"><label>Required capacity (kg)</label><input name="requiredCapacity" type="number" step="0.1" value="100" required /></div>
                     <div class="spa-field"><label>Duration (hours)</label><input name="durationHours" type="number" step="0.5" value="2" required /></div>
                     <div class="spa-field"><label>Priority</label>
@@ -1031,8 +1061,16 @@
                     <div class="spa-field"><label>Item name</label><input name="itemName" value="General Cargo" required /></div>
                     <div class="spa-field"><label>Item quantity</label><input name="quantity" type="number" min="1" value="1" required /></div>
                     <div class="spa-field"><label>Item unit weight (kg)</label><input name="unitWeight" type="number" step="0.1" min="0" value="5" required /></div>
+                    <div class="spa-field" style="grid-column:1/-1"><label>Delivery price (fixed per governorate)</label>
+                        <div id="del-price" style="font-weight:800;color:var(--violet);font-size:18px">${fmtMoney(priceOf(prices, defaultGov))}</div>
+                        <small>The customer pays this before the order is confirmed.</small>
+                    </div>
                     <div style="grid-column:1/-1"><button class="btn primary full" type="submit">Create delivery</button></div>
                 </form>`, (m) => {
+                const govSelect = m.querySelector('[name=governorate]');
+                govSelect.onchange = () => {
+                    m.querySelector("#del-price").textContent = fmtMoney(priceOf(prices, govSelect.value));
+                };
                 m.querySelector("#del-form").onsubmit = async (e) => {
                     e.preventDefault();
                     const f = Object.fromEntries(new FormData(e.target).entries());
@@ -1044,6 +1082,7 @@
                                 pickupAddress: f.pickupAddress,
                                 deliveryAddress: f.deliveryAddress,
                                 scheduledDate: f.scheduledDate,
+                                governorate: f.governorate,
                                 durationHours: Number(f.durationHours),
                                 requiredCapacity: Number(f.requiredCapacity),
                                 priority: f.priority,
@@ -1051,7 +1090,7 @@
                             })
                         });
                         closeModal();
-                        setFlash("ok", "Delivery created.");
+                        setFlash("ok", "Delivery created and priced. The customer pays it before it can be assigned.");
                         pageDeliveries();
                     } catch (err) {
                         m.querySelector("#del-err").innerHTML = `<div class="alert err">${esc(err.message)}</div>`;
@@ -1059,6 +1098,13 @@
                 };
             });
         };
+
+        document.getElementById("btn-add-del").onclick = openCreateDelivery;
+
+        if (openNewDelivery) {
+            openNewDelivery = false;
+            await openCreateDelivery();
+        }
 
         document.querySelectorAll("[data-det]").forEach(b => b.onclick = async () => {
             const det = await api(`/api/deliveries/${b.dataset.det}`);
@@ -1143,11 +1189,12 @@
             <td>${esc(a.driverName || a.driverId)}</td>
             <td>${esc(a.vehiclePlateNumber || a.vehicleId)}</td>
             <td><span class="status ${statusClass(a.status)}">${esc(a.status)}</span></td>
+            <td>${esc(a.reason || "—")}</td>
             <td><div class="row-actions">
-                <button class="btn sm" data-edit="${a.assignmentId}">Reassign</button>
-                <button class="btn sm" data-del="${a.assignmentId}">Delete</button>
+                ${a.status === "Assigned" ? `<button class="btn sm" data-edit="${a.assignmentId}">Reassign</button>
+                <button class="btn sm" data-del="${a.assignmentId}">Cancel</button>` : `<span class="muted">—</span>`}
             </div></td>
-        </tr>`).join("") : `<tr><td colspan="6" class="empty-state">No assignments found.</td></tr>`;
+        </tr>`).join("") : `<tr><td colspan="7" class="empty-state">No assignments found.</td></tr>`;
 
         renderShell("/assignments", "Cargo loading", "Delivery operations", `
             <section class="page-head">
@@ -1155,7 +1202,7 @@
                 <div class="actions"><button class="btn primary" id="btn-add-asg"><i data-lucide="plus"></i>New assignment</button></div>
             </section>
             <article class="card"><div class="table-scroll"><table class="data-table">
-                <thead><tr><th>ID</th><th>Delivery</th><th>Driver</th><th>Vehicle</th><th>Status</th><th></th></tr></thead>
+                <thead><tr><th>ID</th><th>Delivery</th><th>Driver</th><th>Vehicle</th><th>Status</th><th>Reason</th><th></th></tr></thead>
                 <tbody>${rows}</tbody>
             </table></div></article>`);
 
@@ -1166,14 +1213,15 @@
                     ${a ? "" : `<div class="spa-field"><label>Delivery</label><select name="deliveryId" required>${deliveries.map(d => `<option value="${d.deliveryId}">#${d.deliveryId} · ${esc(d.deliveryAddress)}</option>`).join("")}</select></div>`}
                     <div class="spa-field"><label>Vehicle</label><select name="vehicleId" required>${vehicles.map(v => `<option value="${v.vehicleId}" ${a?.vehicleId == v.vehicleId ? "selected" : ""}>${esc(v.plateNumber)} (${esc(v.status)})</option>`).join("")}</select></div>
                     <div class="spa-field"><label>Driver</label><select name="driverId" required>${drivers.map(d => `<option value="${d.driverId}" ${a?.driverId == d.driverId ? "selected" : ""}>${esc(d.fullName)}</option>`).join("")}</select></div>
+                    <div class="spa-field"><label>Reason</label><input name="reason" maxlength="300" value="${esc(a?.reason || "")}" placeholder="Why this vehicle and driver?" /></div>
                     <button class="btn primary full" type="submit">${a ? "Save" : "Assign"}</button>
                 </form>`, (m) => {
                 m.querySelector("#asg-form").onsubmit = async (e) => {
                     e.preventDefault();
                     const f = Object.fromEntries(new FormData(e.target).entries());
                     const payload = a
-                        ? { vehicleId: Number(f.vehicleId), driverId: Number(f.driverId) }
-                        : { deliveryId: Number(f.deliveryId), vehicleId: Number(f.vehicleId), driverId: Number(f.driverId) };
+                        ? { vehicleId: Number(f.vehicleId), driverId: Number(f.driverId), reason: f.reason || null }
+                        : { deliveryId: Number(f.deliveryId), vehicleId: Number(f.vehicleId), driverId: Number(f.driverId), reason: f.reason || null };
                     try {
                         await api(a ? `/api/assignments/${a.assignmentId}` : "/api/assignments", { method: a ? "PUT" : "POST", body: JSON.stringify(payload) });
                         closeModal();
@@ -1188,120 +1236,29 @@
         document.getElementById("btn-add-asg").onclick = () => openAsgModal();
         document.querySelectorAll("[data-edit]").forEach(b => b.onclick = () => openAsgModal(list.find(x => x.assignmentId == b.dataset.edit)));
         document.querySelectorAll("[data-del]").forEach(b => b.onclick = () => {
-            confirmModal("Delete assignment", "Are you sure you want to delete this assignment?", "Delete", async () => {
-                await api(`/api/assignments/${b.dataset.del}`, { method: "DELETE" });
-                setFlash("ok", "Assignment deleted.");
-                pageAssignments();
-            });
-        });
-    }
-
-    async function pageRoutes() {
-        renderShell("/routes", "Route planning", "Delivery operations", `<div class="card">Loading routes...</div>`);
-        const [list, deliveries] = await Promise.all([api("/api/routes"), api("/api/deliveries")]);
-        const rows = list.length ? list.map(r => `<tr>
-            <td>#${r.routeId}</td>
-            <td>#${r.deliveryId}</td>
-            <td>${esc(r.startLocation)} → ${esc(r.endLocation)}</td>
-            <td>${r.estimatedDistance} km · ${r.estimatedMinutes} min</td>
-            <td><span class="status ${statusClass(r.routeStatus)}">${esc(r.routeStatus)}</span></td>
-            <td><div class="row-actions">
-                <button class="btn sm" data-stops="${r.routeId}">Stops (${r.stopCount || 0})</button>
-                <button class="btn sm" data-edit="${r.routeId}">Edit</button>
-                <button class="btn sm" data-del="${r.routeId}">Delete</button>
-            </div></td>
-        </tr>`).join("") : `<tr><td colspan="6" class="empty-state">No routes found.</td></tr>`;
-
-        renderShell("/routes", "Route planning", "Delivery operations", `
-            <section class="page-head">
-                <div><h1>Route planning</h1><p>Plan delivery routes, distances, and statuses.</p></div>
-                <div class="actions"><button class="btn primary" id="btn-add-rt"><i data-lucide="plus"></i>Add route</button></div>
-            </section>
-            <article class="card"><div class="table-scroll"><table class="data-table">
-                <thead><tr><th>ID</th><th>Delivery</th><th>Path</th><th>Estimate</th><th>Status</th><th></th></tr></thead>
-                <tbody>${rows}</tbody>
-            </table></div></article>`);
-
-        function openRtModal(r = null) {
-            openModal(r ? `Edit route #${r.routeId}` : "Create route", `
-                <div id="rt-err"></div>
-                <form id="rt-form" class="spa-form cols-2">
-                    ${r ? "" : `<div class="spa-field" style="grid-column:1/-1"><label>Delivery</label><select name="deliveryId" required>${deliveries.map(d => `<option value="${d.deliveryId}">#${d.deliveryId} · ${esc(d.deliveryAddress)}</option>`).join("")}</select></div>`}
-                    <div class="spa-field"><label>Start location</label><input name="startLocation" value="${esc(r?.startLocation || "")}" required /></div>
-                    <div class="spa-field"><label>End location</label><input name="endLocation" value="${esc(r?.endLocation || "")}" required /></div>
-                    <div class="spa-field"><label>Distance (km)</label><input name="estimatedDistance" type="number" step="0.1" value="${r?.estimatedDistance || 10}" required /></div>
-                    <div class="spa-field"><label>Estimated minutes</label><input name="estimatedMinutes" type="number" max="1439" value="${r?.estimatedMinutes || 30}" required /></div>
-                    ${r ? `<div class="spa-field" style="grid-column:1/-1"><label>Status</label><select name="routeStatus">${["Planned", "InProgress", "Completed", "Cancelled"].map(s => `<option value="${s}" ${r.routeStatus === s ? "selected" : ""}>${s}</option>`).join("")}</select></div>` : ""}
-                    <div style="grid-column:1/-1"><button class="btn primary full" type="submit">${r ? "Save" : "Create"}</button></div>
+            openModal("Cancel assignment", `
+                <div id="unasg-err"></div>
+                <form id="unasg-form" class="spa-form">
+                    <div class="spa-field"><label>Reason</label><input name="reason" maxlength="300" placeholder="Why is this assignment being cancelled?" required /></div>
+                    <p class="muted" style="font-size:13px">The delivery goes back to Pending and the vehicle and driver are freed.</p>
+                    <button class="btn primary full" type="submit">Cancel assignment</button>
                 </form>`, (m) => {
-                m.querySelector("#rt-form").onsubmit = async (e) => {
+                m.querySelector("#unasg-form").onsubmit = async (e) => {
                     e.preventDefault();
-                    const f = Object.fromEntries(new FormData(e.target).entries());
-                    const payload = {
-                        ...(r ? { routeStatus: f.routeStatus } : { deliveryId: Number(f.deliveryId) }),
-                        startLocation: f.startLocation,
-                        endLocation: f.endLocation,
-                        estimatedDistance: Number(f.estimatedDistance),
-                        estimatedMinutes: Number(f.estimatedMinutes)
-                    };
+                    const reason = new FormData(e.target).get("reason");
                     try {
-                        await api(r ? `/api/routes/${r.routeId}` : "/api/routes", { method: r ? "PUT" : "POST", body: JSON.stringify(payload) });
+                        await api(`/api/assignments/${b.dataset.del}?reason=${encodeURIComponent(reason)}`, { method: "DELETE" });
                         closeModal();
-                        setFlash("ok", r ? "Route updated." : "Route created.");
-                        pageRoutes();
+                        setFlash("ok", "Assignment cancelled.");
+                        pageAssignments();
                     } catch (err) {
-                        m.querySelector("#rt-err").innerHTML = `<div class="alert err">${esc(err.message)}</div>`;
+                        m.querySelector("#unasg-err").innerHTML = `<div class="alert err">${esc(err.message)}</div>`;
                     }
                 };
             });
-        }
-        document.getElementById("btn-add-rt").onclick = () => openRtModal();
-        document.querySelectorAll("[data-edit]").forEach(b => b.onclick = () => openRtModal(list.find(x => x.routeId == b.dataset.edit)));
-        document.querySelectorAll("[data-del]").forEach(b => b.onclick = () => {
-            confirmModal("Delete route", "Are you sure you want to delete this route?", "Delete", async () => {
-                await api(`/api/routes/${b.dataset.del}`, { method: "DELETE" });
-                setFlash("ok", "Route deleted.");
-                pageRoutes();
-            });
-        });
-        document.querySelectorAll("[data-stops]").forEach(b => b.onclick = () => {
-            const rtId = b.dataset.stops;
-            async function showStops() {
-                const rt = await api(`/api/routes/${rtId}`);
-                const sRows = (rt.stops || []).length ? rt.stops.map(s => `<tr>
-                    <td>#${s.stopOrder}</td>
-                    <td><b>${esc(s.location)}</b><small>${esc(s.stopType)}</small></td>
-                    <td>${s.estimatedArrival ? fmtDate(s.estimatedArrival) : "—"}</td>
-                    <td><button class="btn sm" data-del-stop="${s.routeStopId}">Remove</button></td>
-                </tr>`).join("") : `<tr><td colspan="4" class="empty-state">No stops added yet.</td></tr>`;
-                openModal(`Stops · Route #${rt.routeId}`, `
-                    <div id="stop-err"></div>
-                    <div class="table-scroll" style="margin-bottom:16px"><table class="data-table">
-                        <thead><tr><th>Order</th><th>Location</th><th>ETA</th><th></th></tr></thead>
-                        <tbody>${sRows}</tbody>
-                    </table></div>
-                    <form id="stop-form" class="spa-form cols-2" style="padding-top:14px;border-top:1px solid var(--line)">
-                        <div class="spa-field" style="grid-column:1/-1"><label>Location</label><input name="location" required /></div>
-                        <div class="spa-field"><label>Stop type</label><select name="stopType"><option value="Pickup">Pickup</option><option value="Dropoff">Dropoff</option><option value="Waypoint">Waypoint</option></select></div>
-                        <div class="spa-field"><label>Estimated arrival</label><input name="estimatedArrival" type="datetime-local" /></div>
-                        <div style="grid-column:1/-1"><button class="btn primary full" type="submit">Add stop</button></div>
-                    </form>`, (m) => {
-                    m.querySelector("#stop-form").onsubmit = async (e) => {
-                        e.preventDefault();
-                        const f = Object.fromEntries(new FormData(e.target).entries());
-                        if (!f.estimatedArrival) delete f.estimatedArrival;
-                        try { await api(`/api/routes/${rtId}/stops`, { method: "POST", body: JSON.stringify(f) }); showStops(); }
-                        catch (err) { m.querySelector("#stop-err").innerHTML = `<div class="alert err">${esc(err.message)}</div>`; }
-                    };
-                    m.querySelectorAll("[data-del-stop]").forEach(sb => sb.onclick = async () => {
-                        try { await api(`/api/routes/${rtId}/stops/${sb.dataset.delStop}`, { method: "DELETE" }); showStops(); }
-                        catch (err) { m.querySelector("#stop-err").innerHTML = `<div class="alert err">${esc(err.message)}</div>`; }
-                    });
-                });
-            }
-            showStops();
         });
     }
+
 
     async function pageShifts() {
         renderShell("/shifts", "Driver shifts", "Delivery operations", `<div class="card">Loading shifts...</div>`);
@@ -1720,30 +1677,6 @@
             </section>`);
     }
 
-    async function pageArchitecture() {
-        renderShell("/architecture", "Architecture", "System", `<div class="card">Loading architecture...</div>`);
-        const a = await api("/api/architecture");
-        const apiRows = (a.apis || []).map(x => `<tr>
-            <td class="mono">${esc(x.controller)}</td>
-            <td class="mono">${esc(x.route)}</td>
-            <td>${x.endpoints}</td>
-        </tr>`).join("");
-        renderShell("/architecture", "Architecture", "System", `
-            <section class="page-head"><div><h1>Architecture</h1><p>API-only backend topology read from the running app.</p></div></section>
-            <section class="stats">
-                <article class="card stat"><div class="stat-top"><span>API Controllers</span></div><strong>${a.apiControllerCount}</strong></article>
-                <article class="card stat"><div class="stat-top"><span>API Endpoints</span></div><strong>${a.apiEndpointCount}</strong></article>
-                <article class="card stat"><div class="stat-top"><span>DI Services</span></div><strong>${a.serviceCount}</strong></article>
-                <article class="card stat"><div class="stat-top"><span>EF Entities</span></div><strong>${a.entityCount}</strong></article>
-            </section>
-            <article class="card" style="margin-top:16px">
-                <div class="card-head"><div><h3>API Controllers</h3></div></div>
-                <div class="table-scroll"><table class="data-table">
-                    <thead><tr><th>Controller</th><th>Route</th><th>Endpoints</th></tr></thead>
-                    <tbody>${apiRows}</tbody>
-                </table></div>
-            </article>`);
-    }
 
     // ---------- Customer Portal (matches CustomerPortal/Index.cshtml) ----------
     async function pageCustomerDashboard() {
@@ -1808,62 +1741,76 @@
     async function pageCustomerDeliveries() {
         renderShell("/customer/deliveries", "My deliveries", "My account", `<div class="card">Loading deliveries...</div>`);
         const list = await api("/api/customer/deliveries");
+        const prices = await governoratePrices();
         const rows = list.length ? list.map(d => `<tr>
             <td><b>${esc(d.number || "#" + d.deliveryId)}</b><small>${fmtDate(d.scheduledDate)}</small></td>
             <td>${esc(d.pickupAddress)} → ${esc(d.deliveryAddress)}</td>
-            <td>${esc(d.priority)}</td>
+            <td>${esc(d.governorate || "—")}</td>
+            <td>${fmtMoney(d.totalPrice)}</td>
             <td><span class="status ${statusClass(d.status)}">${esc(d.status)}</span></td>
             <td><div class="row-actions">
                 <button class="btn sm" data-cdet="${d.deliveryId}">Details</button>
                 ${!d.hasPayment && d.totalPrice > 0 && d.status !== "Cancelled" ? `<button class="btn sm primary" data-cpay="${d.deliveryId}">Pay</button>` : ""}
-                ${d.status === "Pending" ? `<button class="btn sm" data-cedit="${d.deliveryId}">Edit</button><button class="btn sm" data-cdel="${d.deliveryId}">Delete</button>` : ""}
+                ${d.status === "Pending" && !d.hasPayment ? `<button class="btn sm" data-cedit="${d.deliveryId}">Edit</button><button class="btn sm" data-cdel="${d.deliveryId}">Delete</button>` : ""}
             </div></td>
-        </tr>`).join("") : `<tr><td colspan="5" class="empty-state">No deliveries yet.</td></tr>`;
+        </tr>`).join("") : `<tr><td colspan="6" class="empty-state">No deliveries yet.</td></tr>`;
 
         renderShell("/customer/deliveries", "My deliveries", "My account", `
             <section class="page-head">
-                <div><h1>My deliveries</h1><p>View your deliveries or request a new pickup.</p></div>
+                <div><h1>My deliveries</h1><p>Request a delivery, pay it, then follow it here.</p></div>
                 <div class="actions"><button class="btn primary" id="btn-req-del"><i data-lucide="plus"></i>Request delivery</button></div>
             </section>
             <article class="card"><div class="table-scroll"><table class="data-table">
-                <thead><tr><th>Delivery</th><th>Route</th><th>Priority</th><th>Status</th><th></th></tr></thead>
+                <thead><tr><th>Delivery</th><th>Route</th><th>Governorate</th><th>Price</th><th>Status</th><th></th></tr></thead>
                 <tbody>${rows}</tbody>
             </table></div></article>`);
 
         document.querySelectorAll("[data-cdet]").forEach(b => b.onclick = async () => {
             const det = await api(`/api/customer/deliveries/${b.dataset.cdet}`);
             const itemRows = (det.items || []).map(i => `<tr><td>${esc(i.name)}</td><td>${i.quantity}</td><td>${i.weightKg} kg</td></tr>`).join("") || `<tr><td colspan="3" class="empty-state">No items</td></tr>`;
-            const histRows = (det.history || []).map(h => `<tr><td><span class="status ${statusClass(h.status)}">${esc(h.status)}</span></td><td>${fmtDate(h.at)}</td></tr>`).join("") || `<tr><td colspan="2" class="empty-state">No history</td></tr>`;
+            const histRows = (det.history || []).map(h => `<tr><td><span class="status ${statusClass(h.status)}">${esc(h.status)}</span></td><td>${fmtDate(h.at)}</td><td>${esc(h.notes || "—")}</td></tr>`).join("") || `<tr><td colspan="3" class="empty-state">No history</td></tr>`;
             openModal(`Delivery ${det.delivery.number}`, `
                 <dl class="kv" style="margin-bottom:16px">
                     <div><dt>Status</dt><dd><span class="status ${statusClass(det.delivery.status)}">${esc(det.delivery.status)}</span></dd></div>
                     <div><dt>Scheduled</dt><dd>${fmtDate(det.delivery.scheduledDate)}</dd></div>
+                    <div><dt>Governorate</dt><dd>${esc(det.delivery.governorate || "—")}</dd></div>
+                    <div><dt>Price</dt><dd>${fmtMoney(det.delivery.totalPrice)}</dd></div>
                     <div><dt>Driver</dt><dd>${esc(det.driverName || "Not assigned yet")}</dd></div>
                     <div><dt>Vehicle</dt><dd>${esc(det.vehicle || "Not assigned yet")}</dd></div>
                 </dl>
                 <h4 style="margin-bottom:8px">Items</h4>
                 <div class="table-scroll" style="margin-bottom:16px"><table class="data-table"><thead><tr><th>Item</th><th>Qty</th><th>Weight</th></tr></thead><tbody>${itemRows}</tbody></table></div>
                 <h4 style="margin-bottom:8px">Status history</h4>
-                <div class="table-scroll"><table class="data-table"><thead><tr><th>Status</th><th>At</th></tr></thead><tbody>${histRows}</tbody></table></div>
+                <div class="table-scroll"><table class="data-table"><thead><tr><th>Status</th><th>At</th><th>Notes</th></tr></thead><tbody>${histRows}</tbody></table></div>
             `);
         });
 
         document.querySelectorAll("[data-cedit]").forEach(b => b.onclick = async () => {
             const det = await api(`/api/customer/deliveries/${b.dataset.cedit}`);
             const item = (det.items && det.items[0]) || { name: "", quantity: 1, weightKg: 5 };
+            const currentGov = det.delivery.governorate || (prices.length ? prices[0].governorate : "");
             openModal(`Edit ${det.delivery.number}`, `
                 <div id="ced-err"></div>
                 <form id="ced-form" class="spa-form cols-2">
                     <div class="spa-field"><label>Pickup address</label><input name="pickupAddress" value="${esc(det.delivery.pickupAddress)}" required /></div>
                     <div class="spa-field"><label>Drop-off address</label><input name="deliveryAddress" value="${esc(det.delivery.deliveryAddress)}" required /></div>
                     <div class="spa-field"><label>Pickup date & time</label><input name="scheduledDate" type="datetime-local" value="${fmtDateTimeInput(det.delivery.scheduledDate)}" required /></div>
-                    <div class="spa-field"><label>Governorate</label><input name="governorate" value="Cairo" required /></div>
+                    <div class="spa-field"><label>Governorate (sets the price)</label>
+                        <select name="governorate" required>${governorateOptions(prices, currentGov)}</select>
+                    </div>
                     <div class="spa-field"><label>Priority</label><select name="priority">${["Low", "Normal", "High", "Urgent"].map(p => `<option value="${p}" ${det.delivery.priority === p ? "selected" : ""}>${p}</option>`).join("")}</select></div>
                     <div class="spa-field"><label>Item name</label><input name="itemName" value="${esc(item.name)}" required /></div>
                     <div class="spa-field"><label>Quantity</label><input name="quantity" type="number" min="1" value="${item.quantity || 1}" required /></div>
                     <div class="spa-field"><label>Total weight (kg)</label><input name="totalWeight" type="number" step="0.1" min="0.1" value="${item.weightKg || 5}" required /></div>
+                    <div class="spa-field" style="grid-column:1/-1"><label>New price</label>
+                        <div id="ced-price" style="font-weight:800;color:var(--violet);font-size:18px">${fmtMoney(priceOf(prices, currentGov))}</div>
+                    </div>
                     <div style="grid-column:1/-1"><button class="btn primary full" type="submit">Save changes</button></div>
                 </form>`, (m) => {
+                const govSelect = m.querySelector('[name=governorate]');
+                govSelect.onchange = () => {
+                    m.querySelector("#ced-price").textContent = fmtMoney(priceOf(prices, govSelect.value));
+                };
                 m.querySelector("#ced-form").onsubmit = async (e) => {
                     e.preventDefault();
                     const f = Object.fromEntries(new FormData(e.target).entries());
@@ -1882,7 +1829,7 @@
                             })
                         });
                         closeModal();
-                        setFlash("ok", "Pending delivery updated.");
+                        setFlash("ok", "Delivery updated.");
                         pageCustomerDeliveries();
                     } catch (err) { m.querySelector("#ced-err").innerHTML = `<div class="alert err">${esc(err.message)}</div>`; }
                 };
@@ -1891,26 +1838,30 @@
 
         document.querySelectorAll("[data-cdel]").forEach(b => b.onclick = () => {
             confirmModal("Delete pending delivery", "Are you sure you want to delete this pending delivery?", "Delete", async () => {
-                await api(`/api/customer/deliveries/${b.dataset.cdel}`, { method: "DELETE" });
-                setFlash("ok", "Pending delivery deleted.");
+                try {
+                    await api(`/api/customer/deliveries/${b.dataset.cdel}`, { method: "DELETE" });
+                    setFlash("ok", "Pending delivery deleted.");
+                } catch (err) {
+                    setFlash("err", err.message);
+                }
                 pageCustomerDeliveries();
             });
         });
 
         document.querySelectorAll("[data-cpay]").forEach(b => b.onclick = () => {
             const deliv = list.find(x => x.deliveryId == b.dataset.cpay);
-            openModal(`Make payment · ${deliv?.number || "#" + b.dataset.cpay}`, `
+            openModal(`Pay ${deliv?.number || "#" + b.dataset.cpay}`, `
                 <div id="cpay-err"></div>
                 <div style="padding:12px 14px;border-radius:var(--r-sm);background:var(--violet-50);margin-bottom:14px">
-                    <small style="color:var(--muted);display:block">Total Amount</small>
+                    <small style="color:var(--muted);display:block">Fixed price for ${esc(deliv?.governorate || "this governorate")}</small>
                     <strong style="font-size:20px;color:var(--violet)">${fmtMoney(deliv?.totalPrice)}</strong>
                 </div>
-                <p style="color:var(--muted);margin-bottom:12px">Your payment will remain pending until it is verified by staff. Card selection does not charge a card.</p>
+                <p style="color:var(--muted);margin-bottom:12px">The price is fixed by governorate and does not change with weight. Your payment is recorded as paid immediately, and the order goes to the team.</p>
                 <form id="cpay-form" class="spa-form">
                     <div class="spa-field"><label>Payment method</label>
-                        <select name="method"><option value="Cash">Cash</option><option value="BankTransfer">BankTransfer</option><option value="Card">Card</option></select>
+                        <select name="method"><option value="Cash">Cash</option><option value="BankTransfer">Bank transfer</option></select>
                     </div>
-                    <button class="btn primary full" type="submit">Submit Payment</button>
+                    <button class="btn primary full" type="submit">Pay ${fmtMoney(deliv?.totalPrice)}</button>
                 </form>`, (m) => {
                 m.querySelector("#cpay-form").onsubmit = async (e) => {
                     e.preventDefault();
@@ -1920,7 +1871,7 @@
                             body: JSON.stringify(Object.fromEntries(new FormData(e.target).entries()))
                         });
                         closeModal();
-                        setFlash("ok", "Your payment request was submitted successfully and is awaiting verification.");
+                        setFlash("ok", "Payment recorded. Your order is confirmed.");
                         pageCustomerDeliveries();
                     } catch (err) { m.querySelector("#cpay-err").innerHTML = `<div class="alert err">${esc(err.message)}</div>`; }
                 };
@@ -1928,43 +1879,79 @@
         });
 
         document.getElementById("btn-req-del").onclick = () => {
+            const defaultGov = prices.length ? prices[0].governorate : "";
             openModal("Request a delivery", `
                 <div id="creq-err"></div>
                 <form id="creq-form" class="spa-form cols-2">
                     <div class="spa-field"><label>Pickup address</label><input name="pickupAddress" required /></div>
                     <div class="spa-field"><label>Drop-off address</label><input name="deliveryAddress" required /></div>
                     <div class="spa-field"><label>Pickup date & time</label><input name="scheduledDate" type="datetime-local" value="${fmtDateTimeInput()}" required /></div>
-                    <div class="spa-field"><label>Governorate</label><input name="governorate" value="Cairo" required /></div>
+                    <div class="spa-field"><label>Governorate (sets the price)</label>
+                        <select name="governorate" required>${governorateOptions(prices, defaultGov)}</select>
+                    </div>
                     <div class="spa-field"><label>Priority</label><select name="priority"><option value="Low">Low</option><option value="Normal" selected>Normal</option><option value="High">High</option><option value="Urgent">Urgent</option></select></div>
                     <div class="spa-field"><label>Item name</label><input name="itemName" required /></div>
                     <div class="spa-field"><label>Quantity</label><input name="quantity" type="number" min="1" value="1" required /></div>
                     <div class="spa-field"><label>Total weight (kg)</label><input name="totalWeight" type="number" step="0.1" min="0.1" value="5" required /></div>
-                    <div class="spa-field"><label>Payment method</label><select name="method"><option value="Cash">Cash</option><option value="BankTransfer">BankTransfer</option><option value="Card">Card</option></select></div>
-                    <div style="grid-column:1/-1"><button class="btn primary full" type="submit">Submit request</button></div>
+                    <div class="spa-field" style="grid-column:1/-1"><label>Delivery price</label>
+                        <div id="creq-price" style="font-weight:800;color:var(--violet);font-size:20px">${fmtMoney(priceOf(prices, defaultGov))}</div>
+                        <small>Fixed per governorate. You pay it on the next step, before the order is confirmed.</small>
+                    </div>
+                    <div style="grid-column:1/-1"><button class="btn primary full" type="submit">Continue to payment</button></div>
                 </form>`, (m) => {
-                m.querySelector("#creq-form").onsubmit = async (e) => {
+                const govSelect = m.querySelector('[name=governorate]');
+                govSelect.onchange = () => {
+                    m.querySelector("#creq-price").textContent = fmtMoney(priceOf(prices, govSelect.value));
+                };
+
+                m.querySelector("#creq-form").onsubmit = (e) => {
                     e.preventDefault();
                     const f = Object.fromEntries(new FormData(e.target).entries());
-                    try {
-                        await api(`/api/customer/deliveries?method=${encodeURIComponent(f.method)}`, {
-                            method: "POST",
-                            body: JSON.stringify({
-                                pickupAddress: f.pickupAddress,
-                                deliveryAddress: f.deliveryAddress,
-                                scheduledDate: f.scheduledDate,
-                                governorate: f.governorate,
-                                priority: f.priority,
-                                itemName: f.itemName,
-                                quantity: Number(f.quantity),
-                                totalWeight: Number(f.totalWeight)
-                            })
-                        });
-                        closeModal();
-                        setFlash("ok", "Delivery requested.");
-                        pageCustomerDeliveries();
-                    } catch (err) {
-                        m.querySelector("#creq-err").innerHTML = `<div class="alert err">${esc(err.message)}</div>`;
-                    }
+                    const total = priceOf(prices, f.governorate);
+
+                    m.querySelector("#modal-body").innerHTML = `
+                        <div id="creq2-err"></div>
+                        <div style="padding:14px 16px;border-radius:var(--r-sm);background:var(--violet-50);margin-bottom:14px">
+                            <small style="color:var(--muted);display:block">Total to pay now · ${esc(f.governorate)}</small>
+                            <strong style="font-size:24px;color:var(--violet)">${fmtMoney(total)}</strong>
+                        </div>
+                        <dl class="kv" style="margin-bottom:16px">
+                            <div><dt>From</dt><dd>${esc(f.pickupAddress)}</dd></div>
+                            <div><dt>To</dt><dd>${esc(f.deliveryAddress)}</dd></div>
+                            <div><dt>Pickup</dt><dd>${esc(f.scheduledDate)}</dd></div>
+                            <div><dt>Item</dt><dd>${esc(f.itemName)} x ${esc(f.quantity)} · ${esc(f.totalWeight)} kg</dd></div>
+                        </dl>
+                        <form id="creq2-form" class="spa-form">
+                            <div class="spa-field"><label>Payment method</label>
+                                <select name="method"><option value="Cash">Cash</option><option value="BankTransfer">Bank transfer</option></select>
+                            </div>
+                            <button class="btn primary full" type="submit">Pay ${fmtMoney(total)} and confirm order</button>
+                        </form>`;
+
+                    m.querySelector("#creq2-form").onsubmit = async (ev) => {
+                        ev.preventDefault();
+                        const method = new FormData(ev.target).get("method");
+                        try {
+                            await api(`/api/customer/deliveries?method=${encodeURIComponent(method)}`, {
+                                method: "POST",
+                                body: JSON.stringify({
+                                    pickupAddress: f.pickupAddress,
+                                    deliveryAddress: f.deliveryAddress,
+                                    scheduledDate: f.scheduledDate,
+                                    governorate: f.governorate,
+                                    priority: f.priority,
+                                    itemName: f.itemName,
+                                    quantity: Number(f.quantity),
+                                    totalWeight: Number(f.totalWeight)
+                                })
+                            });
+                            closeModal();
+                            setFlash("ok", "Paid. Your delivery is confirmed and with the team.");
+                            pageCustomerDeliveries();
+                        } catch (err) {
+                            m.querySelector("#creq2-err").innerHTML = `<div class="alert err">${esc(err.message)}</div>`;
+                        }
+                    };
                 };
             });
         };
@@ -1980,8 +1967,8 @@
             : d.licenseWarning === "ExpiringSoon"
                 ? `<div class="banner warn" role="alert"><i data-lucide="alert-triangle"></i><span>Your licence expires in ${d.licenseDaysLeft} day(s) (${fmtDate(d.licenseExpiry)}). Please renew it soon.</span></div>`
                 : "";
-        const shiftText = d.todayShift
-            ? `${new Date(d.todayShift.startTime).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })} - ${new Date(d.todayShift.endTime).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })}`
+        const shiftText = d.todayShift && d.todayShift.start && d.todayShift.end
+            ? `${new Date(d.todayShift.start).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })} - ${new Date(d.todayShift.end).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })}`
             : "No shift";
         const rows = (d.todayDeliveries || []).map(x => `<tr>
             <td><b>#${x.deliveryId}</b><small>${esc(x.customerName || "")}</small></td>
@@ -2253,6 +2240,7 @@
         renderShell("/payments", "Payments", "Cost & care", `<div class="card">Loading payments...</div>`);
         const [list, deliveries] = await Promise.all([api("/api/payments"), api("/api/deliveries")]);
         const isAdmin = hasRole("Admin");
+        const deliveryOf = (p) => deliveries.find(d => d.deliveryId === p.deliveryId);
         const rows = list.length ? list.map(p => `<tr>
             <td>#${p.paymentId}</td>
             <td>#${p.deliveryId}</td>
@@ -2263,7 +2251,7 @@
             <td>${fmtDate(p.paymentDate)}</td>
             <td><div class="row-actions">
                 <button class="btn sm" data-pview="${p.paymentId}">View</button>
-                ${isAdmin ? `<button class="btn sm" data-pedit="${p.paymentId}">Edit</button><button class="btn sm" data-pdel="${p.paymentId}">Delete</button>` : ""}
+                ${isAdmin ? `<button class="btn sm" data-pedit="${p.paymentId}">Edit</button>${deliveryOf(p)?.status === "Pending" ? `<button class="btn sm" data-pdel="${p.paymentId}">Delete</button>` : ""}` : ""}
             </div></td>
         </tr>`).join("") : `<tr><td colspan="8" class="empty-state">No payment records found.</td></tr>`;
 
@@ -2375,9 +2363,10 @@
                 case "/vehicles": return await pageVehicles();
                 case "/drivers": return await pageDrivers();
                 case "/customers": return await pageCustomers();
-                case "/deliveries": return await pageDeliveries();
+                case "/deliveries":
+                    openNewDelivery = /(?:^|&)new=1/.test(queryStr || "");
+                    return await pageDeliveries();
                 case "/assignments": return await pageAssignments();
-                case "/routes": return await pageRoutes();
                 case "/shifts": return await pageShifts();
                 case "/maintenance": return await pageMaintenance();
                 case "/maintenance-providers": return await pageMaintenanceProviders();
@@ -2386,7 +2375,6 @@
                 case "/expenses": return await pageExpenses();
                 case "/payments": return await pagePayments();
                 case "/reports": return await pageReports();
-                case "/architecture": return await pageArchitecture();
                 case "/customer": return await pageCustomerDashboard();
                 case "/customer/deliveries": return await pageCustomerDeliveries();
                 case "/customer/payments": return await pageCustomerPayments();
@@ -2394,7 +2382,7 @@
                 case "/driver/deliveries": return await pageDriverDeliveries();
                 case "/driver/shifts": return await pageGenericList("/driver/shifts", "My shifts", "My work", "/api/driver/shifts",
                     ["Start", "End", "Status"],
-                    s => `<tr><td>${fmtDate(s.startTime)}</td><td>${fmtDate(s.endTime)}</td><td><span class="status ${statusClass(s.status)}">${esc(s.status)}</span></td></tr>`);
+                    s => `<tr><td>${fmtDate(s.start)}</td><td>${fmtDate(s.end)}</td><td><span class="status ${statusClass(s.status)}">${esc(s.status)}</span></td></tr>`);
                 case "/driver/issues": return await pageDriverIssues();
                 case "/profile": return await pageProfile();
                 default: return navigate(defaultRoute());

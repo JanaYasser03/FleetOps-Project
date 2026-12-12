@@ -256,6 +256,10 @@ namespace FleetOps.Migrations
                     b.Property<int>("DriverId")
                         .HasColumnType("int");
 
+                    b.Property<string>("Reason")
+                        .HasMaxLength(300)
+                        .HasColumnType("nvarchar(300)");
+
                     b.Property<DateTime?>("StartedAt")
                         .HasColumnType("datetime2");
 
