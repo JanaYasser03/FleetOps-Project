@@ -16,9 +16,6 @@ using System.Text.Json.Serialization;
 
 var builder = WebApplication.CreateBuilder(args);
 
-builder.Services.AddScoped<IDriverShiftService, DriverShiftService>();
-builder.Services.AddScoped<IDriverService, DriverService>();
-builder.Services.AddScoped<IVehicleService, VehicleService>();
 builder.Services.AddScoped<IEmailService, SmtpEmailService>();
 builder.Services.AddScoped<IEmployeeService, EmployeeService>();
 
@@ -65,7 +62,6 @@ builder.Configuration.GetSection("PricingSettings"));
 builder.Services.AddSingleton<IPricingService>(sp =>
     new PricingService(sp.GetRequiredService<Microsoft.Extensions.Options.IOptions<PricingSettings>>().Value));
 
-builder.Services.AddScoped<FleetOps.Services.Deliveries.IDeliveryService, FleetOps.Services.Deliveries.DeliveryService>();
 builder.Services.AddScoped<IAssignmentService, AssignmentService>();
 builder.Services.AddScoped<IPaymentService, PaymentService>();
 builder.Services.AddScoped<ICustomerService, CustomerService>();

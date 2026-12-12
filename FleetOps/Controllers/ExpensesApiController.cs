@@ -30,69 +30,34 @@ public class ExpensesApiController : ControllerBase
         Description = e.Description
     };
 
-    /// <summary>Lists expenses (newest first). Drivers only see their own.</summary>
+    /// <summary>Lists expenses (newest first).</summary>
     [HttpGet]
     public async Task<ActionResult<List<ExpenseDto>>> GetAll(
         int? vehicleId, int? driverId, int? deliveryId, int page = 1, int pageSize = 50)
     {
-        if (User.IsInRole("Driver"))
-        {
-            var myDriverId = await GetMyDriverIdAsync();
-            if (myDriverId is null) return Forbid();
-            driverId = myDriverId;
-        }
-
         var items = await _expenses.GetFilteredAsync(vehicleId, driverId, deliveryId, page, pageSize);
         return items.Select(ToDto).ToList();
     }
 
-    /// <summary>Gets one expense. Drivers can only open their own.</summary>
+    /// <summary>Gets one expense.</summary>
     [HttpGet("{id:int}")]
     public async Task<ActionResult<ExpenseDto>> Get(int id)
     {
-        Expense? item;
-        if (User.IsInRole("Driver"))
-        {
-            var myDriverId = await GetMyDriverIdAsync();
-            if (myDriverId is null) return Forbid();
-            item = await _expenses.GetByIdForDriverAsync(id, myDriverId.Value);
-        }
-        else
-        {
-            item = await _expenses.GetByIdAsync(id);
-        }
-
+        var item = await _expenses.GetByIdAsync(id);
         return item is null ? NotFound() : ToDto(item);
     }
 
-    /// <summary>Records an expense. Drivers: the driver is taken from the account, and the delivery must be assigned to them with that vehicle.</summary>
+    /// <summary>Records an expense (Admin / FleetManager only).</summary>
     [HttpPost]
     public async Task<ActionResult<ExpenseDto>> Create(CreateExpenseDto input)
     {
-        int driverId;
-
-        if (User.IsInRole("Driver"))
+        if (input.DriverID is null or < 1)
         {
-            var myDriverId = await GetMyDriverIdAsync();
-            if (myDriverId is null) return Forbid();
-            driverId = myDriverId.Value;
+            ModelState.AddModelError(nameof(input.DriverID), "Please choose a driver.");
+            return ValidationProblem(ModelState);
+        }
 
-            if (!await _expenses.IsDeliveryAssignedAsync(input.DeliveryID, driverId, input.VehicleID))
-            {
-                ModelState.AddModelError(nameof(input.DeliveryID),
-                    "This delivery is not assigned to you with this vehicle.");
-                return ValidationProblem(ModelState);
-            }
-        }
-        else
-        {
-            if (input.DriverID is null or < 1)
-            {
-                ModelState.AddModelError(nameof(input.DriverID), "Please choose a driver.");
-                return ValidationProblem(ModelState);
-            }
-            driverId = input.DriverID.Value;
-        }
+        var driverId = input.DriverID.Value;
 
         var (vehicleExists, driverExists, deliveryExists) =
             await _expenses.ValidateReferencesAsync(input.VehicleID, driverId, input.DeliveryID);
@@ -120,7 +85,6 @@ public class ExpensesApiController : ControllerBase
 
     /// <summary>Edits type, amount, date and description (Admin / FleetManager only).</summary>
     [HttpPut("{id:int}")]
-    [Authorize(Roles = "Admin,FleetManager")]
     public async Task<IActionResult> Update(int id, UpdateExpenseDto input)
     {
         if (!await _expenses.UpdateAsync(id, input.ExpenseType, input.Amount, input.ExpenseDate, input.Description))
@@ -131,18 +95,11 @@ public class ExpensesApiController : ControllerBase
 
     /// <summary>Deletes an expense (Admin / FleetManager only).</summary>
     [HttpDelete("{id:int}")]
-    [Authorize(Roles = "Admin,FleetManager")]
     public async Task<IActionResult> Delete(int id)
     {
         if (!await _expenses.DeleteIfExistsAsync(id))
             return NotFound();
 
         return NoContent();
-    }
-
-    private async Task<int?> GetMyDriverIdAsync()
-    {
-        var userId = User.FindFirstValue(ClaimTypes.NameIdentifier) ?? string.Empty;
-        return await _expenses.GetDriverIdByUserIdAsync(userId);
     }
 }

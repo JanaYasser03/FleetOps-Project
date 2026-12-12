@@ -70,16 +70,22 @@ public class FuelService : IFuelService
         if (from != null) query = query.Where(f => f.FuelDate >= from.Value.Date);
         if (to != null) query = query.Where(f => f.FuelDate < to.Value.Date.AddDays(1));
 
-        return await query
+        var rows = await query
             .GroupBy(f => new { f.VehicleID, f.Vehicle!.PlateNumber })
-            .Select(g => new FuelSummaryItem(
+            .Select(g => new
+            {
                 g.Key.VehicleID,
                 g.Key.PlateNumber,
-                g.Count(),
-                g.Sum(f => f.Quantity),
-                g.Sum(f => f.Cost)))
-            .OrderBy(s => s.VehiclePlate)
+                Refuels = g.Count(),
+                TotalQuantity = g.Sum(f => f.Quantity),
+                TotalCost = g.Sum(f => f.Cost)
+            })
+            .OrderBy(s => s.PlateNumber)
             .ToListAsync();
+
+        return rows
+            .Select(s => new FuelSummaryItem(s.VehicleID, s.PlateNumber, s.Refuels, s.TotalQuantity, s.TotalCost))
+            .ToList();
     }
 
     public async Task<(bool VehicleExists, bool DriverExists, bool DeliveryExists)> ValidateReferencesAsync(
