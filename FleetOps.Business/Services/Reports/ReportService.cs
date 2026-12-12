@@ -125,6 +125,7 @@ public class ReportService : IReportService
             To: end,
             VehicleId: vehicleId,
             DaysInRange: daysInRange,
+            TotalDeliveries: deliveries.Count,
             TotalVehicles: vehicles.Count,
             AvailableVehicles: vehicles.Count(v => v.Status == VehicleStatus.Available),
             AssignedVehicles: vehicles.Count(v => busyVehicleIds.Contains(v.VehicleId)),

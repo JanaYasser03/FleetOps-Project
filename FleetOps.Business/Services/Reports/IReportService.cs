@@ -7,6 +7,7 @@ public record FleetReportData(
     DateOnly To,
     int? VehicleId,
     int DaysInRange,
+    int TotalDeliveries,
     int TotalVehicles,
     int AvailableVehicles,
     int AssignedVehicles,

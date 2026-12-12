@@ -30,6 +30,7 @@ public class ReportsApiController : ControllerBase
             To = r.To,
             VehicleId = r.VehicleId,
             DaysInRange = r.DaysInRange,
+            TotalDeliveries = r.TotalDeliveries,
             TotalVehicles = r.TotalVehicles,
             AvailableVehicles = r.AvailableVehicles,
             AssignedVehicles = r.AssignedVehicles,

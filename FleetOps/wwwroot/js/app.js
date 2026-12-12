@@ -1667,14 +1667,80 @@
     async function pageReports() {
         renderShell("/reports", "Reports", "Cost & care", `<div class="card">Loading fleet report...</div>`);
         const r = await api("/api/reports/fleet");
+
+        const money = (v) => fmtMoney(v);
+        const utilization = (r.utilization || []).map(u => `<tr>
+            <td><b>${esc(u.plateNumber)}</b><small>${esc(u.vehicleName || "")}</small></td>
+            <td><span class="status ${statusClass(u.status)}">${esc(u.status)}</span></td>
+            <td>${u.deliveries} / ${u.completed} done</td>
+            <td>${u.utilizationPercent}%</td>
+            <td>${money(u.fuelCost)}</td>
+            <td>${money(u.maintenanceCost)}</td>
+            <td><b>${money(u.totalCost)}</b></td>
+        </tr>`).join("") || `<tr><td colspan="7" class="empty-state">No vehicles.</td></tr>`;
+
+        const drivers = (r.driverPerformance || []).map(d => `<tr>
+            <td><b>${esc(d.fullName)}</b><small>${esc(d.employmentStatus)}</small></td>
+            <td>${d.assigned}</td>
+            <td>${d.completed}</td>
+            <td>${d.failed}</td>
+            <td>${d.onTimePercent}%</td>
+            <td>${d.openComplaints}</td>
+        </tr>`).join("") || `<tr><td colspan="6" class="empty-state">No drivers.</td></tr>`;
+
+        const fuel = (r.fuel || []).map(f => `<tr>
+            <td><b>${esc(f.plateNumber)}</b></td>
+            <td>${f.refuels}</td>
+            <td>${Number(f.litres).toLocaleString("en-US")} L</td>
+            <td>${money(f.cost)}</td>
+            <td>${money(f.averagePrice)}</td>
+        </tr>`).join("") || `<tr><td colspan="5" class="empty-state">No fuel records in this range.</td></tr>`;
+
+        const byType = (r.maintenanceByType || []).map(m => `<tr>
+            <td><b>${esc(m.type)}</b></td>
+            <td>${m.jobs}</td>
+            <td>${money(m.cost)}</td>
+        </tr>`).join("") || `<tr><td colspan="3" class="empty-state">No maintenance in this range.</td></tr>`;
+
         renderShell("/reports", "Reports", "Cost & care", `
-            <section class="page-head"><div><h1>Fleet reports</h1><p>Operational and cost summary.</p></div></section>
+            <section class="page-head">
+                <div><h1>Fleet reports</h1><p>${fmtDate(r.from)} to ${fmtDate(r.to)} · ${r.daysInRange} days · ${r.totalVehicles} vehicles, ${r.totalDrivers} drivers</p></div>
+            </section>
             <section class="stats">
-                <article class="card stat"><div class="stat-top"><span>Total deliveries</span></div><strong>${r.totalDeliveries ?? 0}</strong></article>
-                <article class="card stat"><div class="stat-top"><span>Fuel cost</span></div><strong>${fmtMoney(r.totalFuelCost)}</strong></article>
-                <article class="card stat"><div class="stat-top"><span>Maintenance cost</span></div><strong>${fmtMoney(r.totalMaintenanceCost)}</strong></article>
-                <article class="card stat"><div class="stat-top"><span>Expenses</span></div><strong>${fmtMoney(r.totalExpenses)}</strong></article>
-            </section>`);
+                <article class="card stat"><div class="stat-top"><span>Total deliveries</span></div><strong>${r.totalDeliveries ?? 0}</strong><div class="stat-sub">Scheduled in this range</div></article>
+                <article class="card stat"><div class="stat-top"><span>Fuel cost</span></div><strong>${money(r.fuelCost)}</strong><div class="stat-sub">${Number(r.fuelLitres || 0).toLocaleString("en-US")} litres</div></article>
+                <article class="card stat"><div class="stat-top"><span>Maintenance cost</span></div><strong>${money(r.maintenanceCost)}</strong><div class="stat-sub">${r.maintenanceJobs ?? 0} jobs</div></article>
+                <article class="card stat"><div class="stat-top"><span>Other expenses</span></div><strong>${money(r.otherExpenseCost)}</strong><div class="stat-sub">Tolls, allowances, washing</div></article>
+                <article class="card stat" style="grid-column:1/-1"><div class="stat-top"><span>Grand total</span></div><strong>${money(r.grandTotal)}</strong><div class="stat-sub">Fuel + maintenance + expenses</div></article>
+            </section>
+            <article class="card">
+                <div class="card-head"><div><h3>Vehicles</h3><p>Deliveries, utilization and cost per vehicle</p></div></div>
+                <div class="table-scroll"><table class="data-table">
+                    <thead><tr><th>Vehicle</th><th>Status</th><th>Deliveries</th><th>Utilization</th><th>Fuel</th><th>Maintenance</th><th>Total</th></tr></thead>
+                    <tbody>${utilization}</tbody>
+                </table></div>
+            </article>
+            <article class="card">
+                <div class="card-head"><div><h3>Drivers</h3><p>Workload, punctuality and open issues</p></div></div>
+                <div class="table-scroll"><table class="data-table">
+                    <thead><tr><th>Driver</th><th>Assigned</th><th>Completed</th><th>Failed</th><th>On time</th><th>Open issues</th></tr></thead>
+                    <tbody>${drivers}</tbody>
+                </table></div>
+            </article>
+            <article class="card">
+                <div class="card-head"><div><h3>Fuel</h3><p>Refuels and cost per vehicle</p></div></div>
+                <div class="table-scroll"><table class="data-table">
+                    <thead><tr><th>Vehicle</th><th>Refuels</th><th>Litres</th><th>Cost</th><th>Average price</th></tr></thead>
+                    <tbody>${fuel}</tbody>
+                </table></div>
+            </article>
+            <article class="card">
+                <div class="card-head"><div><h3>Maintenance</h3><p>Jobs and cost by type</p></div></div>
+                <div class="table-scroll"><table class="data-table">
+                    <thead><tr><th>Type</th><th>Jobs</th><th>Cost</th></tr></thead>
+                    <tbody>${byType}</tbody>
+                </table></div>
+            </article>`);
     }
 
 
