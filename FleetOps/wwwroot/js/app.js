@@ -1189,11 +1189,12 @@
             <td>${esc(a.driverName || a.driverId)}</td>
             <td>${esc(a.vehiclePlateNumber || a.vehicleId)}</td>
             <td><span class="status ${statusClass(a.status)}">${esc(a.status)}</span></td>
+            <td>${esc(a.reason || "—")}</td>
             <td><div class="row-actions">
                 <button class="btn sm" data-edit="${a.assignmentId}">Reassign</button>
                 <button class="btn sm" data-del="${a.assignmentId}">Delete</button>
             </div></td>
-        </tr>`).join("") : `<tr><td colspan="6" class="empty-state">No assignments found.</td></tr>`;
+        </tr>`).join("") : `<tr><td colspan="7" class="empty-state">No assignments found.</td></tr>`;
 
         renderShell("/assignments", "Cargo loading", "Delivery operations", `
             <section class="page-head">
@@ -1201,7 +1202,7 @@
                 <div class="actions"><button class="btn primary" id="btn-add-asg"><i data-lucide="plus"></i>New assignment</button></div>
             </section>
             <article class="card"><div class="table-scroll"><table class="data-table">
-                <thead><tr><th>ID</th><th>Delivery</th><th>Driver</th><th>Vehicle</th><th>Status</th><th></th></tr></thead>
+                <thead><tr><th>ID</th><th>Delivery</th><th>Driver</th><th>Vehicle</th><th>Status</th><th>Reason</th><th></th></tr></thead>
                 <tbody>${rows}</tbody>
             </table></div></article>`);
 
@@ -1212,14 +1213,15 @@
                     ${a ? "" : `<div class="spa-field"><label>Delivery</label><select name="deliveryId" required>${deliveries.map(d => `<option value="${d.deliveryId}">#${d.deliveryId} · ${esc(d.deliveryAddress)}</option>`).join("")}</select></div>`}
                     <div class="spa-field"><label>Vehicle</label><select name="vehicleId" required>${vehicles.map(v => `<option value="${v.vehicleId}" ${a?.vehicleId == v.vehicleId ? "selected" : ""}>${esc(v.plateNumber)} (${esc(v.status)})</option>`).join("")}</select></div>
                     <div class="spa-field"><label>Driver</label><select name="driverId" required>${drivers.map(d => `<option value="${d.driverId}" ${a?.driverId == d.driverId ? "selected" : ""}>${esc(d.fullName)}</option>`).join("")}</select></div>
+                    <div class="spa-field"><label>Reason</label><input name="reason" maxlength="300" value="${esc(a?.reason || "")}" placeholder="Why this vehicle and driver?" /></div>
                     <button class="btn primary full" type="submit">${a ? "Save" : "Assign"}</button>
                 </form>`, (m) => {
                 m.querySelector("#asg-form").onsubmit = async (e) => {
                     e.preventDefault();
                     const f = Object.fromEntries(new FormData(e.target).entries());
                     const payload = a
-                        ? { vehicleId: Number(f.vehicleId), driverId: Number(f.driverId) }
-                        : { deliveryId: Number(f.deliveryId), vehicleId: Number(f.vehicleId), driverId: Number(f.driverId) };
+                        ? { vehicleId: Number(f.vehicleId), driverId: Number(f.driverId), reason: f.reason || null }
+                        : { deliveryId: Number(f.deliveryId), vehicleId: Number(f.vehicleId), driverId: Number(f.driverId), reason: f.reason || null };
                     try {
                         await api(a ? `/api/assignments/${a.assignmentId}` : "/api/assignments", { method: a ? "PUT" : "POST", body: JSON.stringify(payload) });
                         closeModal();
@@ -1234,10 +1236,25 @@
         document.getElementById("btn-add-asg").onclick = () => openAsgModal();
         document.querySelectorAll("[data-edit]").forEach(b => b.onclick = () => openAsgModal(list.find(x => x.assignmentId == b.dataset.edit)));
         document.querySelectorAll("[data-del]").forEach(b => b.onclick = () => {
-            confirmModal("Delete assignment", "Are you sure you want to delete this assignment?", "Delete", async () => {
-                await api(`/api/assignments/${b.dataset.del}`, { method: "DELETE" });
-                setFlash("ok", "Assignment deleted.");
-                pageAssignments();
+            openModal("Cancel assignment", `
+                <div id="unasg-err"></div>
+                <form id="unasg-form" class="spa-form">
+                    <div class="spa-field"><label>Reason</label><input name="reason" maxlength="300" placeholder="Why is this assignment being cancelled?" required /></div>
+                    <p class="muted" style="font-size:13px">The delivery goes back to Pending and the vehicle and driver are freed.</p>
+                    <button class="btn primary full" type="submit">Cancel assignment</button>
+                </form>`, (m) => {
+                m.querySelector("#unasg-form").onsubmit = async (e) => {
+                    e.preventDefault();
+                    const reason = new FormData(e.target).get("reason");
+                    try {
+                        await api(`/api/assignments/${b.dataset.del}?reason=${encodeURIComponent(reason)}`, { method: "DELETE" });
+                        closeModal();
+                        setFlash("ok", "Assignment cancelled.");
+                        pageAssignments();
+                    } catch (err) {
+                        m.querySelector("#unasg-err").innerHTML = `<div class="alert err">${esc(err.message)}</div>`;
+                    }
+                };
             });
         });
     }
@@ -1751,7 +1768,7 @@
         document.querySelectorAll("[data-cdet]").forEach(b => b.onclick = async () => {
             const det = await api(`/api/customer/deliveries/${b.dataset.cdet}`);
             const itemRows = (det.items || []).map(i => `<tr><td>${esc(i.name)}</td><td>${i.quantity}</td><td>${i.weightKg} kg</td></tr>`).join("") || `<tr><td colspan="3" class="empty-state">No items</td></tr>`;
-            const histRows = (det.history || []).map(h => `<tr><td><span class="status ${statusClass(h.status)}">${esc(h.status)}</span></td><td>${fmtDate(h.at)}</td></tr>`).join("") || `<tr><td colspan="2" class="empty-state">No history</td></tr>`;
+            const histRows = (det.history || []).map(h => `<tr><td><span class="status ${statusClass(h.status)}">${esc(h.status)}</span></td><td>${fmtDate(h.at)}</td><td>${esc(h.notes || "—")}</td></tr>`).join("") || `<tr><td colspan="3" class="empty-state">No history</td></tr>`;
             openModal(`Delivery ${det.delivery.number}`, `
                 <dl class="kv" style="margin-bottom:16px">
                     <div><dt>Status</dt><dd><span class="status ${statusClass(det.delivery.status)}">${esc(det.delivery.status)}</span></dd></div>
@@ -1764,7 +1781,7 @@
                 <h4 style="margin-bottom:8px">Items</h4>
                 <div class="table-scroll" style="margin-bottom:16px"><table class="data-table"><thead><tr><th>Item</th><th>Qty</th><th>Weight</th></tr></thead><tbody>${itemRows}</tbody></table></div>
                 <h4 style="margin-bottom:8px">Status history</h4>
-                <div class="table-scroll"><table class="data-table"><thead><tr><th>Status</th><th>At</th></tr></thead><tbody>${histRows}</tbody></table></div>
+                <div class="table-scroll"><table class="data-table"><thead><tr><th>Status</th><th>At</th><th>Notes</th></tr></thead><tbody>${histRows}</tbody></table></div>
             `);
         });
 
@@ -2223,6 +2240,7 @@
         renderShell("/payments", "Payments", "Cost & care", `<div class="card">Loading payments...</div>`);
         const [list, deliveries] = await Promise.all([api("/api/payments"), api("/api/deliveries")]);
         const isAdmin = hasRole("Admin");
+        const deliveryOf = (p) => deliveries.find(d => d.deliveryId === p.deliveryId);
         const rows = list.length ? list.map(p => `<tr>
             <td>#${p.paymentId}</td>
             <td>#${p.deliveryId}</td>
@@ -2233,7 +2251,7 @@
             <td>${fmtDate(p.paymentDate)}</td>
             <td><div class="row-actions">
                 <button class="btn sm" data-pview="${p.paymentId}">View</button>
-                ${isAdmin ? `<button class="btn sm" data-pedit="${p.paymentId}">Edit</button><button class="btn sm" data-pdel="${p.paymentId}">Delete</button>` : ""}
+                ${isAdmin ? `<button class="btn sm" data-pedit="${p.paymentId}">Edit</button>${deliveryOf(p)?.status === "Pending" ? `<button class="btn sm" data-pdel="${p.paymentId}">Delete</button>` : ""}` : ""}
             </div></td>
         </tr>`).join("") : `<tr><td colspan="8" class="empty-state">No payment records found.</td></tr>`;
 

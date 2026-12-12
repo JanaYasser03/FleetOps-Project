@@ -34,4 +34,9 @@ public class DeliveryAssignment
     public DateTime? CompletedAt { get; set; }
 
     public AssignmentStatus Status { get; set; }
+
+    /// <summary>Why the assignment was created, changed or cancelled (free note, max 300 characters).</summary>
+    [StringLength(300)]
+    [Display(Name = "Reason")]
+    public string? Reason { get; set; }
 }

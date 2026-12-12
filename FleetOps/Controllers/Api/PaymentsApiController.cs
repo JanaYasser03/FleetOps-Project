@@ -3,6 +3,7 @@ using FleetOps.Dtos.Request;
 using FleetOps.Dtos.Response;
 using FleetOps.Models;
 using FleetOps.Security;
+using FleetOps.Services.Deliveries;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
@@ -95,6 +96,11 @@ public class PaymentsApiController : ControllerBase
         };
 
         _db.Payments.Add(payment);
+
+        var delivery = await _db.Deliveries.FirstAsync(d => d.DeliveryId == input.DeliveryId);
+        DeliveryTimeline.Note(_db, delivery, payment.RecordedByUserId,
+            $"Payment recorded: {payment.Amount:0.##} EGP by {payment.Method} ({payment.Status}).");
+
         await _db.SaveChangesAsync();
 
         var created = await _db.Payments.AsNoTracking()
@@ -121,6 +127,8 @@ public class PaymentsApiController : ControllerBase
 
         if (!ModelState.IsValid) return ValidationProblem(ModelState);
 
+        var before = $"{payment.Amount:0.##} EGP by {payment.Method} ({payment.Status})";
+
         payment.DeliveryId = input.DeliveryId;
         payment.Amount = input.Amount;
         payment.Method = input.Method;
@@ -129,19 +137,41 @@ public class PaymentsApiController : ControllerBase
         payment.TransactionReference = input.TransactionReference?.Trim();
         payment.Notes = input.Notes?.Trim();
 
+        var delivery = await _db.Deliveries.FirstAsync(d => d.DeliveryId == payment.DeliveryId);
+        DeliveryTimeline.Note(_db, delivery, User.FindFirstValue(ClaimTypes.NameIdentifier)!,
+            $"Payment changed from {before} to {payment.Amount:0.##} EGP by {payment.Method} ({payment.Status}).");
+
         await _db.SaveChangesAsync();
         return NoContent();
     }
 
-    /// <summary>Delete a payment record (Admin only).</summary>
+    /// <summary>
+    /// Delete a payment record (Admin only). A payment can only be removed while its delivery is
+    /// still Pending: deleting the payment of a confirmed, assigned or delivered order would leave
+    /// that order without the payment that confirms it.
+    /// </summary>
     [HttpDelete("{id:int}")]
     [Authorize(Roles = FleetRoles.Admin)]
     [ProducesResponseType(StatusCodes.Status204NoContent)]
     [ProducesResponseType(StatusCodes.Status404NotFound)]
+    [ProducesResponseType(StatusCodes.Status409Conflict)]
     public async Task<IActionResult> Delete(int id)
     {
         var payment = await _db.Payments.FindAsync(id);
         if (payment is null) return NotFound();
+
+        var delivery = await _db.Deliveries.FirstOrDefaultAsync(d => d.DeliveryId == payment.DeliveryId);
+        if (delivery is null) return NotFound();
+
+        if (delivery.Status != DeliveryStatus.Pending)
+        {
+            return Conflict(new { message =
+                $"This payment belongs to a delivery that is already {delivery.Status}. It cannot be deleted, because the delivery " +
+                "would be left without the payment that confirms it. Cancel the delivery first, or change the payment instead of deleting it." });
+        }
+
+        DeliveryTimeline.Note(_db, delivery, User.FindFirstValue(ClaimTypes.NameIdentifier)!,
+            $"Payment deleted: {payment.Amount:0.##} EGP by {payment.Method} ({payment.Status}).");
 
         _db.Payments.Remove(payment);
         await _db.SaveChangesAsync();

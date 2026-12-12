@@ -142,7 +142,7 @@ public class CustomerPortalApiController : ControllerBase
             Vehicle = active?.Vehicle?.PlateNumber,
             Items = d.Items.Select(i => new ItemResponse { Name = i.ItemName, Quantity = i.Quantity, WeightKg = i.UnitWeight * i.Quantity }).ToList(),
             History = d.StatusHistory.OrderBy(h => h.ChangedAt)
-                .Select(h => new HistoryResponse { Status = h.NewStatus.ToString(), At = h.ChangedAt }).ToList()
+                .Select(h => new HistoryResponse { Status = h.NewStatus.ToString(), At = h.ChangedAt, Notes = h.Notes }).ToList()
         });
     }
 
@@ -182,7 +182,7 @@ public class CustomerPortalApiController : ControllerBase
     [ProducesResponseType(StatusCodes.Status409Conflict)]
     public async Task<IActionResult> UpdatePendingDelivery(int id, RequestDeliveryViewModel model)
     {
-        var (customer, _) = await GetCustomerAsync();
+        var (customer, userId) = await GetCustomerAsync();
         if (customer == null) return NotLinked();
 
         var delivery = await _db.Deliveries
@@ -200,6 +200,9 @@ public class CustomerPortalApiController : ControllerBase
             return Conflict(new { message = "This delivery is already paid, so it can no longer be changed. Ask the office to change it for you." });
 
         if (!ModelState.IsValid) return ValidationProblem(ModelState);
+
+        var oldPrice = delivery.TotalPrice;
+        var oldGovernorate = delivery.Governorate;
 
         delivery.PickupAddress = model.PickupAddress.Trim();
         delivery.DeliveryAddress = model.DeliveryAddress.Trim();
@@ -233,6 +236,12 @@ public class CustomerPortalApiController : ControllerBase
                 Quantity = model.Quantity,
                 UnitWeight = unitWeight
             });
+        }
+
+        if (oldPrice != delivery.TotalPrice || !string.Equals(oldGovernorate, delivery.Governorate, StringComparison.OrdinalIgnoreCase))
+        {
+            DeliveryTimeline.Note(_db, delivery, userId ?? string.Empty,
+                $"Price changed from {oldPrice:0.##} EGP ({oldGovernorate}) to {delivery.TotalPrice:0.##} EGP ({delivery.Governorate}).");
         }
 
         await _db.SaveChangesAsync();

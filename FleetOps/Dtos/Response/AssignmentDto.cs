@@ -16,4 +16,5 @@ public class AssignmentDto
     public DateTime? StartedAt { get; set; }
     public DateTime? CompletedAt { get; set; }
     public AssignmentStatus Status { get; set; }
+    public string? Reason { get; set; }
 }

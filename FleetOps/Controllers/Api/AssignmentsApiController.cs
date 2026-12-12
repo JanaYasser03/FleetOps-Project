@@ -98,6 +98,14 @@ public class AssignmentsApiController : ControllerBase
             .OrderByDescending(a => a.AssignmentId)
             .FirstAsync();
 
+        created.Reason = string.IsNullOrWhiteSpace(input.Reason) ? null : input.Reason.Trim();
+
+        var delivery = await _context.Deliveries.FirstAsync(d => d.DeliveryId == created.DeliveryId);
+        DeliveryTimeline.Note(_context, delivery, _userManager.GetUserId(User)!,
+            $"Assigned {created.Vehicle?.PlateNumber ?? "vehicle"} to {created.Driver?.FullName ?? "driver"}" +
+            (string.IsNullOrWhiteSpace(input.Reason) ? "." : $": {input.Reason.Trim()}"));
+        await _context.SaveChangesAsync();
+
         return CreatedAtAction(nameof(Get), new { id = created.AssignmentId }, ToDto(created));
     }
 
@@ -105,6 +113,8 @@ public class AssignmentsApiController : ControllerBase
     public async Task<IActionResult> Update(int id, UpdateAssignmentDto input)
     {
         var assignment = await _context.DeliveryAssignments
+            .Include(a => a.Vehicle)
+            .Include(a => a.Driver)
             .FirstOrDefaultAsync(a => a.AssignmentId == id);
 
         if (assignment == null) return NotFound();
@@ -140,8 +150,21 @@ public class AssignmentsApiController : ControllerBase
 
         if (!ModelState.IsValid) return ValidationProblem(ModelState);
 
+        var previous = $"{assignment.Vehicle?.PlateNumber ?? "?"} / {assignment.Driver?.FullName ?? "?"}";
+
         assignment.VehicleId = input.VehicleId;
         assignment.DriverId = input.DriverId;
+        assignment.Reason = string.IsNullOrWhiteSpace(input.Reason) ? null : input.Reason.Trim();
+
+        var nextVehicle = await _context.Vehicles.Where(v => v.VehicleId == input.VehicleId)
+            .Select(v => v.PlateNumber).FirstOrDefaultAsync() ?? $"vehicle {input.VehicleId}";
+        var nextDriver = await _context.Drivers.Where(d => d.DriverId == input.DriverId)
+            .Select(d => d.FullName).FirstOrDefaultAsync() ?? $"driver {input.DriverId}";
+
+        var delivery = await _context.Deliveries.FirstAsync(d => d.DeliveryId == assignment.DeliveryId);
+        DeliveryTimeline.Note(_context, delivery, _userManager.GetUserId(User)!,
+            $"Assignment changed from {previous} to {nextVehicle} / {nextDriver}" +
+            (assignment.Reason is null ? "." : $": {assignment.Reason}"));
 
         await _context.SaveChangesAsync();
 
@@ -149,7 +172,7 @@ public class AssignmentsApiController : ControllerBase
     }
 
     [HttpDelete("{id:int}")]
-    public async Task<IActionResult> Delete(int id)
+    public async Task<IActionResult> Delete(int id, [FromQuery] string? reason = null)
     {
         var assignment = await _context.DeliveryAssignments
             .FirstOrDefaultAsync(a => a.AssignmentId == id);
@@ -168,8 +191,13 @@ public class AssignmentsApiController : ControllerBase
 
         var userId = _userManager.GetUserId(User)!;
 
+        if (string.IsNullOrWhiteSpace(reason))
+            return BadRequest(new { message = "Please give the reason for cancelling the assignment." });
+
+        assignment.Reason = reason.Trim();
+
         var error = await _deliveries.ChangeStatusAsync(
-            assignment.DeliveryId, DeliveryStatus.Pending, userId, "Assignment cancelled from the API");
+            assignment.DeliveryId, DeliveryStatus.Pending, userId, $"Assignment cancelled: {assignment.Reason}");
 
         if (error != null)
         {
@@ -193,6 +221,7 @@ public class AssignmentsApiController : ControllerBase
         AssignedAt = assignment.AssignedAt,
         StartedAt = assignment.StartedAt,
         CompletedAt = assignment.CompletedAt,
-        Status = assignment.Status
+        Status = assignment.Status,
+        Reason = assignment.Reason
     };
 }
