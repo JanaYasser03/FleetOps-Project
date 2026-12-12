@@ -1,9 +1,5 @@
 namespace FleetOps.Services.Recommendation;
 
-/// <summary>
-/// PROPOSED values only: the team has not agreed the ranking criteria and weights yet.
-/// Change the numbers here and nowhere else.
-/// </summary>
 public static class RecommendationSettings
 {
     /// <summary>How much "how well the vehicle size fits the delivery" counts (0 to 1).</summary>

@@ -48,7 +48,6 @@ public enum ShiftStatus
 }
 
 // ---------- Delivery feature ----------
-// The ERD names the Status / Priority columns but does not list their values. The values below are proposed and must be confirmed with the team.
 
 public enum DeliveryStatus
 {

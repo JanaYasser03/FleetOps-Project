@@ -50,9 +50,6 @@ public class RecommendationService : IRecommendationService
 
         result.Vehicles = VehicleScorer.Rank(inputs, delivery.RequiredCapacity);
 
-        // TODO (waiting for the team):
-        //  - maintenance check from MaintenanceRecord (Menna's work is not in main yet)
-        //  - fuel cost from FuelRecord (same)
         return result;
     }
 }

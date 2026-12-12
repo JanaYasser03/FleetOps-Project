@@ -7,7 +7,6 @@ namespace FleetOps.Services.Deliveries;
 
 public class DeliveryService : IDeliveryService
 {
-    // A delivery occupies [ScheduledDate, ScheduledDate + this many hours). Placeholder until the team agrees.
     public const int DefaultDurationHours = 4;
 
     /// <summary>Shown whenever staff try to prepare a delivery the customer has not paid for.</summary>
