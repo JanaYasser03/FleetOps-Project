@@ -15,6 +15,7 @@ public class DriverComplaintConfiguration : IEntityTypeConfiguration<DriverCompl
         builder.Property(x => x.Severity).HasConversion<string>().HasMaxLength(30).IsRequired();
         builder.Property(x => x.Status).HasConversion<string>().HasMaxLength(30).IsRequired();
         builder.Property(x => x.Description).IsRequired().HasMaxLength(1000);
+        builder.Property(x => x.ResolutionNotes).HasMaxLength(1000);
         builder.Property(x => x.CreatedAt).HasColumnType("datetime2").HasDefaultValueSql("SYSUTCDATETIME()");
 
         builder.HasOne(x => x.Driver).WithMany()

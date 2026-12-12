@@ -6,5 +6,5 @@ public interface IComplaintService
 {
     Task<List<DriverComplaint>> GetFilteredAsync(ComplaintStatus? status, int? vehicleId, int? driverId);
     Task<DriverComplaint?> GetByIdAsync(int id);
-    Task<bool> SetStatusAsync(int id, ComplaintStatus status);
+    Task<bool> SetStatusAsync(int id, ComplaintStatus status, string? resolutionNotes = null);
 }

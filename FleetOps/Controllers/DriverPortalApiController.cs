@@ -80,7 +80,13 @@ public class DriverPortalApiController : ControllerBase
         if (driver == null) return NotLinked();
 
         var list = await _portal.GetMyDeliveriesAsync(driver.DriverId);
-        return Ok(list.Select(a => DriverDeliveryResponse.From(a.Delivery!)).ToList());
+        return Ok(list.Select(a =>
+        {
+            var dto = DriverDeliveryResponse.From(a.Delivery!);
+            dto.VehicleId = a.VehicleId;
+            dto.VehiclePlate = a.Vehicle?.PlateNumber;
+            return dto;
+        }).ToList());
     }
 
     /// <summary>My recent and upcoming shifts.</summary>
