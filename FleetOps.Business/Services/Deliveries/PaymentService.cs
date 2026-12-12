@@ -39,8 +39,10 @@ public class PaymentService : IPaymentService
 
     public async Task<bool> HasLivePaymentAsync(int deliveryId)
         => await _db.Payments.AnyAsync(p =>
-            p.DeliveryId == deliveryId &&
-            (p.Status == PaymentStatus.Paid || p.Status == PaymentStatus.Pending));
+            p.DeliveryId == deliveryId
+            && (p.Status == PaymentStatus.Paid || p.Status == PaymentStatus.Pending)
+            // The payment of a cancelled delivery is no longer live: it is waiting to be refunded.
+            && p.Delivery!.Status != DeliveryStatus.Cancelled);
 
     public async Task<Payment> CreateAsync(Payment payment)
     {
@@ -90,7 +92,9 @@ public class PaymentService : IPaymentService
         var delivery = await _db.Deliveries.FirstOrDefaultAsync(d => d.DeliveryId == payment.DeliveryId);
         if (delivery is null) return (false, null);
 
-        if (delivery.Status != DeliveryStatus.Pending)
+        // Pending: the delivery has not been confirmed yet. Cancelled: nothing will be delivered, so the
+        // payment record can go once the money has been handed back.
+        if (delivery.Status != DeliveryStatus.Pending && delivery.Status != DeliveryStatus.Cancelled)
         {
             return (true,
                 $"This payment belongs to a delivery that is already {delivery.Status}. It cannot be deleted, because the delivery " +

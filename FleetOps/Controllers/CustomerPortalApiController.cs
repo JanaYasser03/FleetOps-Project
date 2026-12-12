@@ -181,20 +181,33 @@ public class CustomerPortalApiController : ControllerBase
     }
 
     /// <summary>Deletes a customer's Pending delivery.</summary>
-    [HttpDelete("deliveries/{id:int}")]
-    [ProducesResponseType(StatusCodes.Status204NoContent)]
+    /// <summary>
+    /// Cancels one of the customer's own deliveries while it is still Pending. Allowed whether or not
+    /// the delivery is paid, because a customer request is paid the moment it is created; the paid
+    /// amount comes back as RefundAmount so the customer and the office know what has to be refunded.
+    /// </summary>
+    [HttpPost("deliveries/{id:int}/cancel")]
+    [ProducesResponseType(StatusCodes.Status200OK)]
     [ProducesResponseType(StatusCodes.Status404NotFound)]
     [ProducesResponseType(StatusCodes.Status409Conflict)]
-    public async Task<IActionResult> DeletePendingDelivery(int id)
+    public async Task<IActionResult> CancelDelivery(int id)
     {
-        var (customer, _) = await GetCustomerAsync();
+        var (customer, userId) = await GetCustomerAsync();
         if (customer == null) return NotLinked();
 
-        var (found, conflictMessage) = await _portal.DeletePendingDeliveryAsync(customer.CustomerId, id);
+        var (found, conflictMessage, refund) = await _portal.CancelPendingDeliveryAsync(
+            customer.CustomerId, id, userId ?? string.Empty);
+
         if (!found) return NotFound();
         if (conflictMessage != null) return Conflict(new { message = conflictMessage });
 
-        return NoContent();
+        return Ok(new
+        {
+            message = refund > 0
+                ? $"Delivery cancelled. {refund:0.##} EGP will be refunded by the office."
+                : "Delivery cancelled.",
+            refundAmount = refund
+        });
     }
 
     /// <summary>Lists all payments belonging to the logged-in customer.</summary>

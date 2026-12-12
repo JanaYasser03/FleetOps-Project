@@ -56,7 +56,13 @@ public interface ICustomerPortalService
     Task<(bool Found, string? ConflictMessage, string? GovernorateError, Delivery? Updated)> UpdatePendingDeliveryAsync(
         int customerId, int deliveryId, RequestDeliveryViewModel model, string userId);
 
-    Task<(bool Found, string? ConflictMessage)> DeletePendingDeliveryAsync(int customerId, int deliveryId);
+    /// <summary>
+    /// Cancels a customer's own delivery while it is still Pending. Works whether or not the delivery
+    /// has been paid, because a customer request is paid the moment it is created. Returns the amount
+    /// that has to be refunded by hand (there is no online payment gateway).
+    /// </summary>
+    Task<(bool Found, string? ConflictMessage, decimal RefundAmount)> CancelPendingDeliveryAsync(
+        int customerId, int deliveryId, string userId);
 
     Task<Payment?> GetLatestPaymentForDeliveryAsync(int deliveryId);
 }
@@ -396,9 +402,12 @@ public class CustomerPortalService : ICustomerPortalService
         var ids = deliveryIds.ToList();
         if (ids.Count == 0) return new HashSet<int>();
 
+        // A cancelled delivery is not a paid delivery any more: the money is waiting to be refunded,
+        // so it must not show up as paid on the customer's rows.
         var paidIds = await _db.Payments.AsNoTracking()
             .Where(p => ids.Contains(p.DeliveryId)
-                     && (p.Status == PaymentStatus.Paid || p.Status == PaymentStatus.Pending))
+                     && (p.Status == PaymentStatus.Paid || p.Status == PaymentStatus.Pending)
+                     && p.Delivery!.Status != DeliveryStatus.Cancelled)
             .Select(p => p.DeliveryId)
             .Distinct()
             .ToListAsync();
@@ -467,27 +476,34 @@ public class CustomerPortalService : ICustomerPortalService
         return (true, null, null, delivery);
     }
 
-    public async Task<(bool Found, string? ConflictMessage)> DeletePendingDeliveryAsync(int customerId, int deliveryId)
+    public async Task<(bool Found, string? ConflictMessage, decimal RefundAmount)> CancelPendingDeliveryAsync(
+        int customerId, int deliveryId, string userId)
     {
         var delivery = await _db.Deliveries
-            .Include(d => d.Items)
-            .Include(d => d.StatusHistory)
             .FirstOrDefaultAsync(d => d.DeliveryId == deliveryId && d.CustomerId == customerId);
 
-        if (delivery == null) return (false, null);
+        if (delivery == null) return (false, null, 0m);
+
         if (delivery.Status != DeliveryStatus.Pending)
-            return (true, "Only pending deliveries can be deleted.");
+        {
+            return (true,
+                $"This delivery is already {delivery.Status}, so it can no longer be cancelled. Please call the office.", 0m);
+        }
 
-        var payments = await _db.Payments.Where(p => p.DeliveryId == deliveryId).ToListAsync();
-        if (payments.Any(p => p.Status == PaymentStatus.Paid || p.Status == PaymentStatus.Pending))
-            return (true, "This delivery is already paid, so it cannot be deleted. Ask the office for a refund.");
+        // A customer request is paid as soon as it is created, so the refund has to be reported
+        // rather than processed: there is no online gateway to send the money back.
+        var refund = await _db.Payments
+            .Where(p => p.DeliveryId == deliveryId && p.Status == PaymentStatus.Paid)
+            .SumAsync(p => (decimal?)p.Amount) ?? 0m;
 
-        _db.Payments.RemoveRange(payments);
-        _db.DeliveryItems.RemoveRange(delivery.Items);
-        _db.DeliveryStatusHistories.RemoveRange(delivery.StatusHistory);
-        _db.Deliveries.Remove(delivery);
-        await _db.SaveChangesAsync();
-        return (true, null);
+        var note = refund > 0
+            ? $"Cancelled by customer. Refund needed: {refund:0.##} EGP (paid online, refund by hand, no gateway)."
+            : "Cancelled by customer.";
+
+        var error = await _deliveries.CancelAsync(deliveryId, userId, note);
+        if (error != null) return (true, error, 0m);
+
+        return (true, null, refund);
     }
 
     public async Task<Payment?> GetLatestPaymentForDeliveryAsync(int deliveryId)

@@ -320,7 +320,11 @@ public class DeliveryService : IDeliveryService
     }
 
     public Task<bool> IsPaidAsync(int deliveryId)
-        => _db.Payments.AnyAsync(p => p.DeliveryId == deliveryId && p.Status == PaymentStatus.Paid);
+        => _db.Payments.AnyAsync(p =>
+            p.DeliveryId == deliveryId
+            && p.Status == PaymentStatus.Paid
+            // A cancelled delivery is never "paid": the money is owed back, not earned.
+            && p.Delivery!.Status != DeliveryStatus.Cancelled);
 
     public List<DeliveryStatus> GetAllowedNextStatuses(DeliveryStatus current)
     {
