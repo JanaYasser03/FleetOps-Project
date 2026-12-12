@@ -233,6 +233,68 @@ public class IdentitySeeder
     }
 
     /// <summary>
+    /// Demo Fleet Manager and Dispatcher logins, so every role can be shown without creating an
+    /// account by hand first. Like the Admin account they are usable straight away (no forced
+    /// password change), and they are only created when the email is not taken yet, so starting the
+    /// app again never duplicates or resets them.
+    /// </summary>
+    public static async Task SeedStaffAccountsAsync(
+        UserManager<ApplicationUser> userManager,
+        ILogger logger)
+    {
+        var accounts = new[]
+        {
+            (Email: "fleetmanager@fleetops.local", FullName: "Demo Fleet Manager",
+                Role: FleetRoles.FleetManager, Password: "FleetManager123!"),
+            (Email: "dispatcher@fleetops.local", FullName: "Demo Dispatcher",
+                Role: FleetRoles.Dispatcher, Password: "Dispatcher123!")
+        };
+
+        foreach (var account in accounts)
+        {
+            var user = await userManager.FindByEmailAsync(account.Email);
+
+            if (user == null)
+            {
+                user = new ApplicationUser
+                {
+                    UserName = account.Email,
+                    Email = account.Email,
+                    EmailConfirmed = true,
+                    FullName = account.FullName,
+                    IsActive = true,
+                    AccountType = AccountType.Staff
+                };
+
+                var created = await userManager.CreateAsync(user, account.Password);
+
+                if (!created.Succeeded)
+                {
+                    logger.LogError(
+                        "Could not create the demo {Role} account {Email}: {Errors}",
+                        account.Role, account.Email,
+                        string.Join(", ", created.Errors.Select(e => e.Description)));
+
+                    continue;
+                }
+            }
+
+            if (!await userManager.IsInRoleAsync(user, account.Role))
+            {
+                var roleResult = await userManager.AddToRoleAsync(user, account.Role);
+
+                if (!roleResult.Succeeded)
+                {
+                    logger.LogError(
+                        "Could not add {Email} to the {Role} role: {Errors}",
+                        account.Email, account.Role,
+                        string.Join(", ", roleResult.Errors.Select(e => e.Description)));
+                }
+            }
+        }
+    }
+
+    /// <summary>
     /// AccountType is stored next to the Identity role. Accounts made before Register set it
     /// are left on the default (Staff) even though they are Customers, so fix them here.
     /// Idempotent: it only writes rows that are wrong.

@@ -119,6 +119,10 @@ using (var scope = app.Services.CreateScope())
     {
         await IdentitySeeder.SeedAccountTypesAsync(userManager, db, app.Logger);
 
+        // Demo Fleet Manager and Dispatcher logins, so every role can be signed in as on a fresh
+        // database. Only created when the email does not exist yet.
+        await IdentitySeeder.SeedStaffAccountsAsync(userManager, app.Logger);
+
         // Demo data for the presentation, in Development only: vehicles, drivers, customers,
         // deliveries in every status, payments, fuel, maintenance, expenses and complaints.
         // It only fills what is missing, so starting the app again does not duplicate anything.
