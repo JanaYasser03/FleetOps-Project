@@ -5,7 +5,9 @@ namespace FleetOps.Services.Deliveries;
 public interface IDeliveryService
 {
     Task<List<Delivery>> GetAllAsync(string? search, DeliveryStatus? status, bool delayedOnly = false);
+    Task<List<Delivery>> GetFilteredAsync(string? search, DeliveryStatus? status, int? customerId);
     Task<Delivery?> GetByIdAsync(int id);
+    Task<bool> CustomerExistsAsync(int customerId);
     Task<List<Customer>> GetCustomersAsync();
 
     /// Creates a Pending delivery with its items and writes the first history row. Returns the new id.

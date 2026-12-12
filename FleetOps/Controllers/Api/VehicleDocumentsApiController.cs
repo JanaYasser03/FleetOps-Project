@@ -1,11 +1,9 @@
-using FleetOps.Data;
 using FleetOps.Dtos.Request;
 using FleetOps.Dtos.Response;
 using FleetOps.Models;
 using FleetOps.Services.Fleet;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
-using Microsoft.EntityFrameworkCore;
 
 namespace FleetOps.Controllers.Api;
 
@@ -14,12 +12,10 @@ namespace FleetOps.Controllers.Api;
 [Authorize(Roles = "Admin,FleetManager")]
 public class VehicleDocumentsApiController : ControllerBase
 {
-    private readonly ApplicationDbContext _context;
     private readonly IVehicleDocumentService _documents;
 
-    public VehicleDocumentsApiController(ApplicationDbContext context, IVehicleDocumentService documents)
+    public VehicleDocumentsApiController(IVehicleDocumentService documents)
     {
-        _context = context;
         _documents = documents;
     }
 
@@ -27,40 +23,14 @@ public class VehicleDocumentsApiController : ControllerBase
     public async Task<ActionResult<List<VehicleDocumentDto>>> GetAll(
         int? vehicleId, DocumentType? type, int? expiringInDays)
     {
-        var query = _context.VehicleDocuments
-            .Include(d => d.Vehicle)
-            .AsQueryable();
-
-        if (vehicleId.HasValue)
-        {
-            query = query.Where(d => d.VehicleId == vehicleId.Value);
-        }
-
-        if (type.HasValue)
-        {
-            query = query.Where(d => d.DocumentType == type.Value);
-        }
-
-        if (expiringInDays.HasValue)
-        {
-            var limit = DateOnly.FromDateTime(DateTime.Today.AddDays(expiringInDays.Value));
-            query = query.Where(d => d.ExpiryDate <= limit);
-        }
-
-        var documents = await query
-            .OrderBy(d => d.ExpiryDate)
-            .ToListAsync();
-
+        var documents = await _documents.GetFilteredAsync(vehicleId, type, expiringInDays);
         return documents.Select(ToDto).ToList();
     }
 
     [HttpGet("{id:int}")]
     public async Task<ActionResult<VehicleDocumentDto>> Get(int id)
     {
-        var document = await _context.VehicleDocuments
-            .Include(d => d.Vehicle)
-            .FirstOrDefaultAsync(d => d.DocumentId == id);
-
+        var document = await _documents.GetByIdAsync(id);
         if (document == null) return NotFound();
 
         return ToDto(document);
@@ -69,7 +39,7 @@ public class VehicleDocumentsApiController : ControllerBase
     [HttpPost]
     public async Task<ActionResult<VehicleDocumentDto>> Create(CreateVehicleDocumentDto input)
     {
-        if (!await _context.Vehicles.AnyAsync(v => v.VehicleId == input.VehicleId))
+        if (!await _documents.VehicleExistsAsync(input.VehicleId))
         {
             ModelState.AddModelError(nameof(input.VehicleId), "There is no vehicle with this id.");
         }
@@ -93,17 +63,14 @@ public class VehicleDocumentsApiController : ControllerBase
 
         await _documents.CreateAsync(document);
 
-        var created = await _context.VehicleDocuments
-            .Include(d => d.Vehicle)
-            .FirstAsync(d => d.DocumentId == document.DocumentId);
-
-        return CreatedAtAction(nameof(Get), new { id = created.DocumentId }, ToDto(created));
+        var created = await _documents.GetByIdAsync(document.DocumentId);
+        return CreatedAtAction(nameof(Get), new { id = created!.DocumentId }, ToDto(created));
     }
 
     [HttpPut("{id:int}")]
     public async Task<IActionResult> Update(int id, UpdateVehicleDocumentDto input)
     {
-        var document = await _context.VehicleDocuments.FirstOrDefaultAsync(d => d.DocumentId == id);
+        var document = await _documents.GetByIdAsync(id);
         if (document == null) return NotFound();
 
         if (input.ExpiryDate < input.IssueDate)
@@ -126,7 +93,7 @@ public class VehicleDocumentsApiController : ControllerBase
     [HttpDelete("{id:int}")]
     public async Task<IActionResult> Delete(int id)
     {
-        var document = await _context.VehicleDocuments.FirstOrDefaultAsync(d => d.DocumentId == id);
+        var document = await _documents.GetByIdAsync(id);
         if (document == null) return NotFound();
 
         await _documents.DeleteAsync(id);

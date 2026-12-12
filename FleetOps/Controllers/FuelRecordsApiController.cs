@@ -1,11 +1,9 @@
-using FleetOps.Data;
 using FleetOps.Dtos.Request;
 using FleetOps.Dtos.Response;
 using FleetOps.Models;
+using FleetOps.Services.Fleet;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
-using Microsoft.EntityFrameworkCore;
-using System.ComponentModel.DataAnnotations;
 
 namespace FleetOps.Controllers.Api;
 
@@ -16,49 +14,17 @@ namespace FleetOps.Controllers.Api;
 [Authorize(Roles = "Admin,FleetManager")]
 public class FuelRecordsApiController : ControllerBase
 {
-    private readonly ApplicationDbContext _db;
-    public FuelRecordsApiController(ApplicationDbContext db) => _db = db;
+    private readonly IFuelService _fuel;
+    public FuelRecordsApiController(IFuelService fuel) => _fuel = fuel;
 
     /// <summary>List fuel records, newest first. All filters are optional.</summary>
-    /// <param name="vehicleId">Only records of this vehicle.</param>
-    /// <param name="driverId">Only records of this driver.</param>
-    /// <param name="from">Fuel date on or after this date.</param>
-    /// <param name="to">Fuel date on or before this date.</param>
-    /// <param name="search">Part of the fuel station name or vehicle plate number.</param>
     [HttpGet]
     [ProducesResponseType(typeof(List<FuelRecordResponse>), StatusCodes.Status200OK)]
     public async Task<ActionResult<List<FuelRecordResponse>>> GetAll(
         int? vehicleId, int? driverId, DateTime? from, DateTime? to, string? search)
     {
-        var query = _db.FuelRecords.AsNoTracking().AsQueryable();
-
-        if (vehicleId != null) query = query.Where(f => f.VehicleID == vehicleId);
-        if (driverId != null) query = query.Where(f => f.DriverID == driverId);
-        if (from != null) query = query.Where(f => f.FuelDate >= from.Value.Date);
-        if (to != null) query = query.Where(f => f.FuelDate < to.Value.Date.AddDays(1));
-        if (!string.IsNullOrWhiteSpace(search))
-        {
-            var text = search.Trim();
-            query = query.Where(f => f.FuelStation.Contains(text) || f.Vehicle.PlateNumber.Contains(text));
-        }
-
-        return await query
-            .OrderByDescending(f => f.FuelDate).ThenByDescending(f => f.FuelRecordID)
-            .Select(f => new FuelRecordResponse
-            {
-                FuelRecordId = f.FuelRecordID,
-                VehicleId = f.VehicleID,
-                VehiclePlate = f.Vehicle.PlateNumber,
-                DriverId = f.DriverID,
-                DriverName = f.Driver != null ? f.Driver.FullName : null,
-                DeliveryId = f.DeliveryID,
-                FuelDate = f.FuelDate,
-                Quantity = f.Quantity,
-                Cost = f.Cost,
-                MileageAtRefuel = f.MileageAtRefuel,
-                FuelStation = f.FuelStation
-            })
-            .ToListAsync();
+        var records = await _fuel.GetFilteredAsync(vehicleId, driverId, from, to, search);
+        return records.Select(ToResponse).ToList();
     }
 
     /// <summary>Get one fuel record.</summary>
@@ -67,26 +33,9 @@ public class FuelRecordsApiController : ControllerBase
     [ProducesResponseType(StatusCodes.Status404NotFound)]
     public async Task<ActionResult<FuelRecordResponse>> Get(int id)
     {
-        var record = await _db.FuelRecords.AsNoTracking()
-            .Where(f => f.FuelRecordID == id)
-            .Select(f => new FuelRecordResponse
-            {
-                FuelRecordId = f.FuelRecordID,
-                VehicleId = f.VehicleID,
-                VehiclePlate = f.Vehicle.PlateNumber,
-                DriverId = f.DriverID,
-                DriverName = f.Driver != null ? f.Driver.FullName : null,
-                DeliveryId = f.DeliveryID,
-                FuelDate = f.FuelDate,
-                Quantity = f.Quantity,
-                Cost = f.Cost,
-                MileageAtRefuel = f.MileageAtRefuel,
-                FuelStation = f.FuelStation
-            })
-            .FirstOrDefaultAsync();
-
+        var record = await _fuel.GetByIdAsync(id);
         if (record is null) return NotFound();
-        return record;
+        return ToResponse(record);
     }
 
     /// <summary>Total litres and cost, grouped by vehicle (optionally for one date range).</summary>
@@ -94,22 +43,15 @@ public class FuelRecordsApiController : ControllerBase
     [ProducesResponseType(typeof(List<FuelSummaryResponse>), StatusCodes.Status200OK)]
     public async Task<ActionResult<List<FuelSummaryResponse>>> Summary(DateTime? from, DateTime? to)
     {
-        var query = _db.FuelRecords.AsNoTracking().AsQueryable();
-        if (from != null) query = query.Where(f => f.FuelDate >= from.Value.Date);
-        if (to != null) query = query.Where(f => f.FuelDate < to.Value.Date.AddDays(1));
-
-        return await query
-            .GroupBy(f => new { f.VehicleID, f.Vehicle.PlateNumber })
-            .Select(g => new FuelSummaryResponse
-            {
-                VehicleId = g.Key.VehicleID,
-                VehiclePlate = g.Key.PlateNumber,
-                Refuels = g.Count(),
-                TotalQuantity = g.Sum(f => f.Quantity),
-                TotalCost = g.Sum(f => f.Cost)
-            })
-            .OrderBy(s => s.VehiclePlate)
-            .ToListAsync();
+        var items = await _fuel.GetSummaryAsync(from, to);
+        return items.Select(s => new FuelSummaryResponse
+        {
+            VehicleId = s.VehicleId,
+            VehiclePlate = s.VehiclePlate,
+            Refuels = s.Refuels,
+            TotalQuantity = s.TotalQuantity,
+            TotalCost = s.TotalCost
+        }).ToList();
     }
 
     /// <summary>Add a fuel record.</summary>
@@ -123,10 +65,10 @@ public class FuelRecordsApiController : ControllerBase
 
         var record = new FuelRecord();
         Apply(record, input);
-        _db.FuelRecords.Add(record);
-        await _db.SaveChangesAsync();
+        await _fuel.CreateAsync(record);
 
-        return CreatedAtAction(nameof(Get), new { id = record.FuelRecordID }, (await Get(record.FuelRecordID)).Value);
+        var created = await _fuel.GetByIdAsync(record.FuelRecordID);
+        return CreatedAtAction(nameof(Get), new { id = record.FuelRecordID }, ToResponse(created!));
     }
 
     /// <summary>Replace a fuel record.</summary>
@@ -136,14 +78,14 @@ public class FuelRecordsApiController : ControllerBase
     [ProducesResponseType(StatusCodes.Status404NotFound)]
     public async Task<IActionResult> Update(int id, FuelRecordRequest input)
     {
-        var saved = await _db.FuelRecords.FindAsync(id);
+        var saved = await _fuel.GetByIdAsync(id);
         if (saved is null) return NotFound();
 
         await ValidateRefsAsync(input);
         if (!ModelState.IsValid) return ValidationProblem(ModelState);
 
         Apply(saved, input);
-        await _db.SaveChangesAsync();
+        await _fuel.UpdateAsync(saved);
         return NoContent();
     }
 
@@ -153,13 +95,26 @@ public class FuelRecordsApiController : ControllerBase
     [ProducesResponseType(StatusCodes.Status404NotFound)]
     public async Task<IActionResult> Delete(int id)
     {
-        var saved = await _db.FuelRecords.FindAsync(id);
-        if (saved is null) return NotFound();
+        if (!await _fuel.DeleteIfExistsAsync(id))
+            return NotFound();
 
-        _db.FuelRecords.Remove(saved);
-        await _db.SaveChangesAsync();
         return NoContent();
     }
+
+    private static FuelRecordResponse ToResponse(FuelRecord f) => new()
+    {
+        FuelRecordId = f.FuelRecordID,
+        VehicleId = f.VehicleID,
+        VehiclePlate = f.Vehicle?.PlateNumber ?? string.Empty,
+        DriverId = f.DriverID,
+        DriverName = f.Driver?.FullName,
+        DeliveryId = f.DeliveryID,
+        FuelDate = f.FuelDate,
+        Quantity = f.Quantity,
+        Cost = f.Cost,
+        MileageAtRefuel = f.MileageAtRefuel,
+        FuelStation = f.FuelStation
+    };
 
     private static void Apply(FuelRecord record, FuelRecordRequest input)
     {
@@ -175,13 +130,11 @@ public class FuelRecordsApiController : ControllerBase
 
     private async Task ValidateRefsAsync(FuelRecordRequest input)
     {
-        if (!await _db.Vehicles.AnyAsync(v => v.VehicleId == input.VehicleId))
-            ModelState.AddModelError(nameof(FuelRecordRequest.VehicleId), "Vehicle not found.");
+        var (vehicleExists, driverExists, deliveryExists) =
+            await _fuel.ValidateReferencesAsync(input.VehicleId, input.DriverId, input.DeliveryId);
 
-        if (!await _db.Drivers.AnyAsync(d => d.DriverId == input.DriverId))
-            ModelState.AddModelError(nameof(FuelRecordRequest.DriverId), "Driver not found.");
-
-        if (!await _db.Deliveries.AnyAsync(d => d.DeliveryId == input.DeliveryId))
-            ModelState.AddModelError(nameof(FuelRecordRequest.DeliveryId), "Delivery not found.");
+        if (!vehicleExists) ModelState.AddModelError(nameof(FuelRecordRequest.VehicleId), "Vehicle not found.");
+        if (!driverExists) ModelState.AddModelError(nameof(FuelRecordRequest.DriverId), "Driver not found.");
+        if (!deliveryExists) ModelState.AddModelError(nameof(FuelRecordRequest.DeliveryId), "Delivery not found.");
     }
 }

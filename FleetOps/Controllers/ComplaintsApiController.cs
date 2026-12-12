@@ -1,11 +1,10 @@
-using FleetOps.Data;
 using FleetOps.Dtos.Request;
 using FleetOps.Dtos.Response;
 using FleetOps.Models;
 using FleetOps.Security;
+using FleetOps.Services.Fleet;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
-using Microsoft.EntityFrameworkCore;
 
 namespace FleetOps.Controllers.Api;
 
@@ -15,20 +14,15 @@ namespace FleetOps.Controllers.Api;
 [Authorize(Roles = $"{FleetRoles.Admin},{FleetRoles.FleetManager},{FleetRoles.Dispatcher}")]
 public class ComplaintsApiController : ControllerBase
 {
-    private readonly ApplicationDbContext _db;
-    public ComplaintsApiController(ApplicationDbContext db) => _db = db;
+    private readonly IComplaintService _complaints;
+    public ComplaintsApiController(IComplaintService complaints) => _complaints = complaints;
 
     /// <summary>List driver vehicle-issue reports, newest first.</summary>
     [HttpGet]
     [ProducesResponseType(typeof(List<IssueResponse>), StatusCodes.Status200OK)]
     public async Task<ActionResult<List<IssueResponse>>> GetAll(ComplaintStatus? status, int? vehicleId, int? driverId)
     {
-        var query = _db.DriverComplaints.AsNoTracking().Include(c => c.Vehicle).AsQueryable();
-        if (status.HasValue) query = query.Where(c => c.Status == status.Value);
-        if (vehicleId.HasValue) query = query.Where(c => c.VehicleId == vehicleId);
-        if (driverId.HasValue) query = query.Where(c => c.DriverId == driverId);
-
-        var list = await query.OrderByDescending(c => c.CreatedAt).ToListAsync();
+        var list = await _complaints.GetFilteredAsync(status, vehicleId, driverId);
         return list.Select(IssueResponse.From).ToList();
     }
 
@@ -38,8 +32,7 @@ public class ComplaintsApiController : ControllerBase
     [ProducesResponseType(StatusCodes.Status404NotFound)]
     public async Task<ActionResult<IssueResponse>> Get(int id)
     {
-        var c = await _db.DriverComplaints.AsNoTracking().Include(x => x.Vehicle)
-            .FirstOrDefaultAsync(x => x.ComplaintId == id);
+        var c = await _complaints.GetByIdAsync(id);
         if (c is null) return NotFound();
         return IssueResponse.From(c);
     }
@@ -50,11 +43,7 @@ public class ComplaintsApiController : ControllerBase
     [ProducesResponseType(StatusCodes.Status404NotFound)]
     public async Task<IActionResult> SetStatus(int id, ComplaintStatusRequest request)
     {
-        var complaint = await _db.DriverComplaints.FindAsync(id);
-        if (complaint is null) return NotFound();
-
-        complaint.Status = request.Status;
-        await _db.SaveChangesAsync();
+        if (!await _complaints.SetStatusAsync(id, request.Status)) return NotFound();
         return NoContent();
     }
 }

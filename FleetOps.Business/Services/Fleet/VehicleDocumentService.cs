@@ -13,6 +13,30 @@ public class VehicleDocumentService : IVehicleDocumentService
         _db = db;
     }
 
+    public async Task<List<VehicleDocument>> GetFilteredAsync(int? vehicleId, DocumentType? type, int? expiringInDays)
+    {
+        var query = _db.VehicleDocuments
+            .Include(d => d.Vehicle)
+            .AsQueryable();
+
+        if (vehicleId.HasValue)
+            query = query.Where(d => d.VehicleId == vehicleId.Value);
+
+        if (type.HasValue)
+            query = query.Where(d => d.DocumentType == type.Value);
+
+        if (expiringInDays.HasValue)
+        {
+            var limit = DateOnly.FromDateTime(DateTime.Today.AddDays(expiringInDays.Value));
+            query = query.Where(d => d.ExpiryDate <= limit);
+        }
+
+        return await query.OrderBy(d => d.ExpiryDate).ToListAsync();
+    }
+
+    public async Task<bool> VehicleExistsAsync(int vehicleId)
+        => await _db.Vehicles.AnyAsync(v => v.VehicleId == vehicleId);
+
     public async Task<VehicleDocument?> GetByIdAsync(int id)
     {
         return await _db.VehicleDocuments

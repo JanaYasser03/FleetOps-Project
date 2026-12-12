@@ -31,12 +31,64 @@ public class FuelService : IFuelService
         return await query.OrderByDescending(f => f.FuelDate).ToListAsync();
     }
 
+    public async Task<List<FuelRecord>> GetFilteredAsync(
+        int? vehicleId, int? driverId, DateTime? from, DateTime? to, string? search)
+    {
+        var query = _db.FuelRecords
+            .AsNoTracking()
+            .Include(f => f.Vehicle)
+            .Include(f => f.Driver)
+            .AsQueryable();
+
+        if (vehicleId != null) query = query.Where(f => f.VehicleID == vehicleId);
+        if (driverId != null) query = query.Where(f => f.DriverID == driverId);
+        if (from != null) query = query.Where(f => f.FuelDate >= from.Value.Date);
+        if (to != null) query = query.Where(f => f.FuelDate < to.Value.Date.AddDays(1));
+        if (!string.IsNullOrWhiteSpace(search))
+        {
+            var text = search.Trim();
+            query = query.Where(f => f.FuelStation.Contains(text) || f.Vehicle!.PlateNumber.Contains(text));
+        }
+
+        return await query
+            .OrderByDescending(f => f.FuelDate)
+            .ThenByDescending(f => f.FuelRecordID)
+            .ToListAsync();
+    }
+
     public async Task<FuelRecord?> GetByIdAsync(int id)
     {
         return await _db.FuelRecords
             .Include(f => f.Vehicle)
             .Include(f => f.Driver)
             .FirstOrDefaultAsync(f => f.FuelRecordID == id);
+    }
+
+    public async Task<List<FuelSummaryItem>> GetSummaryAsync(DateTime? from, DateTime? to)
+    {
+        var query = _db.FuelRecords.AsNoTracking().AsQueryable();
+        if (from != null) query = query.Where(f => f.FuelDate >= from.Value.Date);
+        if (to != null) query = query.Where(f => f.FuelDate < to.Value.Date.AddDays(1));
+
+        return await query
+            .GroupBy(f => new { f.VehicleID, f.Vehicle!.PlateNumber })
+            .Select(g => new FuelSummaryItem(
+                g.Key.VehicleID,
+                g.Key.PlateNumber,
+                g.Count(),
+                g.Sum(f => f.Quantity),
+                g.Sum(f => f.Cost)))
+            .OrderBy(s => s.VehiclePlate)
+            .ToListAsync();
+    }
+
+    public async Task<(bool VehicleExists, bool DriverExists, bool DeliveryExists)> ValidateReferencesAsync(
+        int vehicleId, int driverId, int deliveryId)
+    {
+        var vehicleExists = await _db.Vehicles.AnyAsync(v => v.VehicleId == vehicleId);
+        var driverExists = await _db.Drivers.AnyAsync(d => d.DriverId == driverId);
+        var deliveryExists = await _db.Deliveries.AnyAsync(d => d.DeliveryId == deliveryId);
+        return (vehicleExists, driverExists, deliveryExists);
     }
 
     public async Task CreateAsync(FuelRecord record)
@@ -60,6 +112,16 @@ public class FuelService : IFuelService
         saved.FuelStation = record.FuelStation;
 
         await _db.SaveChangesAsync();
+    }
+
+    public async Task<bool> DeleteIfExistsAsync(int id)
+    {
+        var record = await _db.FuelRecords.FindAsync(id);
+        if (record == null) return false;
+
+        _db.FuelRecords.Remove(record);
+        await _db.SaveChangesAsync();
+        return true;
     }
 
     public async Task DeleteAsync(int id)

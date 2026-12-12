@@ -1,4 +1,3 @@
-using FleetOps.Data;
 using FleetOps.Dtos.Request;
 using FleetOps.Dtos.Response;
 using FleetOps.Models;
@@ -6,8 +5,6 @@ using FleetOps.Security;
 using FleetOps.Services.Deliveries;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
-using Microsoft.EntityFrameworkCore;
-using System.ComponentModel.DataAnnotations;
 using System.Security.Claims;
 
 namespace FleetOps.Controllers.Api;
@@ -18,16 +15,13 @@ namespace FleetOps.Controllers.Api;
 [Authorize(Roles = FleetRoles.StaffRoles)]
 public class DeliveriesApiController : ControllerBase
 {
-    private readonly ApplicationDbContext _db;
     private readonly IDeliveryService _deliveries;
     private readonly IDeliveryPricing _pricing;
 
     public DeliveriesApiController(
-        ApplicationDbContext db,
         IDeliveryService deliveries,
         IDeliveryPricing pricing)
     {
-        _db = db;
         _deliveries = deliveries;
         _pricing = pricing;
     }
@@ -39,20 +33,7 @@ public class DeliveriesApiController : ControllerBase
     public async Task<ActionResult<List<DeliveryApiResponse>>> GetAll(
         string? search, DeliveryStatus? status, int? customerId)
     {
-        var query = _db.Deliveries.AsNoTracking().Include(d => d.Customer).AsQueryable();
-
-        if (!string.IsNullOrWhiteSpace(search))
-        {
-            var text = search.Trim();
-            query = query.Where(d => d.PickupAddress.Contains(text)
-                || d.DeliveryAddress.Contains(text)
-                || (d.Customer != null && d.Customer.FullName.Contains(text)));
-        }
-
-        if (status.HasValue) query = query.Where(d => d.Status == status.Value);
-        if (customerId.HasValue) query = query.Where(d => d.CustomerId == customerId.Value);
-
-        var deliveries = await query.OrderByDescending(d => d.ScheduledDate).ToListAsync();
+        var deliveries = await _deliveries.GetFilteredAsync(search, status, customerId);
         return deliveries.Select(ToResponse).ToList();
     }
 
@@ -117,7 +98,7 @@ public class DeliveriesApiController : ControllerBase
     [ProducesResponseType(typeof(ValidationProblemDetails), StatusCodes.Status400BadRequest)]
     public async Task<ActionResult<DeliveryApiResponse>> Create(DeliveryApiRequest input)
     {
-        if (!await _db.Customers.AnyAsync(c => c.CustomerId == input.CustomerId))
+        if (!await _deliveries.CustomerExistsAsync(input.CustomerId))
             ModelState.AddModelError(nameof(DeliveryApiRequest.CustomerId), "Customer not found.");
 
         if (input.Items is null || input.Items.Count == 0)
@@ -145,7 +126,7 @@ public class DeliveriesApiController : ControllerBase
             Priority = input.Priority,
             Governorate = input.Governorate.Trim(),
             TotalPrice = price,
-            Items = input.Items.Select(i => new DeliveryItem
+            Items = input.Items!.Select(i => new DeliveryItem
             {
                 ItemName = i.ItemName.Trim(),
                 Quantity = i.Quantity,
@@ -155,11 +136,8 @@ public class DeliveriesApiController : ControllerBase
 
         var id = await _deliveries.CreateAsync(delivery, CurrentUserId);
 
-        var created = await _db.Deliveries.AsNoTracking()
-            .Include(d => d.Customer)
-            .FirstAsync(d => d.DeliveryId == id);
-
-        return CreatedAtAction(nameof(Get), new { id }, ToResponse(created));
+        var created = await _deliveries.GetByIdAsync(id);
+        return CreatedAtAction(nameof(Get), new { id }, ToResponse(created!));
     }
 
     [HttpPost("{id:int}/status")]

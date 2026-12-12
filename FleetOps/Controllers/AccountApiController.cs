@@ -1,10 +1,10 @@
-﻿using FleetOps.Data;
-using FleetOps.Dtos.Request;
+﻿using FleetOps.Dtos.Request;
 using FleetOps.Dtos.Response;
 using FleetOps.Models.ViewModels;
 using FleetOps.Models;
 using FleetOps.Security;
 using FleetOps.Services;
+using FleetOps.Services.Customers;
 using FleetOps.ViewModels;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Identity;
@@ -18,7 +18,7 @@ public class AccountApiController : ControllerBase
 {
     private readonly UserManager<ApplicationUser> _users;
     private readonly SignInManager<ApplicationUser> _signIn;
-    private readonly ApplicationDbContext _db;
+    private readonly ICustomerService _customers;
     private readonly ILogger<AccountApiController> _logger;
     private readonly IWebHostEnvironment _env;
     private readonly IEmailService _email;
@@ -26,14 +26,14 @@ public class AccountApiController : ControllerBase
     public AccountApiController(
         UserManager<ApplicationUser> users,
         SignInManager<ApplicationUser> signIn,
-        ApplicationDbContext db,
+        ICustomerService customers,
         ILogger<AccountApiController> logger,
         IWebHostEnvironment env,
         IEmailService email)
     {
         _users = users;
         _signIn = signIn;
-        _db = db;
+        _customers = customers;
         _logger = logger;
         _env = env;
         _email = email;
@@ -137,15 +137,8 @@ public class AccountApiController : ControllerBase
 
         try
         {
-            _db.Customers.Add(new Customer
-            {
-                FullName = input.FullName.Trim(),
-                Email = input.Email.Trim(),
-                PhoneNumber = input.PhoneNumber.Trim(),
-                Address = input.Address.Trim(),
-                ApplicationUserId = user.Id
-            });
-            await _db.SaveChangesAsync();
+            await _customers.RegisterCustomerRecordAsync(
+                input.FullName, input.Email, input.PhoneNumber, input.Address, user.Id);
             return StatusCode(StatusCodes.Status201Created, new { message = "Your account has been created. You can now log in." });
         }
         catch (Exception ex)

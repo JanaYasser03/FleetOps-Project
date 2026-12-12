@@ -50,6 +50,15 @@ public interface ICustomerPortalService
     Task<Payment?> GetCustomerPaymentAsync(
         int customerId,
         int paymentId);
+
+    Task<HashSet<int>> GetPaidOrPendingDeliveryIdsAsync(IEnumerable<int> deliveryIds);
+
+    Task<(bool Found, string? ConflictMessage, string? GovernorateError, Delivery? Updated)> UpdatePendingDeliveryAsync(
+        int customerId, int deliveryId, RequestDeliveryViewModel model, string userId);
+
+    Task<(bool Found, string? ConflictMessage)> DeletePendingDeliveryAsync(int customerId, int deliveryId);
+
+    Task<Payment?> GetLatestPaymentForDeliveryAsync(int deliveryId);
 }
 
 public class CustomerPortalService : ICustomerPortalService
@@ -380,5 +389,112 @@ public class CustomerPortalService : ICustomerPortalService
                 p.PaymentId == paymentId &&
                 p.Delivery != null &&
                 p.Delivery.CustomerId == customerId);
+    }
+
+    public async Task<HashSet<int>> GetPaidOrPendingDeliveryIdsAsync(IEnumerable<int> deliveryIds)
+    {
+        var ids = deliveryIds.ToList();
+        if (ids.Count == 0) return new HashSet<int>();
+
+        var paidIds = await _db.Payments.AsNoTracking()
+            .Where(p => ids.Contains(p.DeliveryId)
+                     && (p.Status == PaymentStatus.Paid || p.Status == PaymentStatus.Pending))
+            .Select(p => p.DeliveryId)
+            .Distinct()
+            .ToListAsync();
+
+        return paidIds.ToHashSet();
+    }
+
+    public async Task<(bool Found, string? ConflictMessage, string? GovernorateError, Delivery? Updated)> UpdatePendingDeliveryAsync(
+        int customerId, int deliveryId, RequestDeliveryViewModel model, string userId)
+    {
+        var delivery = await _db.Deliveries
+            .Include(d => d.Items)
+            .FirstOrDefaultAsync(d => d.DeliveryId == deliveryId && d.CustomerId == customerId);
+
+        if (delivery == null) return (false, null, null, null);
+        if (delivery.Status != DeliveryStatus.Pending)
+            return (true, "Only pending deliveries can be edited.", null, null);
+
+        var alreadyPaid = await _db.Payments.AnyAsync(p =>
+            p.DeliveryId == deliveryId && (p.Status == PaymentStatus.Paid || p.Status == PaymentStatus.Pending));
+        if (alreadyPaid)
+            return (true, "This delivery is already paid, so it can no longer be changed. Ask the office to change it for you.", null, null);
+
+        var oldPrice = delivery.TotalPrice;
+        var oldGovernorate = delivery.Governorate;
+
+        delivery.PickupAddress = model.PickupAddress.Trim();
+        delivery.DeliveryAddress = model.DeliveryAddress.Trim();
+        if (model.ScheduledDate.HasValue) delivery.ScheduledDate = model.ScheduledDate.Value;
+        delivery.Priority = model.Priority;
+        delivery.Governorate = model.Governorate.Trim();
+        var totalWeight = model.TotalWeight ?? 1m;
+        delivery.RequiredCapacity = totalWeight;
+
+        var newPrice = _pricing.PriceFor(delivery);
+        if (newPrice == null)
+            return (true, null, "This governorate has no price.", null);
+
+        delivery.TotalPrice = newPrice;
+
+        var unitWeight = model.Quantity > 0 ? totalWeight / model.Quantity : totalWeight;
+        var firstItem = delivery.Items.FirstOrDefault();
+        if (firstItem != null)
+        {
+            firstItem.ItemName = model.ItemName.Trim();
+            firstItem.Quantity = model.Quantity;
+            firstItem.UnitWeight = unitWeight;
+        }
+        else
+        {
+            delivery.Items.Add(new DeliveryItem
+            {
+                ItemName = model.ItemName.Trim(),
+                Quantity = model.Quantity,
+                UnitWeight = unitWeight
+            });
+        }
+
+        if (oldPrice != delivery.TotalPrice || !string.Equals(oldGovernorate, delivery.Governorate, StringComparison.OrdinalIgnoreCase))
+        {
+            DeliveryTimeline.Note(_db, delivery, userId,
+                $"Price changed from {oldPrice:0.##} EGP ({oldGovernorate}) to {delivery.TotalPrice:0.##} EGP ({delivery.Governorate}).");
+        }
+
+        await _db.SaveChangesAsync();
+        return (true, null, null, delivery);
+    }
+
+    public async Task<(bool Found, string? ConflictMessage)> DeletePendingDeliveryAsync(int customerId, int deliveryId)
+    {
+        var delivery = await _db.Deliveries
+            .Include(d => d.Items)
+            .Include(d => d.StatusHistory)
+            .FirstOrDefaultAsync(d => d.DeliveryId == deliveryId && d.CustomerId == customerId);
+
+        if (delivery == null) return (false, null);
+        if (delivery.Status != DeliveryStatus.Pending)
+            return (true, "Only pending deliveries can be deleted.");
+
+        var payments = await _db.Payments.Where(p => p.DeliveryId == deliveryId).ToListAsync();
+        if (payments.Any(p => p.Status == PaymentStatus.Paid || p.Status == PaymentStatus.Pending))
+            return (true, "This delivery is already paid, so it cannot be deleted. Ask the office for a refund.");
+
+        _db.Payments.RemoveRange(payments);
+        _db.DeliveryItems.RemoveRange(delivery.Items);
+        _db.DeliveryStatusHistories.RemoveRange(delivery.StatusHistory);
+        _db.Deliveries.Remove(delivery);
+        await _db.SaveChangesAsync();
+        return (true, null);
+    }
+
+    public async Task<Payment?> GetLatestPaymentForDeliveryAsync(int deliveryId)
+    {
+        return await _db.Payments.AsNoTracking()
+            .Where(p => p.DeliveryId == deliveryId)
+            .OrderByDescending(p => p.PaymentId)
+            .FirstOrDefaultAsync();
     }
 }

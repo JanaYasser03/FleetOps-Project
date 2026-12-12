@@ -41,6 +41,27 @@ public class DeliveryService : IDeliveryService
         _pricing = pricing;
     }
 
+    public async Task<List<Delivery>> GetFilteredAsync(string? search, DeliveryStatus? status, int? customerId)
+    {
+        var query = _db.Deliveries.AsNoTracking().Include(d => d.Customer).AsQueryable();
+
+        if (!string.IsNullOrWhiteSpace(search))
+        {
+            var text = search.Trim();
+            query = query.Where(d => d.PickupAddress.Contains(text)
+                || d.DeliveryAddress.Contains(text)
+                || (d.Customer != null && d.Customer.FullName.Contains(text)));
+        }
+
+        if (status.HasValue) query = query.Where(d => d.Status == status.Value);
+        if (customerId.HasValue) query = query.Where(d => d.CustomerId == customerId.Value);
+
+        return await query.OrderByDescending(d => d.ScheduledDate).ToListAsync();
+    }
+
+    public async Task<bool> CustomerExistsAsync(int customerId)
+        => await _db.Customers.AnyAsync(c => c.CustomerId == customerId);
+
     public async Task<List<Delivery>> GetAllAsync(string? search, DeliveryStatus? status, bool delayedOnly = false)
     {
         var query = _db.Deliveries.Include(d => d.Customer).AsQueryable();

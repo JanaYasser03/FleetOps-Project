@@ -1,13 +1,10 @@
-using FleetOps.Data;
 using FleetOps.Dtos.Request;
 using FleetOps.Dtos.Response;
 using FleetOps.Models;
 using FleetOps.Security;
+using FleetOps.Services.Customers;
 using Microsoft.AspNetCore.Authorization;
-using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Mvc;
-using Microsoft.EntityFrameworkCore;
-using System.ComponentModel.DataAnnotations;
 
 namespace FleetOps.Controllers.Api;
 
@@ -17,30 +14,15 @@ namespace FleetOps.Controllers.Api;
 [Authorize(Roles = FleetRoles.StaffRoles)]
 public class CustomersApiController : ControllerBase
 {
-    private readonly ApplicationDbContext _db;
-    private readonly UserManager<ApplicationUser> _users;
+    private readonly ICustomerService _customers;
 
-    public CustomersApiController(ApplicationDbContext db, UserManager<ApplicationUser> users)
-    {
-        _db = db;
-        _users = users;
-    }
+    public CustomersApiController(ICustomerService customers) => _customers = customers;
 
     [HttpGet]
     [ProducesResponseType(typeof(List<CustomerApiResponse>), StatusCodes.Status200OK)]
     public async Task<ActionResult<List<CustomerApiResponse>>> GetAll(string? search)
     {
-        var query = _db.Customers.AsNoTracking().AsQueryable();
-
-        if (!string.IsNullOrWhiteSpace(search))
-        {
-            var text = search.Trim();
-            query = query.Where(c => c.FullName.Contains(text)
-                || c.PhoneNumber.Contains(text)
-                || (c.Email != null && c.Email.Contains(text)));
-        }
-
-        var customers = await query.OrderBy(c => c.FullName).ToListAsync();
+        var customers = await _customers.GetAllAsync(search);
         return customers.Select(ToResponse).ToList();
     }
 
@@ -49,7 +31,7 @@ public class CustomersApiController : ControllerBase
     [ProducesResponseType(StatusCodes.Status404NotFound)]
     public async Task<ActionResult<CustomerApiResponse>> Get(int id)
     {
-        var customer = await _db.Customers.AsNoTracking().FirstOrDefaultAsync(c => c.CustomerId == id);
+        var customer = await _customers.GetByIdAsync(id);
         if (customer is null) return NotFound();
         return ToResponse(customer);
     }
@@ -59,21 +41,18 @@ public class CustomersApiController : ControllerBase
     [ProducesResponseType(StatusCodes.Status404NotFound)]
     public async Task<ActionResult<List<CustomerDeliveryApiResponse>>> Deliveries(int id)
     {
-        if (!await _db.Customers.AnyAsync(c => c.CustomerId == id)) return NotFound();
+        var deliveries = await _customers.GetDeliveriesAsync(id);
+        if (deliveries is null) return NotFound();
 
-        return await _db.Deliveries.AsNoTracking()
-            .Where(d => d.CustomerId == id)
-            .OrderByDescending(d => d.ScheduledDate)
-            .Select(d => new CustomerDeliveryApiResponse
-            {
-                DeliveryId = d.DeliveryId,
-                PickupAddress = d.PickupAddress,
-                DeliveryAddress = d.DeliveryAddress,
-                ScheduledDate = d.ScheduledDate,
-                Status = d.Status,
-                Priority = d.Priority
-            })
-            .ToListAsync();
+        return deliveries.Select(d => new CustomerDeliveryApiResponse
+        {
+            DeliveryId = d.DeliveryId,
+            PickupAddress = d.PickupAddress,
+            DeliveryAddress = d.DeliveryAddress,
+            ScheduledDate = d.ScheduledDate,
+            Status = d.Status,
+            Priority = d.Priority
+        }).ToList();
     }
 
     [HttpPost]
@@ -83,83 +62,29 @@ public class CustomersApiController : ControllerBase
     {
         if (!ModelState.IsValid) return ValidationProblem(ModelState);
 
-        var phone = input.PhoneNumber.Trim();
-
-        if (await _db.Customers.AnyAsync(c => c.PhoneNumber == phone))
+        if (await _customers.PhoneExistsAsync(input.PhoneNumber))
         {
             ModelState.AddModelError(nameof(CustomerApiRequest.PhoneNumber), "A customer with this phone number already exists.");
             return ValidationProblem(ModelState);
         }
 
-        var email = string.IsNullOrWhiteSpace(input.Email) ? null : input.Email.Trim();
-        string? appUserId = null;
-
-        if (!string.IsNullOrWhiteSpace(input.Password))
+        if (!string.IsNullOrWhiteSpace(input.Password) && string.IsNullOrWhiteSpace(input.Email))
         {
-            if (string.IsNullOrWhiteSpace(email))
-            {
-                ModelState.AddModelError(nameof(CustomerApiRequest.Email), "Email is required when setting a password.");
-                return ValidationProblem(ModelState);
-            }
-
-            var user = new ApplicationUser
-            {
-                UserName = email,
-                Email = email,
-                FullName = input.FullName.Trim(),
-                PhoneNumber = phone,
-                EmailConfirmed = true,
-                IsActive = true,
-                MustChangePassword = true,
-                AccountType = AccountType.Customer
-            };
-
-            var created = await _users.CreateAsync(user, input.Password);
-            if (!created.Succeeded)
-            {
-                foreach (var e in created.Errors)
-                    ModelState.AddModelError(string.Empty, e.Description);
-                return ValidationProblem(ModelState);
-            }
-
-            var roleRes = await _users.AddToRoleAsync(user, FleetRoles.Customer);
-            if (!roleRes.Succeeded)
-            {
-                await _users.DeleteAsync(user);
-                foreach (var e in roleRes.Errors)
-                    ModelState.AddModelError(string.Empty, e.Description);
-                return ValidationProblem(ModelState);
-            }
-
-            appUserId = user.Id;
+            ModelState.AddModelError(nameof(CustomerApiRequest.Email), "Email is required when setting a password.");
+            return ValidationProblem(ModelState);
         }
 
-        var customer = new Customer
-        {
-            FullName = input.FullName.Trim(),
-            PhoneNumber = phone,
-            Email = email,
-            Address = input.Address.Trim(),
-            ApplicationUserId = appUserId,
-            CreatedAt = DateTime.UtcNow
-        };
+        var (succeeded, errors, customer) = await _customers.CreateAsync(
+            input.FullName, input.PhoneNumber, input.Email, input.Address, input.Password);
 
-        try
+        if (!succeeded)
         {
-            _db.Customers.Add(customer);
-            await _db.SaveChangesAsync();
-        }
-        catch
-        {
-            if (appUserId is not null)
-            {
-                var u = await _users.FindByIdAsync(appUserId);
-                if (u is not null) await _users.DeleteAsync(u);
-            }
-            throw;
+            foreach (var e in errors)
+                ModelState.AddModelError(string.Empty, e);
+            return ValidationProblem(ModelState);
         }
 
-        return CreatedAtAction(nameof(Get), new { id = customer.CustomerId }, ToResponse(customer));
+        return CreatedAtAction(nameof(Get), new { id = customer!.CustomerId }, ToResponse(customer));
     }
 
     [HttpPut("{id:int}")]
@@ -168,25 +93,19 @@ public class CustomersApiController : ControllerBase
     [ProducesResponseType(StatusCodes.Status404NotFound)]
     public async Task<IActionResult> Update(int id, CustomerApiRequest input)
     {
-        var customer = await _db.Customers.FindAsync(id);
-        if (customer is null) return NotFound();
-
         if (!ModelState.IsValid) return ValidationProblem(ModelState);
 
-        var phone = input.PhoneNumber.Trim();
+        var (found, phoneConflict, _) = await _customers.UpdateAsync(
+            id, input.FullName, input.PhoneNumber, input.Email, input.Address);
 
-        if (await _db.Customers.AnyAsync(c => c.CustomerId != id && c.PhoneNumber == phone))
+        if (!found) return NotFound();
+
+        if (phoneConflict)
         {
             ModelState.AddModelError(nameof(CustomerApiRequest.PhoneNumber), "A customer with this phone number already exists.");
             return ValidationProblem(ModelState);
         }
 
-        customer.FullName = input.FullName.Trim();
-        customer.PhoneNumber = phone;
-        customer.Email = string.IsNullOrWhiteSpace(input.Email) ? null : input.Email.Trim();
-        customer.Address = input.Address.Trim();
-
-        await _db.SaveChangesAsync();
         return NoContent();
     }
 
@@ -196,14 +115,11 @@ public class CustomersApiController : ControllerBase
     [ProducesResponseType(StatusCodes.Status409Conflict)]
     public async Task<IActionResult> Delete(int id)
     {
-        var customer = await _db.Customers.FindAsync(id);
-        if (customer is null) return NotFound();
-
-        if (await _db.Deliveries.AnyAsync(d => d.CustomerId == id))
+        var (found, hasDeliveries) = await _customers.DeleteAsync(id);
+        if (!found) return NotFound();
+        if (hasDeliveries)
             return Conflict(new { message = "This customer has deliveries and cannot be deleted." });
 
-        _db.Customers.Remove(customer);
-        await _db.SaveChangesAsync();
         return NoContent();
     }
 

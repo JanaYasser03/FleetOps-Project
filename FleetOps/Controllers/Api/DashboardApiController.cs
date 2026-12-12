@@ -1,10 +1,9 @@
-using FleetOps.Data;
 using FleetOps.Dtos.Response;
 using FleetOps.Models;
 using FleetOps.Security;
+using FleetOps.Services.Reports;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
-using Microsoft.EntityFrameworkCore;
 
 namespace FleetOps.Controllers.Api;
 
@@ -14,40 +13,29 @@ namespace FleetOps.Controllers.Api;
 [Authorize(Roles = FleetRoles.StaffRoles)]
 public class DashboardApiController : ControllerBase
 {
-    private readonly ApplicationDbContext _db;
-    public DashboardApiController(ApplicationDbContext db) => _db = db;
+    private readonly IDashboardService _dashboard;
+    public DashboardApiController(IDashboardService dashboard) => _dashboard = dashboard;
 
     [HttpGet("summary")]
     [ProducesResponseType(typeof(DashboardSummaryResponse), StatusCodes.Status200OK)]
     public async Task<ActionResult<DashboardSummaryResponse>> Summary()
     {
-        var total = await _db.Deliveries.CountAsync();
-        var delivered = await _db.Deliveries.CountAsync(d => d.Status == DeliveryStatus.Delivered);
-
-        var today = FleetRules.Today;
-        var nextWeek = today.AddDays(7);
-
+        var s = await _dashboard.GetSummaryAsync();
         return new DashboardSummaryResponse
         {
-            TotalDeliveries = total,
-            PendingDeliveries = await _db.Deliveries.CountAsync(d => d.Status == DeliveryStatus.Pending),
-            ActiveDeliveries = await _db.Deliveries.CountAsync(d =>
-                d.Status == DeliveryStatus.Assigned || d.Status == DeliveryStatus.InTransit),
-            DeliveredDeliveries = delivered,
-            CompletionRatePercent = total == 0 ? 0 : (int)Math.Round(delivered * 100.0 / total),
-            OpenComplaints = await _db.DriverComplaints.CountAsync(c =>
-                c.Status == ComplaintStatus.Open || c.Status == ComplaintStatus.InReview),
-            TotalCustomers = await _db.Customers.CountAsync(),
-            TotalVehicles = await _db.Vehicles.CountAsync(),
-            AvailableVehicles = await _db.Vehicles.CountAsync(v => v.Status == VehicleStatus.Available),
-            TotalDrivers = await _db.Drivers.CountAsync(),
-            ActiveDrivers = await _db.Drivers.CountAsync(d => d.EmploymentStatus == EmploymentStatus.Active),
-            MaintenanceDueNext7Days = await _db.MaintenanceRecords.CountAsync(m =>
-                (m.Status == MaintenanceStatus.Scheduled || m.Status == MaintenanceStatus.InProgress) &&
-                m.ScheduledDate <= nextWeek),
-            OverdueMaintenance = await _db.MaintenanceRecords.CountAsync(m =>
-                (m.Status == MaintenanceStatus.Scheduled || m.Status == MaintenanceStatus.InProgress) &&
-                m.ScheduledDate < today)
+            TotalDeliveries = s.TotalDeliveries,
+            PendingDeliveries = s.PendingDeliveries,
+            ActiveDeliveries = s.ActiveDeliveries,
+            DeliveredDeliveries = s.DeliveredDeliveries,
+            CompletionRatePercent = s.CompletionRatePercent,
+            OpenComplaints = s.OpenComplaints,
+            TotalCustomers = s.TotalCustomers,
+            TotalVehicles = s.TotalVehicles,
+            AvailableVehicles = s.AvailableVehicles,
+            TotalDrivers = s.TotalDrivers,
+            ActiveDrivers = s.ActiveDrivers,
+            MaintenanceDueNext7Days = s.MaintenanceDueNext7Days,
+            OverdueMaintenance = s.OverdueMaintenance
         };
     }
 
@@ -55,51 +43,21 @@ public class DashboardApiController : ControllerBase
     [ProducesResponseType(typeof(List<DeliveryActivityResponse>), StatusCodes.Status200OK)]
     public async Task<ActionResult<List<DeliveryActivityResponse>>> Activity()
     {
-        var startDate = DateTime.Today.AddDays(-6);
-        var endDate = DateTime.Today.AddDays(1);
-
-        var window = await _db.Deliveries.AsNoTracking()
-            .Where(d =>
-                (d.ScheduledDate >= startDate && d.ScheduledDate < endDate) ||
-                (d.DeliveredAt != null && d.DeliveredAt >= startDate && d.DeliveredAt < endDate))
-            .Select(d => new { d.Status, d.ScheduledDate, d.DeliveredAt })
-            .ToListAsync();
-
-        var days = new List<DeliveryActivityResponse>();
-        for (var i = 0; i < 7; i++)
+        var days = await _dashboard.GetActivityAsync();
+        return days.Select(d => new DeliveryActivityResponse
         {
-            var day = startDate.AddDays(i);
-            var nextDay = day.AddDays(1);
-
-            days.Add(new DeliveryActivityResponse
-            {
-                Date = day,
-                DayLabel = day.ToString("ddd"),
-                DeliveredCount = window.Count(d =>
-                    d.Status == DeliveryStatus.Delivered &&
-                    (d.DeliveredAt ?? d.ScheduledDate) >= day &&
-                    (d.DeliveredAt ?? d.ScheduledDate) < nextDay),
-                InProgressCount = window.Count(d =>
-                    (d.Status == DeliveryStatus.Assigned || d.Status == DeliveryStatus.InTransit) &&
-                    d.ScheduledDate >= day &&
-                    d.ScheduledDate < nextDay)
-            });
-        }
-
-        return days;
+            Date = d.Date,
+            DayLabel = d.DayLabel,
+            DeliveredCount = d.DeliveredCount,
+            InProgressCount = d.InProgressCount
+        }).ToList();
     }
 
     [HttpGet("recent-deliveries")]
     [ProducesResponseType(typeof(List<DashboardRecentDeliveryResponse>), StatusCodes.Status200OK)]
     public async Task<ActionResult<List<DashboardRecentDeliveryResponse>>> RecentDeliveries(int take = 5)
     {
-        var deliveries = await _db.Deliveries.AsNoTracking()
-            .Include(d => d.Customer)
-            .Include(d => d.Assignments).ThenInclude(a => a.Driver)
-            .Include(d => d.Assignments).ThenInclude(a => a.Vehicle)
-            .OrderByDescending(d => d.ScheduledDate)
-            .Take(take < 1 ? 5 : take)
-            .ToListAsync();
+        var deliveries = await _dashboard.GetRecentDeliveriesAsync(take);
 
         return deliveries.Select(d =>
         {

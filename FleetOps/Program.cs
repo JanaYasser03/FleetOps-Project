@@ -3,10 +3,12 @@ using FleetOps.Models;
 using FleetOps.Security;
 using FleetOps.Services;
 using FleetOps.Services.Accounts;
+using FleetOps.Services.Customers;
 using FleetOps.Services.Deliveries;
 using FleetOps.Services.Fleet;
 using FleetOps.Services.Pricing;
 using FleetOps.Services.Recommendation;
+using FleetOps.Services.Reports;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
 using System.Text.Json.Serialization;
@@ -64,6 +66,13 @@ builder.Services.AddSingleton<IPricingService>(sp =>
     new PricingService(sp.GetRequiredService<Microsoft.Extensions.Options.IOptions<PricingSettings>>().Value));
 
 builder.Services.AddScoped<FleetOps.Services.Deliveries.IDeliveryService, FleetOps.Services.Deliveries.DeliveryService>();
+builder.Services.AddScoped<IAssignmentService, AssignmentService>();
+builder.Services.AddScoped<IPaymentService, PaymentService>();
+builder.Services.AddScoped<ICustomerService, CustomerService>();
+builder.Services.AddScoped<IComplaintService, ComplaintService>();
+builder.Services.AddScoped<IDashboardService, DashboardService>();
+builder.Services.AddScoped<IReportService, ReportService>();
+builder.Services.AddScoped<IUserAccountService, UserAccountService>();
 builder.Services.AddScoped<FleetOps.Services.Portal.ICustomerPortalService, FleetOps.Services.Portal.CustomerPortalService>();
 builder.Services.AddScoped<FleetOps.Services.Portal.IDriverPortalService, FleetOps.Services.Portal.DriverPortalService>();
 

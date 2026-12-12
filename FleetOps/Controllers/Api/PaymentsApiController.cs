@@ -1,4 +1,3 @@
-using FleetOps.Data;
 using FleetOps.Dtos.Request;
 using FleetOps.Dtos.Response;
 using FleetOps.Models;
@@ -6,8 +5,6 @@ using FleetOps.Security;
 using FleetOps.Services.Deliveries;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
-using Microsoft.EntityFrameworkCore;
-using System.ComponentModel.DataAnnotations;
 using System.Security.Claims;
 
 namespace FleetOps.Controllers.Api;
@@ -19,31 +16,16 @@ namespace FleetOps.Controllers.Api;
 [Authorize(Roles = FleetRoles.StaffRoles)]
 public class PaymentsApiController : ControllerBase
 {
-    private readonly ApplicationDbContext _db;
+    private readonly IPaymentService _payments;
 
-    public PaymentsApiController(ApplicationDbContext db) => _db = db;
+    public PaymentsApiController(IPaymentService payments) => _payments = payments;
 
     /// <summary>List all payments, newest first. Optional filters by delivery or status.</summary>
     [HttpGet]
     [ProducesResponseType(typeof(List<PaymentResponse>), StatusCodes.Status200OK)]
     public async Task<ActionResult<List<PaymentResponse>>> GetAll(int? deliveryId, PaymentStatus? status)
     {
-        var query = _db.Payments.AsNoTracking()
-            .Include(p => p.Delivery)
-                .ThenInclude(d => d!.Customer)
-            .AsQueryable();
-
-        if (deliveryId.HasValue)
-            query = query.Where(p => p.DeliveryId == deliveryId.Value);
-
-        if (status.HasValue)
-            query = query.Where(p => p.Status == status.Value);
-
-        var list = await query
-            .OrderByDescending(p => p.PaymentDate)
-            .ThenByDescending(p => p.PaymentId)
-            .ToListAsync();
-
+        var list = await _payments.GetAllAsync(deliveryId, status);
         return list.Select(ToResponse).ToList();
     }
 
@@ -53,11 +35,7 @@ public class PaymentsApiController : ControllerBase
     [ProducesResponseType(StatusCodes.Status404NotFound)]
     public async Task<ActionResult<PaymentResponse>> Get(int id)
     {
-        var payment = await _db.Payments.AsNoTracking()
-            .Include(p => p.Delivery)
-                .ThenInclude(d => d!.Customer)
-            .FirstOrDefaultAsync(p => p.PaymentId == id);
-
+        var payment = await _payments.GetByIdAsync(id);
         if (payment is null) return NotFound();
         return ToResponse(payment);
     }
@@ -69,15 +47,10 @@ public class PaymentsApiController : ControllerBase
     [ProducesResponseType(typeof(ValidationProblemDetails), StatusCodes.Status400BadRequest)]
     public async Task<ActionResult<PaymentResponse>> Create(PaymentRequest input)
     {
-        if (!await _db.Deliveries.AnyAsync(d => d.DeliveryId == input.DeliveryId))
+        if (!await _payments.DeliveryExistsAsync(input.DeliveryId))
             ModelState.AddModelError(nameof(PaymentRequest.DeliveryId), "Delivery not found.");
 
-        // One delivery has one live payment: a second Paid/Pending record would charge it twice.
-        var alreadyPaid = await _db.Payments.AnyAsync(p =>
-            p.DeliveryId == input.DeliveryId
-            && (p.Status == PaymentStatus.Paid || p.Status == PaymentStatus.Pending));
-
-        if (alreadyPaid)
+        if (await _payments.HasLivePaymentAsync(input.DeliveryId))
             ModelState.AddModelError(nameof(PaymentRequest.DeliveryId),
                 "This delivery already has a payment. Edit the existing payment instead of adding another one.");
 
@@ -95,20 +68,8 @@ public class PaymentsApiController : ControllerBase
             RecordedByUserId = User.FindFirstValue(ClaimTypes.NameIdentifier)!
         };
 
-        _db.Payments.Add(payment);
-
-        var delivery = await _db.Deliveries.FirstAsync(d => d.DeliveryId == input.DeliveryId);
-        DeliveryTimeline.Note(_db, delivery, payment.RecordedByUserId,
-            $"Payment recorded: {payment.Amount:0.##} EGP by {payment.Method} ({payment.Status}).");
-
-        await _db.SaveChangesAsync();
-
-        var created = await _db.Payments.AsNoTracking()
-            .Include(p => p.Delivery)
-                .ThenInclude(d => d!.Customer)
-            .FirstAsync(p => p.PaymentId == payment.PaymentId);
-
-        return CreatedAtAction(nameof(Get), new { id = payment.PaymentId }, ToResponse(created));
+        var created = await _payments.CreateAsync(payment);
+        return CreatedAtAction(nameof(Get), new { id = created.PaymentId }, ToResponse(created));
     }
 
     /// <summary>Update an existing payment record (Admin only).</summary>
@@ -119,29 +80,19 @@ public class PaymentsApiController : ControllerBase
     [ProducesResponseType(StatusCodes.Status404NotFound)]
     public async Task<IActionResult> Update(int id, PaymentRequest input)
     {
-        var payment = await _db.Payments.FindAsync(id);
-        if (payment is null) return NotFound();
+        var userId = User.FindFirstValue(ClaimTypes.NameIdentifier)!;
+        var (found, deliveryFound) = await _payments.UpdateAsync(
+            id, input.DeliveryId, input.Amount, input.Method, input.Status,
+            input.PaymentDate, input.TransactionReference, input.Notes, userId);
 
-        if (!await _db.Deliveries.AnyAsync(d => d.DeliveryId == input.DeliveryId))
+        if (!found) return NotFound();
+
+        if (!deliveryFound)
+        {
             ModelState.AddModelError(nameof(PaymentRequest.DeliveryId), "Delivery not found.");
+            return ValidationProblem(ModelState);
+        }
 
-        if (!ModelState.IsValid) return ValidationProblem(ModelState);
-
-        var before = $"{payment.Amount:0.##} EGP by {payment.Method} ({payment.Status})";
-
-        payment.DeliveryId = input.DeliveryId;
-        payment.Amount = input.Amount;
-        payment.Method = input.Method;
-        payment.Status = input.Status;
-        payment.PaymentDate = input.PaymentDate ?? payment.PaymentDate;
-        payment.TransactionReference = input.TransactionReference?.Trim();
-        payment.Notes = input.Notes?.Trim();
-
-        var delivery = await _db.Deliveries.FirstAsync(d => d.DeliveryId == payment.DeliveryId);
-        DeliveryTimeline.Note(_db, delivery, User.FindFirstValue(ClaimTypes.NameIdentifier)!,
-            $"Payment changed from {before} to {payment.Amount:0.##} EGP by {payment.Method} ({payment.Status}).");
-
-        await _db.SaveChangesAsync();
         return NoContent();
     }
 
@@ -157,24 +108,12 @@ public class PaymentsApiController : ControllerBase
     [ProducesResponseType(StatusCodes.Status409Conflict)]
     public async Task<IActionResult> Delete(int id)
     {
-        var payment = await _db.Payments.FindAsync(id);
-        if (payment is null) return NotFound();
+        var userId = User.FindFirstValue(ClaimTypes.NameIdentifier)!;
+        var (found, conflictMessage) = await _payments.DeleteAsync(id, userId);
 
-        var delivery = await _db.Deliveries.FirstOrDefaultAsync(d => d.DeliveryId == payment.DeliveryId);
-        if (delivery is null) return NotFound();
+        if (!found) return NotFound();
+        if (conflictMessage is not null) return Conflict(new { message = conflictMessage });
 
-        if (delivery.Status != DeliveryStatus.Pending)
-        {
-            return Conflict(new { message =
-                $"This payment belongs to a delivery that is already {delivery.Status}. It cannot be deleted, because the delivery " +
-                "would be left without the payment that confirms it. Cancel the delivery first, or change the payment instead of deleting it." });
-        }
-
-        DeliveryTimeline.Note(_db, delivery, User.FindFirstValue(ClaimTypes.NameIdentifier)!,
-            $"Payment deleted: {payment.Amount:0.##} EGP by {payment.Method} ({payment.Status}).");
-
-        _db.Payments.Remove(payment);
-        await _db.SaveChangesAsync();
         return NoContent();
     }
 

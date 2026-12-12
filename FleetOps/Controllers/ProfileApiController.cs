@@ -1,11 +1,10 @@
-using FleetOps.Data;
 using FleetOps.Dtos.Request;
 using FleetOps.Dtos.Response;
 using FleetOps.Models;
+using FleetOps.Services.Accounts;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Mvc;
-using Microsoft.EntityFrameworkCore;
 
 namespace FleetOps.Controllers.Api;
 
@@ -15,12 +14,12 @@ namespace FleetOps.Controllers.Api;
 public class ProfileApiController : ControllerBase
 {
     private readonly UserManager<ApplicationUser> _users;
-    private readonly ApplicationDbContext _db;
+    private readonly IUserAccountService _userAccounts;
 
-    public ProfileApiController(UserManager<ApplicationUser> users, ApplicationDbContext db)
+    public ProfileApiController(UserManager<ApplicationUser> users, IUserAccountService userAccounts)
     {
         _users = users;
-        _db = db;
+        _userAccounts = userAccounts;
     }
 
     /// <summary>Returns the profile of the logged-in user.</summary>
@@ -55,13 +54,7 @@ public class ProfileApiController : ControllerBase
         }
 
         // Keep the driver record in sync (drivers store their own copy of name and phone).
-        var driver = await _db.Drivers.FirstOrDefaultAsync(d => d.ApplicationUserId == user.Id);
-        if (driver is not null)
-        {
-            driver.FullName = fullName;
-            if (phone is not null) driver.PhoneNumber = phone;
-            await _db.SaveChangesAsync();
-        }
+        await _userAccounts.SyncDriverContactAsync(user.Id, fullName, phone);
 
         return await ToDtoAsync(user);
     }

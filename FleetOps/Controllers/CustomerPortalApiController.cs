@@ -1,17 +1,13 @@
-using FleetOps.Data;
 using FleetOps.Dtos.Request;
 using FleetOps.Dtos.Response;
 using FleetOps.Helpers;
 using FleetOps.Models;
 using FleetOps.Security;
-using FleetOps.Services.Deliveries;
 using FleetOps.Services.Portal;
 using FleetOps.ViewModels;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Mvc;
-using Microsoft.EntityFrameworkCore;
-using System.Security.Claims;
 
 namespace FleetOps.Controllers.Api;
 
@@ -23,19 +19,13 @@ public class CustomerPortalApiController : ControllerBase
 {
     private readonly ICustomerPortalService _portal;
     private readonly UserManager<ApplicationUser> _users;
-    private readonly ApplicationDbContext _db;
-    private readonly IDeliveryPricing _pricing;
 
     public CustomerPortalApiController(
         ICustomerPortalService portal,
-        UserManager<ApplicationUser> users,
-        ApplicationDbContext db,
-        IDeliveryPricing pricing)
+        UserManager<ApplicationUser> users)
     {
         _portal = portal;
         _users = users;
-        _db = db;
-        _pricing = pricing;
     }
 
     private async Task<(Customer? customer, string userId)> GetCustomerAsync()
@@ -62,13 +52,7 @@ public class CustomerPortalApiController : ControllerBase
         var shown = vm.Recent.Select(d => d.DeliveryId).ToList();
         if (vm.Current != null) shown.Add(vm.Current.DeliveryId);
 
-        var paidIds = await _db.Payments.AsNoTracking()
-            .Where(p => shown.Contains(p.DeliveryId)
-                     && (p.Status == PaymentStatus.Paid || p.Status == PaymentStatus.Pending))
-            .Select(p => p.DeliveryId)
-            .Distinct()
-            .ToListAsync();
-        var paidSet = paidIds.ToHashSet();
+        var paidSet = await _portal.GetPaidOrPendingDeliveryIdsAsync(shown);
 
         DeliverySummary Summary(Delivery d)
         {
@@ -105,12 +89,7 @@ public class CustomerPortalApiController : ControllerBase
 
         var list = await _portal.GetDeliveriesAsync(customer.CustomerId, status);
         var ids = list.Select(d => d.DeliveryId).ToList();
-        var paidOrPendingIds = await _db.Payments.AsNoTracking()
-            .Where(p => ids.Contains(p.DeliveryId) && (p.Status == PaymentStatus.Paid || p.Status == PaymentStatus.Pending))
-            .Select(p => p.DeliveryId)
-            .Distinct()
-            .ToListAsync();
-        var hasPaymentSet = paidOrPendingIds.ToHashSet();
+        var hasPaymentSet = await _portal.GetPaidOrPendingDeliveryIdsAsync(ids);
 
         return Ok(list.Select(d =>
         {
@@ -185,67 +164,20 @@ public class CustomerPortalApiController : ControllerBase
         var (customer, userId) = await GetCustomerAsync();
         if (customer == null) return NotLinked();
 
-        var delivery = await _db.Deliveries
-            .Include(d => d.Items)
-            .FirstOrDefaultAsync(d => d.DeliveryId == id && d.CustomerId == customer.CustomerId);
-
-        if (delivery == null) return NotFound();
-        if (delivery.Status != DeliveryStatus.Pending)
-            return Conflict(new { message = "Only pending deliveries can be edited." });
-
-        var alreadyPaid = await _db.Payments.AnyAsync(p =>
-            p.DeliveryId == id && (p.Status == PaymentStatus.Paid || p.Status == PaymentStatus.Pending));
-
-        if (alreadyPaid)
-            return Conflict(new { message = "This delivery is already paid, so it can no longer be changed. Ask the office to change it for you." });
-
         if (!ModelState.IsValid) return ValidationProblem(ModelState);
 
-        var oldPrice = delivery.TotalPrice;
-        var oldGovernorate = delivery.Governorate;
+        var (found, conflictMessage, governorateError, updated) =
+            await _portal.UpdatePendingDeliveryAsync(customer.CustomerId, id, model, userId ?? string.Empty);
 
-        delivery.PickupAddress = model.PickupAddress.Trim();
-        delivery.DeliveryAddress = model.DeliveryAddress.Trim();
-        if (model.ScheduledDate.HasValue) delivery.ScheduledDate = model.ScheduledDate.Value;
-        delivery.Priority = model.Priority;
-        delivery.Governorate = model.Governorate.Trim();
-        var totalWeight = model.TotalWeight ?? 1m;
-        delivery.RequiredCapacity = totalWeight;
-
-        var newPrice = _pricing.PriceFor(delivery);
-        if (newPrice == null)
+        if (!found) return NotFound();
+        if (conflictMessage != null) return Conflict(new { message = conflictMessage });
+        if (governorateError != null)
         {
-            ModelState.AddModelError(nameof(model.Governorate), "This governorate has no price.");
+            ModelState.AddModelError(nameof(model.Governorate), governorateError);
             return ValidationProblem(ModelState);
         }
-        delivery.TotalPrice = newPrice;
 
-        var unitWeight = model.Quantity > 0 ? totalWeight / model.Quantity : totalWeight;
-        var firstItem = delivery.Items.FirstOrDefault();
-        if (firstItem != null)
-        {
-            firstItem.ItemName = model.ItemName.Trim();
-            firstItem.Quantity = model.Quantity;
-            firstItem.UnitWeight = unitWeight;
-        }
-        else
-        {
-            delivery.Items.Add(new DeliveryItem
-            {
-                ItemName = model.ItemName.Trim(),
-                Quantity = model.Quantity,
-                UnitWeight = unitWeight
-            });
-        }
-
-        if (oldPrice != delivery.TotalPrice || !string.Equals(oldGovernorate, delivery.Governorate, StringComparison.OrdinalIgnoreCase))
-        {
-            DeliveryTimeline.Note(_db, delivery, userId ?? string.Empty,
-                $"Price changed from {oldPrice:0.##} EGP ({oldGovernorate}) to {delivery.TotalPrice:0.##} EGP ({delivery.Governorate}).");
-        }
-
-        await _db.SaveChangesAsync();
-        return Ok(DeliverySummary.From(delivery));
+        return Ok(DeliverySummary.From(updated!));
     }
 
     /// <summary>Deletes a customer's Pending delivery.</summary>
@@ -258,24 +190,9 @@ public class CustomerPortalApiController : ControllerBase
         var (customer, _) = await GetCustomerAsync();
         if (customer == null) return NotLinked();
 
-        var delivery = await _db.Deliveries
-            .Include(d => d.Items)
-            .Include(d => d.StatusHistory)
-            .FirstOrDefaultAsync(d => d.DeliveryId == id && d.CustomerId == customer.CustomerId);
-
-        if (delivery == null) return NotFound();
-        if (delivery.Status != DeliveryStatus.Pending)
-            return Conflict(new { message = "Only pending deliveries can be deleted." });
-
-        var payments = await _db.Payments.Where(p => p.DeliveryId == id).ToListAsync();
-
-        if (payments.Any(p => p.Status == PaymentStatus.Paid || p.Status == PaymentStatus.Pending))
-            return Conflict(new { message = "This delivery is already paid, so it cannot be deleted. Ask the office for a refund." });
-        _db.Payments.RemoveRange(payments);
-        _db.DeliveryItems.RemoveRange(delivery.Items);
-        _db.DeliveryStatusHistories.RemoveRange(delivery.StatusHistory);
-        _db.Deliveries.Remove(delivery);
-        await _db.SaveChangesAsync();
+        var (found, conflictMessage) = await _portal.DeletePendingDeliveryAsync(customer.CustomerId, id);
+        if (!found) return NotFound();
+        if (conflictMessage != null) return Conflict(new { message = conflictMessage });
 
         return NoContent();
     }
@@ -288,23 +205,18 @@ public class CustomerPortalApiController : ControllerBase
         var (customer, _) = await GetCustomerAsync();
         if (customer == null) return NotLinked();
 
-        var list = await _db.Payments.AsNoTracking()
-            .Include(p => p.Delivery)
-            .Where(p => p.Delivery != null && p.Delivery.CustomerId == customer.CustomerId)
-            .OrderByDescending(p => p.PaymentDate)
-            .ThenByDescending(p => p.PaymentId)
-            .Select(p => new CustomerPaymentDto
-            {
-                PaymentId = p.PaymentId,
-                DeliveryId = p.DeliveryId,
-                Amount = p.Amount,
-                Method = p.Method.ToString(),
-                Status = p.Status.ToString(),
-                PaymentDate = p.PaymentDate,
-                TransactionReference = p.TransactionReference,
-                Notes = p.Notes
-            })
-            .ToListAsync();
+        var payments = await _portal.GetCustomerPaymentsAsync(customer.CustomerId);
+        var list = payments.Select(p => new CustomerPaymentDto
+        {
+            PaymentId = p.PaymentId,
+            DeliveryId = p.DeliveryId,
+            Amount = p.Amount,
+            Method = p.Method.ToString(),
+            Status = p.Status.ToString(),
+            PaymentDate = p.PaymentDate,
+            TransactionReference = p.TransactionReference,
+            Notes = p.Notes
+        }).ToList();
 
         return Ok(list);
     }
@@ -331,14 +243,10 @@ public class CustomerPortalApiController : ControllerBase
         if (!success)
             return Conflict(new { message = "Payment could not be submitted. A payment already exists or the delivery is cancelled." });
 
-        var payment = await _db.Payments.AsNoTracking()
-            .Where(p => p.DeliveryId == id)
-            .OrderByDescending(p => p.PaymentId)
-            .FirstAsync();
-
+        var payment = await _portal.GetLatestPaymentForDeliveryAsync(id);
         return StatusCode(StatusCodes.Status201Created, new CustomerPaymentDto
         {
-            PaymentId = payment.PaymentId,
+            PaymentId = payment!.PaymentId,
             DeliveryId = payment.DeliveryId,
             Amount = payment.Amount,
             Method = payment.Method.ToString(),

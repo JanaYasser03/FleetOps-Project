@@ -1,4 +1,3 @@
-using FleetOps.Data;
 using FleetOps.Dtos.Request;
 using FleetOps.Dtos.Response;
 using FleetOps.Models;
@@ -18,16 +17,16 @@ public class AdminApiController : ControllerBase
 {
     private readonly UserManager<ApplicationUser> _users;
     private readonly IEmployeeService _employees;
-    private readonly ApplicationDbContext _db;
+    private readonly IUserAccountService _userAccounts;
 
     public AdminApiController(
         UserManager<ApplicationUser> users,
         IEmployeeService employees,
-        ApplicationDbContext db)
+        IUserAccountService userAccounts)
     {
         _users = users;
         _employees = employees;
-        _db = db;
+        _userAccounts = userAccounts;
     }
 
     /// <summary>Lists all accounts with their roles.</summary>
@@ -35,13 +34,7 @@ public class AdminApiController : ControllerBase
     public async Task<ActionResult<List<AdminUserDto>>> GetAll()
     {
         var users = await _users.Users.AsNoTracking().OrderBy(u => u.FullName).ToListAsync();
-
-        var roleLookup = (await (
-                from ur in _db.UserRoles
-                join r in _db.Roles on ur.RoleId equals r.Id
-                select new { ur.UserId, RoleName = r.Name! })
-            .ToListAsync())
-            .ToLookup(x => x.UserId, x => x.RoleName);
+        var roleLookup = await _userAccounts.GetUserRolesLookupAsync();
 
         return users.Select(u => new AdminUserDto
         {
@@ -99,13 +92,7 @@ public class AdminApiController : ControllerBase
         }
 
         // Keep the driver's own copy in sync.
-        var driver = await _db.Drivers.FirstOrDefaultAsync(d => d.ApplicationUserId == user.Id);
-        if (driver is not null)
-        {
-            driver.FullName = fullName;
-            if (phone is not null) driver.PhoneNumber = phone;
-            await _db.SaveChangesAsync();
-        }
+        await _userAccounts.SyncDriverContactAsync(user.Id, fullName, phone);
 
         return await ToDtoAsync(user);
     }

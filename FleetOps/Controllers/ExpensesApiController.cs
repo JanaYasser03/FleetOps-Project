@@ -1,11 +1,9 @@
-using FleetOps.Data;
 using FleetOps.Dtos.Request;
 using FleetOps.Dtos.Response;
 using FleetOps.Models;
+using FleetOps.Services.Fleet;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
-using Microsoft.EntityFrameworkCore;
-using System.Linq.Expressions;
 using System.Security.Claims;
 
 namespace FleetOps.Controllers.Api;
@@ -15,11 +13,11 @@ namespace FleetOps.Controllers.Api;
 [Authorize(Roles = "Admin,FleetManager")]
 public class ExpensesApiController : ControllerBase
 {
-    private readonly ApplicationDbContext _db;
+    private readonly IExpenseService _expenses;
 
-    public ExpensesApiController(ApplicationDbContext db) => _db = db;
+    public ExpensesApiController(IExpenseService expenses) => _expenses = expenses;
 
-    private static readonly Expression<Func<Expense, ExpenseDto>> ToDto = e => new ExpenseDto
+    private static ExpenseDto ToDto(Expense e) => new()
     {
         ExpenseID = e.ExpenseID,
         VehicleID = e.VehicleID,
@@ -37,46 +35,34 @@ public class ExpensesApiController : ControllerBase
     public async Task<ActionResult<List<ExpenseDto>>> GetAll(
         int? vehicleId, int? driverId, int? deliveryId, int page = 1, int pageSize = 50)
     {
-        page = Math.Max(page, 1);
-        pageSize = Math.Clamp(pageSize, 1, 100);
-
-        var query = _db.Expenses.AsNoTracking().AsQueryable();
-
         if (User.IsInRole("Driver"))
         {
             var myDriverId = await GetMyDriverIdAsync();
             if (myDriverId is null) return Forbid();
-            query = query.Where(e => e.DriverID == myDriverId);
-        }
-        else if (driverId != null)
-        {
-            query = query.Where(e => e.DriverID == driverId);
+            driverId = myDriverId;
         }
 
-        if (vehicleId != null) query = query.Where(e => e.VehicleID == vehicleId);
-        if (deliveryId != null) query = query.Where(e => e.DeliveryID == deliveryId);
-
-        return await query
-            .OrderByDescending(e => e.ExpenseDate).ThenByDescending(e => e.ExpenseID)
-            .Skip((page - 1) * pageSize).Take(pageSize)
-            .Select(ToDto)
-            .ToListAsync();
+        var items = await _expenses.GetFilteredAsync(vehicleId, driverId, deliveryId, page, pageSize);
+        return items.Select(ToDto).ToList();
     }
 
     /// <summary>Gets one expense. Drivers can only open their own.</summary>
     [HttpGet("{id:int}")]
     public async Task<ActionResult<ExpenseDto>> Get(int id)
     {
-        var query = _db.Expenses.AsNoTracking().Where(e => e.ExpenseID == id);
-
+        Expense? item;
         if (User.IsInRole("Driver"))
         {
             var myDriverId = await GetMyDriverIdAsync();
-            query = query.Where(e => e.DriverID == myDriverId);
+            if (myDriverId is null) return Forbid();
+            item = await _expenses.GetByIdForDriverAsync(id, myDriverId.Value);
+        }
+        else
+        {
+            item = await _expenses.GetByIdAsync(id);
         }
 
-        var dto = await query.Select(ToDto).FirstOrDefaultAsync();
-        return dto is null ? NotFound() : dto;
+        return item is null ? NotFound() : ToDto(item);
     }
 
     /// <summary>Records an expense. Drivers: the driver is taken from the account, and the delivery must be assigned to them with that vehicle.</summary>
@@ -91,13 +77,7 @@ public class ExpensesApiController : ControllerBase
             if (myDriverId is null) return Forbid();
             driverId = myDriverId.Value;
 
-            var assigned = await _db.DeliveryAssignments.AnyAsync(a =>
-                a.DeliveryId == input.DeliveryID &&
-                a.DriverId == driverId &&
-                a.VehicleId == input.VehicleID &&
-                a.Status != AssignmentStatus.Cancelled);
-
-            if (!assigned)
+            if (!await _expenses.IsDeliveryAssignedAsync(input.DeliveryID, driverId, input.VehicleID))
             {
                 ModelState.AddModelError(nameof(input.DeliveryID),
                     "This delivery is not assigned to you with this vehicle.");
@@ -114,12 +94,11 @@ public class ExpensesApiController : ControllerBase
             driverId = input.DriverID.Value;
         }
 
-        if (!await _db.Vehicles.AnyAsync(v => v.VehicleId == input.VehicleID))
-            ModelState.AddModelError(nameof(input.VehicleID), "Vehicle not found.");
-        if (!await _db.Drivers.AnyAsync(d => d.DriverId == driverId))
-            ModelState.AddModelError(nameof(input.DriverID), "Driver not found.");
-        if (!await _db.Deliveries.AnyAsync(d => d.DeliveryId == input.DeliveryID))
-            ModelState.AddModelError(nameof(input.DeliveryID), "Delivery not found.");
+        var (vehicleExists, driverExists, deliveryExists) =
+            await _expenses.ValidateReferencesAsync(input.VehicleID, driverId, input.DeliveryID);
+        if (!vehicleExists) ModelState.AddModelError(nameof(input.VehicleID), "Vehicle not found.");
+        if (!driverExists) ModelState.AddModelError(nameof(input.DriverID), "Driver not found.");
+        if (!deliveryExists) ModelState.AddModelError(nameof(input.DeliveryID), "Delivery not found.");
 
         if (!ModelState.IsValid) return ValidationProblem(ModelState);
 
@@ -135,13 +114,8 @@ public class ExpensesApiController : ControllerBase
             Description = string.IsNullOrWhiteSpace(input.Description) ? null : input.Description.Trim()
         };
 
-        _db.Expenses.Add(expense);
-        await _db.SaveChangesAsync();
-
-        var dto = await _db.Expenses.AsNoTracking()
-            .Where(e => e.ExpenseID == expense.ExpenseID).Select(ToDto).FirstAsync();
-
-        return CreatedAtAction(nameof(Get), new { id = expense.ExpenseID }, dto);
+        await _expenses.CreateAsync(expense);
+        return CreatedAtAction(nameof(Get), new { id = expense.ExpenseID }, ToDto(expense));
     }
 
     /// <summary>Edits type, amount, date and description (Admin / FleetManager only).</summary>
@@ -149,15 +123,9 @@ public class ExpensesApiController : ControllerBase
     [Authorize(Roles = "Admin,FleetManager")]
     public async Task<IActionResult> Update(int id, UpdateExpenseDto input)
     {
-        var saved = await _db.Expenses.FindAsync(id);
-        if (saved is null) return NotFound();
+        if (!await _expenses.UpdateAsync(id, input.ExpenseType, input.Amount, input.ExpenseDate, input.Description))
+            return NotFound();
 
-        saved.ExpenseType = input.ExpenseType.Trim();
-        saved.Amount = input.Amount;
-        saved.ExpenseDate = input.ExpenseDate;
-        saved.Description = string.IsNullOrWhiteSpace(input.Description) ? null : input.Description.Trim();
-
-        await _db.SaveChangesAsync();
         return NoContent();
     }
 
@@ -166,20 +134,15 @@ public class ExpensesApiController : ControllerBase
     [Authorize(Roles = "Admin,FleetManager")]
     public async Task<IActionResult> Delete(int id)
     {
-        var saved = await _db.Expenses.FindAsync(id);
-        if (saved is null) return NotFound();
+        if (!await _expenses.DeleteIfExistsAsync(id))
+            return NotFound();
 
-        _db.Expenses.Remove(saved);
-        await _db.SaveChangesAsync();
         return NoContent();
     }
 
     private async Task<int?> GetMyDriverIdAsync()
     {
-        var userId = User.FindFirstValue(ClaimTypes.NameIdentifier);
-        return await _db.Drivers
-            .Where(d => d.ApplicationUserId == userId)
-            .Select(d => (int?)d.DriverId)
-            .FirstOrDefaultAsync();
+        var userId = User.FindFirstValue(ClaimTypes.NameIdentifier) ?? string.Empty;
+        return await _expenses.GetDriverIdByUserIdAsync(userId);
     }
 }
