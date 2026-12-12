@@ -43,7 +43,7 @@ public class ComplaintsApiController : ControllerBase
     [ProducesResponseType(StatusCodes.Status404NotFound)]
     public async Task<IActionResult> SetStatus(int id, ComplaintStatusRequest request)
     {
-        if (!await _complaints.SetStatusAsync(id, request.Status)) return NotFound();
+        if (!await _complaints.SetStatusAsync(id, request.Status, request.ResolutionNotes)) return NotFound();
         return NoContent();
     }
 }

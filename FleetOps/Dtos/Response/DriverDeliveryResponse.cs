@@ -17,6 +17,10 @@ public class DriverDeliveryResponse
     public string Status { get; set; } = string.Empty;
     public DateTime ScheduledDate { get; set; }
 
+    /// <summary>Vehicle of the driver's assignment for this delivery.</summary>
+    public int? VehicleId { get; set; }
+    public string? VehiclePlate { get; set; }
+
     public static DriverDeliveryResponse From(Delivery d)
     {
         var weight = d.Items.Sum(i => i.UnitWeight * i.Quantity);

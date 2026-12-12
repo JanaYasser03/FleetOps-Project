@@ -1473,28 +1473,30 @@
         renderShell("/complaints", "Vehicle issues", "Cost & care", `<div class="card">Loading issues...</div>`);
         const list = await api("/api/complaints");
         const rows = list.length ? list.map(c => `<tr>
-            <td><b>#${c.complaintId} · ${esc(c.title || "Issue")}</b><small>${esc(c.description || "")}</small></td>
+            <td><b>#${c.complaintId} · ${esc(c.issueType)} · ${esc(c.severity)}</b><small>${esc(c.description || "")}</small></td>
             <td>${esc(c.driverName || "—")}</td>
             <td>${esc(c.vehiclePlate || "—")}</td>
             <td><span class="status ${statusClass(c.status)}">${esc(c.status)}</span></td>
-            <td>${c.status !== "Resolved" ? `<button class="btn sm primary" data-resolve="${c.complaintId}">Update status</button>` : ""}</td>
-        </tr>`).join("") : `<tr><td colspan="5" class="empty-state">No vehicle issues reported.</td></tr>`;
+            <td>${esc(c.resolutionNotes || "—")}</td>
+            <td>${c.status !== "Resolved" ? `<button class="btn sm primary" data-resolve="${c.complaintId}">Update status</button>` : `<button class="btn sm" data-resolve="${c.complaintId}">Edit notes</button>`}</td>
+        </tr>`).join("") : `<tr><td colspan="6" class="empty-state">No vehicle issues reported.</td></tr>`;
 
         renderShell("/complaints", "Vehicle issues", "Cost & care", `
             <section class="page-head"><div><h1>Vehicle issues</h1><p>Driver-reported issues and complaints.</p></div></section>
             <article class="card"><div class="table-scroll"><table class="data-table">
-                <thead><tr><th>Issue</th><th>Driver</th><th>Vehicle</th><th>Status</th><th></th></tr></thead>
+                <thead><tr><th>Issue</th><th>Driver</th><th>Vehicle</th><th>Status</th><th>Resolution notes</th><th></th></tr></thead>
                 <tbody>${rows}</tbody>
             </table></div></article>`);
 
         document.querySelectorAll("[data-resolve]").forEach(b => b.onclick = () => {
-            openModal(`Update issue #${b.dataset.resolve}`, `
+            const issue = list.find(x => x.complaintId == b.dataset.resolve) || {};
+            openModal(`Issue #${b.dataset.resolve}`, `
                 <div id="cmp-err"></div>
                 <form id="cmp-form" class="spa-form">
                     <div class="spa-field"><label>Status</label>
-                        <select name="status"><option value="InReview">InReview</option><option value="Resolved" selected>Resolved</option><option value="Dismissed">Dismissed</option></select>
+                        <select name="status">${["Open", "InReview", "Resolved", "Dismissed"].map(s => `<option value="${s}" ${issue.status === s ? "selected" : ""}>${s}</option>`).join("")}</select>
                     </div>
-                    <div class="spa-field"><label>Resolution notes</label><textarea name="resolutionNotes" rows="3" required>Resolved</textarea></div>
+                    <div class="spa-field"><label>Resolution notes</label><textarea name="resolutionNotes" rows="3" placeholder="What was done about it?">${esc(issue.resolutionNotes || "")}</textarea></div>
                     <button class="btn primary full" type="submit">Save</button>
                 </form>`, (m) => {
                 m.querySelector("#cmp-form").onsubmit = async (e) => {
@@ -2151,27 +2153,49 @@
 
     async function pageDriverIssues() {
         renderShell("/driver/issues", "Report an issue", "My work", `<div class="card">Loading...</div>`);
-        const list = await api("/api/driver/issues");
+        const [list, myDeliveries] = await Promise.all([api("/api/driver/issues"), api("/api/driver/deliveries")]);
+
+        // The vehicles this driver has actually been given, taken from their own deliveries.
+        const vehicleMap = new Map();
+        (myDeliveries || []).forEach(d => {
+            if (d.vehicleId && !vehicleMap.has(d.vehicleId)) vehicleMap.set(d.vehicleId, d.vehiclePlate || `Vehicle ${d.vehicleId}`);
+        });
+        const myVehicles = [...vehicleMap.entries()].map(([id, plate]) => ({ id, plate }));
         const rows = list.length ? list.map(i => `<tr>
-            <td><b>${esc(i.title)}</b><small>${esc(i.description || "")}</small></td>
+            <td><b>${esc(i.issueType)} · ${esc(i.severity)}</b><small>${esc(i.description || "")}</small></td>
+            <td>${esc(i.vehiclePlate || "—")}</td>
             <td><span class="status ${statusClass(i.status)}">${esc(i.status)}</span></td>
-            <td>${fmtDate(i.reportedAt)}</td>
-        </tr>`).join("") : `<tr><td colspan="3" class="empty-state">No issues reported yet.</td></tr>`;
+            <td>${esc(i.resolutionNotes || "—")}</td>
+            <td>${fmtDate(i.createdAt)}</td>
+        </tr>`).join("") : `<tr><td colspan="5" class="empty-state">No issues reported yet.</td></tr>`;
         renderShell("/driver/issues", "Report an issue", "My work", `
             <section class="page-head">
                 <div><h1>Report an issue</h1></div>
                 <div class="actions"><button class="btn primary" id="btn-rep-issue"><i data-lucide="alert-triangle"></i>New issue</button></div>
             </section>
             <article class="card"><div class="table-scroll"><table class="data-table">
-                <thead><tr><th>Issue</th><th>Status</th><th>Reported</th></tr></thead>
+                <thead><tr><th>Issue</th><th>Vehicle</th><th>Status</th><th>Resolution</th><th>Reported</th></tr></thead>
                 <tbody>${rows}</tbody>
             </table></div></article>`);
         document.getElementById("btn-rep-issue").onclick = () => {
             openModal("Report vehicle issue", `
                 <div id="iss-err"></div>
                 <form id="iss-form" class="spa-form cols-2">
-                    <div class="spa-field"><label>Vehicle ID</label><input name="vehicleId" type="number" min="1" required /></div>
-                    <div class="spa-field"><label>Delivery ID (optional)</label><input name="deliveryId" type="number" min="1" /></div>
+                    <div class="spa-field"><label>Vehicle</label>
+                        <select name="vehiclePick" ${myVehicles.length ? "required" : ""}>
+                            ${myVehicles.length
+                                ? myVehicles.map(v => `<option value="${v.id}">${esc(v.plate)}</option>`).join("")
+                                : `<option value="">No vehicle assigned to you yet</option>`}
+                        </select>
+                    </div>
+                    <div class="spa-field"><label>Delivery (optional)</label>
+                        <select name="deliveryPick">
+                            <option value="">No delivery</option>
+                            ${(myDeliveries || []).map(d => `<option value="${d.deliveryId}">${esc(d.number)} · ${esc(d.deliveryAddress)}</option>`).join("")}
+                        </select>
+                    </div>
+                    <div class="spa-field"><label>Vehicle ID (fallback)</label><input name="vehicleId" type="number" min="1" placeholder="only if the list is empty" /></div>
+                    <div class="spa-field"><label>Delivery ID (fallback)</label><input name="deliveryId" type="number" min="1" placeholder="optional" /></div>
                     <div class="spa-field"><label>Issue type</label><select name="issueType">${["Engine", "Brakes", "Tyres", "Electrical", "BodyDamage", "Cleanliness", "Other"].map(t => `<option value="${t}">${t}</option>`).join("")}</select></div>
                     <div class="spa-field"><label>Severity</label><select name="severity">${["Low", "Medium", "High", "Critical"].map(s => `<option value="${s}" ${s === "Medium" ? "selected" : ""}>${s}</option>`).join("")}</select></div>
                     <div class="spa-field" style="grid-column:1/-1"><label>Description (min 10 chars)</label><textarea name="description" rows="3" minlength="10" required></textarea></div>
@@ -2180,6 +2204,14 @@
                 m.querySelector("#iss-form").onsubmit = async (e) => {
                     e.preventDefault();
                     const f = Object.fromEntries(new FormData(e.target).entries());
+                    // A picked value wins; the id boxes stay as a fallback.
+                    f.vehicleId = f.vehiclePick || f.vehicleId;
+                    f.deliveryId = f.deliveryPick || f.deliveryId;
+                    if (!f.vehicleId) {
+                        m.querySelector("#iss-err").innerHTML = `<div class="alert err">Choose a vehicle, or type its id.</div>`;
+                        return;
+                    }
+                    if (!f.deliveryId) delete f.deliveryId;
                     const payload = {
                         vehicleId: Number(f.vehicleId),
                         deliveryId: f.deliveryId ? Number(f.deliveryId) : null,

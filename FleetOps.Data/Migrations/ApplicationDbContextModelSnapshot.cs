@@ -458,6 +458,10 @@ namespace FleetOps.Migrations
                         .HasMaxLength(30)
                         .HasColumnType("nvarchar(30)");
 
+                    b.Property<string>("ResolutionNotes")
+                        .HasMaxLength(1000)
+                        .HasColumnType("nvarchar(1000)");
+
                     b.Property<string>("Severity")
                         .IsRequired()
                         .HasMaxLength(30)

@@ -58,6 +58,11 @@ public class DriverComplaint
 
     public ComplaintStatus Status { get; set; } = ComplaintStatus.Open;
 
+    // What the office did about it. Kept when the status changes without new notes.
+    [StringLength(1000)]
+    [Display(Name = "Resolution notes")]
+    public string? ResolutionNotes { get; set; }
+
     [Display(Name = "Reported at")]
     public DateTime CreatedAt { get; set; }
 }
